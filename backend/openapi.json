@@ -1,0 +1,495 @@
+{
+  "components": {
+    "schemas": {
+      "BudgetStatus": {
+        "properties": {
+          "committed": {
+            "title": "Committed",
+            "type": "string"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "string"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "string"
+          },
+          "spent": {
+            "title": "Spent",
+            "type": "string"
+          },
+          "total_limit": {
+            "title": "Total Limit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "total_limit",
+          "committed",
+          "remaining",
+          "proposed",
+          "spent"
+        ],
+        "title": "BudgetStatus",
+        "type": "object"
+      },
+      "DashboardSummary": {
+        "properties": {
+          "budget": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "businesses_discovered": {
+            "title": "Businesses Discovered",
+            "type": "integer"
+          },
+          "businesses_needing_review": {
+            "title": "Businesses Needing Review",
+            "type": "integer"
+          },
+          "businesses_verified": {
+            "title": "Businesses Verified",
+            "type": "integer"
+          },
+          "campaigns_awaiting_approval": {
+            "title": "Campaigns Awaiting Approval",
+            "type": "integer"
+          },
+          "recent_campaigns": {
+            "items": {
+              "$ref": "#/components/schemas/RecentCampaign"
+            },
+            "title": "Recent Campaigns",
+            "type": "array"
+          },
+          "recent_registrations": {
+            "items": {
+              "$ref": "#/components/schemas/RecentRegistration"
+            },
+            "title": "Recent Registrations",
+            "type": "array"
+          },
+          "recent_runs": {
+            "items": {
+              "$ref": "#/components/schemas/RecentRun"
+            },
+            "title": "Recent Runs",
+            "type": "array"
+          },
+          "registrations": {
+            "title": "Registrations",
+            "type": "integer"
+          },
+          "research_runs": {
+            "title": "Research Runs",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "research_runs",
+          "businesses_discovered",
+          "businesses_verified",
+          "businesses_needing_review",
+          "campaigns_awaiting_approval",
+          "registrations",
+          "budget",
+          "recent_runs",
+          "recent_campaigns",
+          "recent_registrations"
+        ],
+        "title": "DashboardSummary",
+        "type": "object"
+      },
+      "Envelope_BudgetStatus_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BudgetStatus"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[BudgetStatus]",
+        "type": "object"
+      },
+      "Envelope_DashboardSummary_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/DashboardSummary"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[DashboardSummary]",
+        "type": "object"
+      },
+      "Envelope_Me_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/Me"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[Me]",
+        "type": "object"
+      },
+      "Me": {
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Full Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "role"
+        ],
+        "title": "Me",
+        "type": "object"
+      },
+      "PageMeta": {
+        "properties": {
+          "limit": {
+            "title": "Limit",
+            "type": "integer"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "page",
+          "limit",
+          "total"
+        ],
+        "title": "PageMeta",
+        "type": "object"
+      },
+      "RecentCampaign": {
+        "properties": {
+          "campaign_name": {
+            "title": "Campaign Name",
+            "type": "string"
+          },
+          "campaign_status": {
+            "title": "Campaign Status",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "campaign_name",
+          "campaign_status",
+          "created_at"
+        ],
+        "title": "RecentCampaign",
+        "type": "object"
+      },
+      "RecentRegistration": {
+        "properties": {
+          "display_name": {
+            "title": "Display Name",
+            "type": "string"
+          },
+          "district": {
+            "title": "District",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "member_type": {
+            "title": "Member Type",
+            "type": "string"
+          },
+          "registered_at": {
+            "format": "date-time",
+            "title": "Registered At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "display_name",
+          "district",
+          "member_type",
+          "registered_at"
+        ],
+        "title": "RecentRegistration",
+        "type": "object"
+      },
+      "RecentRun": {
+        "properties": {
+          "businesses_discovered": {
+            "title": "Businesses Discovered",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "current_node": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Current Node"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "goal",
+          "status",
+          "current_node",
+          "businesses_discovered",
+          "created_at"
+        ],
+        "title": "RecentRun",
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "HTTPBearer": {
+        "scheme": "bearer",
+        "type": "http"
+      }
+    }
+  },
+  "info": {
+    "title": "Claro Engineer Network API",
+    "version": "1.0.0"
+  },
+  "openapi": "3.1.0",
+  "paths": {
+    "/api/v1/budget": {
+      "get": {
+        "operationId": "budget_api_v1_budget_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_BudgetStatus_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Budget",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/dashboard/summary": {
+      "get": {
+        "operationId": "summary_api_v1_dashboard_summary_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_DashboardSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Summary",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/api/v1/me": {
+      "get": {
+        "operationId": "me_api_v1_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_Me_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Me",
+        "tags": [
+          "dashboard"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": {
+                    "type": "string"
+                  },
+                  "title": "Response Health Health Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Health",
+        "tags": [
+          "system"
+        ]
+      }
+    },
+    "/ready": {
+      "get": {
+        "operationId": "ready_ready_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Ready",
+        "tags": [
+          "system"
+        ]
+      }
+    }
+  }
+}
