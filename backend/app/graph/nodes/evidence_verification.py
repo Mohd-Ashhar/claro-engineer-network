@@ -17,7 +17,7 @@ from sqlalchemy.dialects.postgresql import insert
 from app.db import transaction
 from app.graph.contracts import EvidenceReading, OpenPage, SearchWeb
 from app.graph.nodes.source_extractor import read_into
-from app.graph.nodes.web_search import add_source, finish_query
+from app.graph.nodes.web_search import add_sources, finish_query
 from app.graph.runtime import RunError, Step, in_parallel
 from app.graph.state import AcquisitionState
 from app.llm.base import FATAL_CODES, LLMError, Tool, ToolAnswer
@@ -236,9 +236,7 @@ class _Check:
                 raise
             hits = [h for h in found.hits if evidence_check.mentions_firm(firm, f"{h.title}\n{h.text}")]
             async with transaction() as session:
-                new = 0
-                for hit in hits:
-                    new += await add_source(session, step, searched, hit)
+                new = await add_sources(session, step, searched, hits)
                 await finish_query(session, searched, "succeeded", results=len(found.hits))
                 call.search_cost = await costs.search_cost(session, provider, found.credits)
                 rows = {

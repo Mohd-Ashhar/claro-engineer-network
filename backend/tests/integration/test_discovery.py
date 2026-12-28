@@ -40,6 +40,21 @@ async def get(client: httpx.AsyncClient, headers: Any, path: str) -> Any:
     return response.json()["data"]
 
 
+async def test_searches_that_find_the_same_pages_do_not_block_each_other(discover: Any, admin: Any) -> None:
+    class EveryOrder(FakeSearch):
+        async def search(self, query: str) -> SearchResults:
+            found = await super().search(query)
+            return SearchResults(found.hits[:: 1 if len(self.queries) % 2 else -1], credits=0)
+
+    pages = {**PAGES, **{f"https://busy{n}.example/": f"Page {n}\nNothing" for n in range(60)}}
+    run_id = await discover(pages=pages, search=EveryOrder(pages))
+    failed = (
+        "select count(*) n from agent_execution_logs"
+        " where research_run_id = %s and node_name = 'web_search' and execution_status = 'failed'"
+    )
+    assert admin.execute(failed, (run_id,)).fetchone()["n"] == 0
+
+
 async def test_a_plan_becomes_businesses_with_sources(
     client: httpx.AsyncClient, auth: Any, admin: Any, discover: Any
 ) -> None:
@@ -71,7 +86,7 @@ async def test_a_plan_becomes_businesses_with_sources(
 
     async with transaction() as session:
         checks = dict(await audit(session, UUID(run_id)))
-    assert len(checks) == 7 and not any(checks.values()), checks
+    assert len(checks) == 8 and not any(checks.values()), checks
 
 
 async def test_the_audit_notices_broken_promises(admin: Any, discover: Any) -> None:
@@ -79,9 +94,10 @@ async def test_the_audit_notices_broken_promises(admin: Any, discover: Any) -> N
     admin.execute("update business_evidence set evidence_excerpt = 'made up', claim_value = '{}'")
     admin.execute("update businesses set canonical_name = 'Write to a [at] b.in' where merged_into_id is null")
     admin.execute("update verification_results set evidence_trust_score = 100")
+    admin.execute("update research_runs set status = 'failed'")
     async with transaction() as session:
         checks = await audit(session, UUID(run_id))
-    assert [bool(broken) for _, broken in checks] == [True, True, False, False, False, True, True]
+    assert [bool(broken) for _, broken in checks] == [True, True, True, False, False, False, True, True]
 
 
 async def test_filters_and_sources(client: httpx.AsyncClient, auth: Any, discover: Any) -> None:

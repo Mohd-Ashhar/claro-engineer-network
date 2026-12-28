@@ -1,5 +1,6 @@
 """Step 4: run the confirmed queries and keep every result as a possible source."""
 
+from collections.abc import Iterable
 from typing import Any
 
 from sqlalchemy import func, select, update
@@ -12,7 +13,7 @@ from app.models import SearchQuery, SourceDocument
 from app.services import costs
 from app.services.redaction import RedactedDocument
 from app.sources.publishers import canonical_url, publisher_of, registers
-from app.sources.search import SearchError, SearchResults
+from app.sources.search import SearchError
 
 _AT_ONCE = 4
 
@@ -70,21 +71,22 @@ async def _run_query(step: Step, query: SearchQuery) -> SearchError | None:
                 await finish_query(session, query, "failed", error=str(exc))
             return exc if exc.fatal else None
         async with transaction() as session:
-            new = await _save(session, step, query, found)
+            new = await add_sources(session, step, query, found.hits)
             await finish_query(session, query, "succeeded", results=len(found.hits))
             call.search_cost = await costs.search_cost(session, step.deps.search.name, found.credits)
         call.summary = {"results": len(found.hits), "new_sources": new, "credits": found.credits}
     return None
 
 
-async def _save(session: Any, step: Step, query: SearchQuery, found: SearchResults) -> int:
+async def add_sources(session: Any, step: Step, query: SearchQuery, hits: Iterable[RedactedDocument]) -> int:
+    """Always in the same order: searches that run at once often find the same pages, and would block each other."""
     new = 0
-    for hit in found.hits:
-        new += await add_source(session, step, query, hit)
+    for hit in sorted(hits, key=lambda h: canonical_url(h.url)):
+        new += await _add_source(session, step, query, hit)
     return new
 
 
-async def add_source(session: Any, step: Step, query: SearchQuery, hit: RedactedDocument) -> int:
+async def _add_source(session: Any, step: Step, query: SearchQuery, hit: RedactedDocument) -> int:
     if canonical_url(hit.url) in {canonical_url(r.url) for r in registers()}:
         return 0  # Every run reads the registers themselves in the next step.
     publisher = publisher_of(hit.url)

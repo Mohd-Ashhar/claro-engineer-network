@@ -18,6 +18,9 @@ from app.services.redaction import redact_text, safe_url
 
 # Each query returns the rows that break the promise.
 CHECKS = {
+    "The run finished and found businesses": """
+        select status from research_runs where id = :run and (status <> 'completed' or not exists (
+          select 1 from research_run_businesses where research_run_id = :run))""",
     "Every business has a source that places it in the area": """
         select b.canonical_name from research_run_businesses r join businesses b on b.id = r.business_id
         where r.research_run_id = :run and not exists (
