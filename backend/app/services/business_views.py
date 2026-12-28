@@ -8,7 +8,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import not_found
+from app.errors import AppError, not_found
 from app.models import (
     AcquisitionGoal,
     Business,
@@ -17,8 +17,11 @@ from app.models import (
     BusinessLocation,
     DuplicateCandidate,
     ResearchRun,
+    ReviewerNote,
     RunBusiness,
     SourceDocument,
+    User,
+    VerificationResult,
 )
 from app.schemas.businesses import (
     BusinessDetail,
@@ -29,10 +32,13 @@ from app.schemas.businesses import (
     Evidence,
     Identifier,
     Location,
+    Note,
     SeenInRun,
     Source,
+    Verification,
 )
 from app.services.businesses import canonical_id, undecided_in_run
+from app.services.redaction import clean
 
 _SOURCES = (
     select(func.count(func.distinct(SourceDocument.canonical_url)))
@@ -162,12 +168,71 @@ async def business_detail(session: AsyncSession, business_id: UUID) -> BusinessD
                 goal=goal,
                 discovered_via=link.discovered_via,
                 is_new=link.is_new,
+                selection_reason=link.selection_reason,
+                evidence_checked_at=link.evidence_checked_at,
                 created_at=link.created_at,
             )
             for link, goal in runs
         ],
+        notes=await _notes(session, business_id),
         created_at=business.created_at,
     )
+
+
+async def _notes(session: AsyncSession, business_id: UUID) -> list[Note]:
+    rows = await session.execute(
+        select(ReviewerNote, User)
+        .join(User, User.id == ReviewerNote.author_id)
+        .where(ReviewerNote.business_id == business_id)
+        .order_by(ReviewerNote.created_at.desc(), ReviewerNote.id)
+    )
+    return [
+        Note(id=n.id, author=user.full_name or user.email, note=n.note, created_at=n.created_at) for n, user in rows
+    ]
+
+
+async def add_note(session: AsyncSession, business_id: UUID, author_id: UUID, text: str) -> None:
+    business_id = await canonical_id(session, business_id)
+    if await session.get(Business, business_id) is None:
+        raise not_found("Business")
+    if clean(text) != text:
+        raise AppError(422, "contact_info_rejected", "Remove phone numbers, email addresses and personal names.")
+    session.add(ReviewerNote(business_id=business_id, author_id=author_id, note=text))
+    await session.flush()
+
+
+async def business_verifications(session: AsyncSession, business_id: UUID) -> list[Verification]:
+    """Newest first. Empty if no run has checked the business in depth."""
+    business_id = await canonical_id(session, business_id)
+    if await session.get(Business, business_id) is None:
+        raise not_found("Business")
+    rows = await session.execute(
+        select(VerificationResult, AcquisitionGoal.original_goal)
+        .join(ResearchRun, ResearchRun.id == VerificationResult.research_run_id)
+        .join(AcquisitionGoal, AcquisitionGoal.id == ResearchRun.goal_id)
+        .where(VerificationResult.business_id == business_id)
+        .order_by(ResearchRun.created_at.desc())
+    )
+    return [
+        Verification(
+            id=r.id,
+            run_id=r.research_run_id,
+            goal=goal,
+            status=r.verification_status,
+            status_reason=r.status_reason,
+            evidence_trust_score=r.evidence_trust_score,
+            partnership_fit_score=r.partnership_fit_score,
+            trust_breakdown=r.trust_breakdown,
+            fit_breakdown=r.fit_breakdown,
+            summary=r.verification_summary,
+            mismatches=r.mismatches,
+            missing_evidence=r.missing_evidence,
+            recommendation=r.recommendation,
+            scoring_version=r.scoring_version,
+            verified_at=r.verified_at,
+        )
+        for r, goal in rows
+    ]
 
 
 async def business_evidence(session: AsyncSession, business_id: UUID) -> list[Evidence]:

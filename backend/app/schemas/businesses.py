@@ -1,7 +1,9 @@
 from datetime import date, datetime
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
+
+from pydantic import StringConstraints
 
 from app.schemas.common import ApiModel, RequestModel
 
@@ -45,7 +47,60 @@ class SeenInRun(ApiModel):
     goal: str
     discovered_via: str
     is_new: bool
+    # Why this run checked the business in depth, if it did.
+    selection_reason: str | None
+    evidence_checked_at: datetime | None
     created_at: datetime
+
+
+class Note(ApiModel):
+    id: UUID
+    author: str
+    note: str
+    created_at: datetime
+
+
+class NoteCreate(RequestModel):
+    note: Annotated[str, StringConstraints(min_length=1, max_length=2000)]
+
+
+class ScoreLine(ApiModel):
+    """The points for one dimension, why they were given and which evidence they rest on."""
+
+    dimension: str
+    points: int
+    maximum: int
+    band: str
+    reason: str
+    basis: Literal["evidenced", "unknown", "negative"]
+    evidence_ids: list[UUID]
+
+
+class Mismatch(ApiModel):
+    kind: str
+    material: bool
+    description: str
+    evidence_ids: list[UUID]
+
+
+class Verification(ApiModel):
+    """The result of one run's in-depth check."""
+
+    id: UUID
+    run_id: UUID
+    goal: str
+    status: VerificationStatus
+    status_reason: str
+    evidence_trust_score: Decimal
+    partnership_fit_score: Decimal
+    trust_breakdown: list[ScoreLine]
+    fit_breakdown: list[ScoreLine]
+    summary: str | None
+    mismatches: list[Mismatch]
+    missing_evidence: list[str]
+    recommendation: str | None
+    scoring_version: str
+    verified_at: datetime
 
 
 class BusinessDetail(BusinessListItem):
@@ -56,6 +111,7 @@ class BusinessDetail(BusinessListItem):
     # Other names this business was found under before the records were joined.
     merged_names: list[str]
     runs: list[SeenInRun]
+    notes: list[Note]
     created_at: datetime
 
 

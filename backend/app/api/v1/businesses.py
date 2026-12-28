@@ -13,11 +13,14 @@ from app.schemas.businesses import (
     DuplicateDecision,
     DuplicatePair,
     Evidence,
+    NoteCreate,
+    Verification,
     VerificationStatus,
 )
 from app.schemas.common import Envelope, Page
 from app.security import Authenticated
 from app.services import business_views as views
+from app.services import verification
 from app.services.businesses import decide_duplicate
 
 router = APIRouter(tags=["businesses"])
@@ -66,6 +69,17 @@ async def get_evidence(business_id: UUID, _: Authenticated, session: Session) ->
     return Envelope(data=await views.business_evidence(session, business_id))
 
 
+@router.get("/businesses/{business_id}/verification")
+async def get_verification(business_id: UUID, _: Authenticated, session: Session) -> Envelope[list[Verification]]:
+    return Envelope(data=await views.business_verifications(session, business_id))
+
+
+@router.post("/businesses/{business_id}/notes", status_code=201)
+async def add_note(business_id: UUID, body: NoteCreate, user: Authenticated, session: Session) -> Envelope[None]:
+    await views.add_note(session, business_id, user.id, body.note)
+    return Envelope(data=None)
+
+
 @router.get("/runs/{run_id}/duplicates")
 async def run_duplicates(run_id: UUID, _: Authenticated, session: Session) -> Envelope[list[DuplicatePair]]:
     return Envelope(data=await views.undecided_duplicates(session, run_id))
@@ -75,5 +89,6 @@ async def run_duplicates(run_id: UUID, _: Authenticated, session: Session) -> En
 async def resolve_duplicate(
     candidate_id: UUID, body: DuplicateDecision, user: Authenticated, session: Session
 ) -> Envelope[None]:
-    await decide_duplicate(session, candidate_id, user.id, body.same_business)
+    affected = await decide_duplicate(session, candidate_id, user.id, body.same_business)
+    await verification.rescore(session, affected)
     return Envelope(data=None)

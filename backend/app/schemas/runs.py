@@ -101,7 +101,10 @@ class RunMetrics(ApiModel):
     duplicates_merged: int
     duplicates_undecided: int
     evidence: int
+    chosen_for_check: int
+    # Checked in depth, whatever the outcome, and then by outcome.
     businesses_verified: int
+    verification_statuses: dict[str, int]
     errors: int
     retries: int
     total_tokens: int
