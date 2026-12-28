@@ -183,6 +183,10 @@ def capabilities(items: Iterable[Item]) -> dict[str, list[Item]]:
     return shown
 
 
+def states_installation(text: str) -> bool:
+    return bool(_EPC.search(text) or _INSTALL.search(text))
+
+
 # --- Evidence trust -----------------------------------------------------------
 
 

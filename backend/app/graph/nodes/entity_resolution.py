@@ -9,13 +9,15 @@ from app.graph.contracts import ConfirmedGoal
 from app.graph.runtime import Step
 from app.graph.state import AcquisitionState
 from app.models import ResearchRun, RunBusiness
-from app.services import businesses
+from app.services import businesses, verification
 
 
 async def entity_resolution(state: AcquisitionState, step: Step) -> dict[str, Any]:
     target = ConfirmedGoal.model_validate(state["parsed_goal"]).discovery_target
     async with transaction() as session:
         merged = await businesses.resolve_duplicates(session, step.run_id)
+        # A record joined now may have been scored in an earlier run.
+        await verification.rescore(session, merged)
         total = await businesses.count_discovered(session, step.run_id)
         undecided = await businesses.undecided_in_run(session, step.run_id)
         based_in = await session.scalar(
@@ -29,7 +31,7 @@ async def entity_resolution(state: AcquisitionState, step: Step) -> dict[str, An
             "target": target,
             "based_in_area": based_in or 0,
             "only_serve_area": total - (based_in or 0),
-            "merged": merged,
+            "merged": len(merged),
             "for_a_person_to_check": len(undecided),
         }
         run = await session.get_one(ResearchRun, step.run_id)

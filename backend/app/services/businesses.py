@@ -2,7 +2,7 @@
 
 from collections.abc import Iterable
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 from typing import Any
 from uuid import UUID
 
@@ -118,7 +118,7 @@ async def save_found(session: AsyncSession, run_id: UUID, found: FoundBusiness) 
         )
     owner = found.name if found.owns_source else None
     for claim, source in found.claims:
-        await _save_claim(session, run_id, business_id, original_id, claim, source, owner)
+        await save_claim(session, run_id, business_id, original_id, claim, source, owner)
     link = insert(RunBusiness).values(
         research_run_id=run_id,
         business_id=business_id,
@@ -139,7 +139,7 @@ def _better_match(a: Any, b: Any) -> Any:
     return case((or_(a == "based_in", b == "based_in"), "based_in"), else_="serves")
 
 
-async def _save_claim(
+async def save_claim(
     session: AsyncSession,
     run_id: UUID,
     business_id: UUID,
@@ -147,9 +147,14 @@ async def _save_claim(
     claim: evidence.Claim,
     source: SourceDocument,
     owner: str | None,
-) -> None:
+) -> bool:
+    """Returns whether it was new."""
     level, basis = evidence.authenticity(source, owner=owner)
-    await session.execute(
+    # A claim that names its own basis for a date does not take the date of the page.
+    dated = source.published_at.date() if source.published_at else None
+    if claim.date_basis is not None:
+        dated = claim.dated
+    added = await session.execute(
         insert(BusinessEvidence)
         .values(
             business_id=business_id,
@@ -160,22 +165,20 @@ async def _save_claim(
             claim_value=claim.value,
             evidence_excerpt=claim.excerpt,
             source_url=source.source_url,
-            evidence_status="supports",
+            evidence_status=claim.status,
             source_authenticity=level,
             authenticity_basis=basis,
             claim_grounding=claim.grounding,
             grounding_basis=claim.grounding_basis,
-            information_freshness=evidence.freshness(source.published_at, datetime.now(UTC).date()),
-            evidence_date=_as_date(source.published_at),
-            date_basis=source.date_basis,
+            information_freshness=evidence.freshness(dated, datetime.now(UTC).date()),
+            evidence_date=dated,
+            date_basis=claim.date_basis or source.date_basis,
             retrieved_at=source.retrieved_at,
         )
         .on_conflict_do_nothing()
+        .returning(BusinessEvidence.id)
     )
-
-
-def _as_date(moment: datetime | None) -> date | None:
-    return moment.date() if moment else None
+    return added.first() is not None
 
 
 async def canonical_id(session: AsyncSession, business_id: UUID) -> UUID:
@@ -194,8 +197,8 @@ async def canonical_id(session: AsyncSession, business_id: UUID) -> UUID:
 # --- Duplicates --------------------------------------------------------------
 
 
-async def resolve_duplicates(session: AsyncSession, run_id: UUID) -> int:
-    """Compare this run's businesses with every known one. Returns how many were merged.
+async def resolve_duplicates(session: AsyncSession, run_id: UUID) -> list[UUID]:
+    """Compare this run's businesses with every known one. Returns the kept record of each merge.
 
     Pairs that need a person are stored as undecided.
     """
@@ -208,7 +211,7 @@ async def resolve_duplicates(session: AsyncSession, run_id: UUID) -> int:
         await merge(session, keep=item.keep, drop=item.drop)
     for left, right, decision in result.reviews:
         await _record(session, run_id, left, right, decision, "pending")
-    return len(result.merges)
+    return [item.keep for item in result.merges]
 
 
 async def _merge_one_at_a_time(session: AsyncSession) -> None:
@@ -293,6 +296,13 @@ async def merge(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
     if kept.merged_into_id or dropped.merged_into_id:
         raise AppError(409, "already_merged", "One of these businesses has already been merged.")
 
+    # One result for each run and business: the kept record's stays and is worked out again by the caller.
+    in_run = select(VerificationResult.research_run_id).where(VerificationResult.business_id == keep)
+    await session.execute(
+        delete(VerificationResult).where(
+            VerificationResult.business_id == drop, VerificationResult.research_run_id.in_(in_run)
+        )
+    )
     for owned in (BusinessEvidence, VerificationResult, ReviewerNote):
         await session.execute(update(owned).where(owned.business_id == drop).values(business_id=keep))
     # Copy what the kept record lacks, then remove the rest.
@@ -312,6 +322,10 @@ async def merge(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
             discovered_via=link.discovered_via,
             is_new=False,  # The kept business was known before this run, or it would have its own link.
             area_match=link.area_match,
+            selected_for_verification=link.selected_for_verification,
+            selection_reason=link.selection_reason,
+            verification_result_id=link.verification_result_id,
+            evidence_checked_at=link.evidence_checked_at,
         )
         await session.execute(
             moved.on_conflict_do_update(
@@ -319,6 +333,13 @@ async def merge(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
                 set_={
                     "area_match": _better_match(RunBusiness.area_match, moved.excluded.area_match),
                     "is_new": RunBusiness.is_new if link.is_new else False,
+                    "selected_for_verification": or_(
+                        RunBusiness.selected_for_verification, moved.excluded.selected_for_verification
+                    ),
+                    **{
+                        name: func.coalesce(getattr(RunBusiness, name), moved.excluded[name])
+                        for name in ("selection_reason", "verification_result_id", "evidence_checked_at")
+                    },
                 },
             )
         )
@@ -356,8 +377,8 @@ async def _repoint_pairs(session: AsyncSession, *, keep: UUID, drop: UUID) -> No
     await session.flush()
 
 
-async def decide_duplicate(session: AsyncSession, candidate_id: UUID, user_id: UUID, same: bool) -> None:
-    """A person says whether two records are the same business."""
+async def decide_duplicate(session: AsyncSession, candidate_id: UUID, user_id: UUID, same: bool) -> list[UUID]:
+    """A person says whether two records are the same business. Returns the records whose scores may change."""
     await _merge_one_at_a_time(session)
     candidate = await session.get(DuplicateCandidate, candidate_id)
     if candidate is None:
@@ -367,6 +388,7 @@ async def decide_duplicate(session: AsyncSession, candidate_id: UUID, user_id: U
     candidate.decision = "human_merged" if same else "kept_separate"
     candidate.decided_by, candidate.decided_at = user_id, datetime.now(UTC)
     await session.flush()
+    affected = [candidate.business_a_id, candidate.business_b_id]
     if same:
         a, b = await _profiles(session, only=(candidate.business_a_id, candidate.business_b_id))
         keep, drop = sorted((a, b), key=lambda p: (not p.registrations, p.created_at, p.id))
@@ -375,6 +397,8 @@ async def decide_duplicate(session: AsyncSession, candidate_id: UUID, user_id: U
             await session.scalars(select(RunBusiness.research_run_id).where(RunBusiness.business_id == keep.id))
         ):
             await count_discovered(session, run_id)
+        affected = [keep.id]
+    return affected
 
 
 async def undecided_in_run(session: AsyncSession, run_id: UUID) -> list[DuplicateCandidate]:
@@ -397,7 +421,12 @@ async def undecided_in_run(session: AsyncSession, run_id: UUID) -> list[Duplicat
 
 async def at_least(session: AsyncSession, run_id: UUID, undecided: Iterable[DuplicateCandidate]) -> int:
     """How many different businesses the run found if every undecided pair is one business."""
-    ids = set(await session.scalars(select(RunBusiness.business_id).where(RunBusiness.research_run_id == run_id)))
+    ids = await session.scalars(select(RunBusiness.business_id).where(RunBusiness.research_run_id == run_id))
+    return len(set(duplicate_groups(ids, undecided).values()))
+
+
+def duplicate_groups(ids: Iterable[UUID], undecided: Iterable[DuplicateCandidate]) -> dict[UUID, UUID]:
+    """Which businesses would be one if every undecided pair were. Each group is named after one member."""
     groups = {i: i for i in ids}
 
     def leader(i: UUID) -> UUID:
@@ -407,9 +436,9 @@ async def at_least(session: AsyncSession, run_id: UUID, undecided: Iterable[Dupl
 
     for candidate in undecided:
         a, b = candidate.business_a_id, candidate.business_b_id
-        if a in ids and b in ids:
+        if a in groups and b in groups:
             groups[leader(a)] = leader(b)
-    return sum(1 for i in ids if groups[i] == i)
+    return {i: leader(i) for i in groups}
 
 
 async def count_discovered(session: AsyncSession, run_id: UUID) -> int:

@@ -67,11 +67,11 @@ async def _run_query(step: Step, query: SearchQuery) -> SearchError | None:
         except SearchError as exc:
             call.outcome, call.error = "failed", str(exc)
             async with transaction() as session:
-                await _finish(session, query, "failed", error=str(exc))
+                await finish_query(session, query, "failed", error=str(exc))
             return exc if exc.fatal else None
         async with transaction() as session:
             new = await _save(session, step, query, found)
-            await _finish(session, query, "succeeded", results=len(found.hits))
+            await finish_query(session, query, "succeeded", results=len(found.hits))
             call.search_cost = await costs.search_cost(session, step.deps.search.name, found.credits)
         call.summary = {"results": len(found.hits), "new_sources": new, "credits": found.credits}
     return None
@@ -109,7 +109,9 @@ async def add_source(session: Any, step: Step, query: SearchQuery, hit: Redacted
     return len(added.all())
 
 
-async def _finish(session: Any, query: SearchQuery, status: str, *, results: int = 0, error: str | None = None) -> None:
+async def finish_query(
+    session: Any, query: SearchQuery, status: str, *, results: int = 0, error: str | None = None
+) -> None:
     await session.execute(
         update(SearchQuery)
         .where(SearchQuery.id == query.id)

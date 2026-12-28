@@ -10,6 +10,7 @@ import pytest
 
 from app import worker as worker_module
 from app.db import transaction
+from app.graph.state import STAGES
 from app.llm.base import LLMError, Usage
 from app.services import costs, runs
 from tests.fakes import FakeLLM, parsed_goal, query_draft
@@ -26,7 +27,7 @@ async def test_goal_becomes_a_confirmed_plan(
     await drain(worker)
     run = await read(client, headers, run_id)
     assert (run["status"], run["awaiting"]) == ("paused", "plan_confirmation")
-    assert [s["state"] for s in run["stages"]] == ["done", "done", "waiting", *["pending"] * 4]
+    assert [s["state"] for s in run["stages"]] == ["done", "done", "waiting", *["pending"] * (len(STAGES) - 3)]
     assert len(run["plan"]["queries"]) == 12
     assert run["metrics"]["queries"] == 0  # Nothing is saved as a query before confirmation.
 
@@ -44,13 +45,13 @@ async def test_goal_becomes_a_confirmed_plan(
 
     await drain(worker)
     run = await read(client, headers, run_id)
-    assert (run["status"], run["plan"]["edited"], run["metrics"]["queries"]) == ("completed", True, 7)
+    assert (run["status"], run["plan"]["edited"], run["metrics"]["queries"]) == ("completed", True, 7 + 3)
     assert llm.calls[:2] == ["ParsedGoal", "QueryDraft"]
-    assert set(llm.calls[2:]) == {"PageReading"}  # Resuming repeated neither of the first two.
+    assert set(llm.calls[2:]) == {"PageReading", "EvidenceReading"}  # Resuming repeated neither of the first two.
     saved = {
         r["query"] for r in admin.execute("select query from search_queries where research_run_id = %s", (run_id,))
     }
-    assert saved == {q["query"] for q in kept}
+    assert saved >= {q["query"] for q in kept} and len(saved) == 7 + 3
 
     logs = (await client.get(f"/api/v1/runs/{run_id}/logs?limit=100", headers=headers)).json()
     planning = [e for e in logs["data"] if e["node_name"] in ("goal_parser", "research_planner", "plan_confirmation")]
@@ -80,7 +81,8 @@ async def test_repeated_and_stray_events_change_nothing(
     wake("repeat")
     await drain(worker)
     run = await read(client, headers, run_id)
-    assert (run["status"], run["metrics"]["queries"]) == ("completed", 12)
+    # The plan's searches and one for each business checked in depth.
+    assert (run["status"], run["metrics"]["queries"]) == ("completed", 12 + 3)
     states = admin.execute("select status from workflow_outbox where research_run_id = %s", (run_id,)).fetchall()
     assert [s["status"] for s in states] == ["done"] * 3
 
@@ -126,7 +128,7 @@ async def test_failed_run_can_be_resumed(client: httpx.AsyncClient, auth: Any, s
     await drain(worker)
     run = await read(client, headers, run_id)
     assert (run["status"], run["error_message"]) == ("failed", "Try again soon.")
-    assert [s["state"] for s in run["stages"]] == ["done", "failed", *["pending"] * 5]
+    assert [s["state"] for s in run["stages"]] == ["done", "failed", *["pending"] * (len(STAGES) - 2)]
 
     llm.replies["QueryDraft"] = query_draft()
     assert (await client.post(f"/api/v1/runs/{run_id}/resume", headers=headers)).status_code == 200

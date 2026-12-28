@@ -7,11 +7,14 @@ from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
 from app.graph.nodes.entity_resolution import entity_resolution
+from app.graph.nodes.evidence_verification import evidence_verification
 from app.graph.nodes.goal_parser import goal_parser
 from app.graph.nodes.plan_confirmation import plan_confirmation
 from app.graph.nodes.research_planner import research_planner
 from app.graph.nodes.source_extractor import source_extractor
 from app.graph.nodes.structured_extraction import structured_extraction
+from app.graph.nodes.trust_scoring import trust_scoring
+from app.graph.nodes.verification_planner import verification_planner
 from app.graph.nodes.web_search import web_search
 from app.graph.runtime import Agent, Dependencies, NodeFunction, as_node
 from app.graph.state import STAGES, AcquisitionState
@@ -24,6 +27,9 @@ _STEPS: dict[str, tuple[Agent, NodeFunction]] = {
     "source_extractor": ("scout", source_extractor),
     "structured_extraction": ("scout", structured_extraction),
     "entity_resolution": ("scout", entity_resolution),
+    "verification_planner": ("analyst", verification_planner),
+    "evidence_verification": ("analyst", evidence_verification),
+    "trust_scoring": ("analyst", trust_scoring),
 }
 
 

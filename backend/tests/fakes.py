@@ -1,7 +1,7 @@
 """A stand-in for the model. Business names and places in tests are fictional or generic."""
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
 from datetime import date
 from typing import Any
 
@@ -10,14 +10,17 @@ import httpx
 from app.graph.contracts import (
     QUERY_CATEGORIES,
     BusinessOnPage,
+    EvidenceReading,
+    Finding,
     PageReading,
     ParsedGoal,
     PlaceOnPage,
     PlannedQuery,
     QueryDraft,
+    SameBusiness,
 )
 from app.graph.runtime import Dependencies
-from app.llm.base import LLMResult, Usage
+from app.llm.base import LLMResult, Tool, ToolAnswer, ToolRequest, Turn, Usage
 from app.services.entity_resolution import address_key
 from app.services.redaction import RedactedDocument, redact_document
 from app.sources.fetcher import Fetcher
@@ -61,11 +64,13 @@ class FakeLLM:
             "ParsedGoal": parsed_goal(),
             "QueryDraft": query_draft(),
             "PageReading": read_page_text,
+            "EvidenceReading": read_evidence,
             **replies,
         }
         self.calls: list[str] = []
         self.prompts: list[str] = []
         self.documents: list[RedactedDocument] = []
+        self.shown: dict[str, list[RedactedDocument]] = {}
         self.hold: dict[str, asyncio.Event] = {}
         self.reached: dict[str, asyncio.Event] = {}
 
@@ -73,19 +78,103 @@ class FakeLLM:
         self, *, prompt: str, schema: type[Any], documents: Sequence[RedactedDocument] = (), **_: Any
     ) -> LLMResult[Any]:
         name = schema.__name__
-        self.calls.append(name)
-        self.prompts.append(prompt)
-        self.documents += documents
-        if name in self.reached:
-            self.reached[name].set()
-        if name in self.hold:
-            await self.hold[name].wait()
+        await self._asked(name, prompt, documents)
         reply = self.replies[name]
         if isinstance(reply, Callable):  # type: ignore[arg-type]
             reply = reply(documents) if documents else reply()
         if isinstance(reply, Exception):
             raise reply
         return LLMResult(data=reply, model="claude-haiku-5-5", usage=USAGE)
+
+    async def _asked(self, name: str, prompt: str, documents: Sequence[RedactedDocument]) -> None:
+        self.calls.append(name)
+        self.prompts.append(prompt)
+        self.documents += documents
+        self.shown.setdefault(name, []).extend(documents)
+        if name in self.reached:
+            self.reached[name].set()
+        if name in self.hold:
+            await self.hold[name].wait()
+
+    def converse(
+        self,
+        *,
+        prompt: str,
+        schema: type[Any],
+        tools: Sequence[Tool],
+        documents: Sequence[RedactedDocument] = (),
+        **_: Any,
+    ) -> "FakeConversation":
+        return FakeConversation(self, schema.__name__, prompt, documents, {t.name: t for t in tools})
+
+
+# Yields the tools it wants, is sent the answers, and returns the final reading.
+Script = Generator[list[tuple[str, dict[str, Any]]], list[ToolAnswer], EvidenceReading]
+
+
+class FakeConversation:
+    """Follows a script: a function of the prompt and the documents."""
+
+    def __init__(
+        self, llm: FakeLLM, name: str, prompt: str, documents: Sequence[RedactedDocument], tools: dict[str, Tool]
+    ) -> None:
+        self._llm, self._name, self._prompt, self._documents, self._tools = llm, name, prompt, documents, tools
+        self._script: Script | None = None
+        self._answers: list[ToolAnswer] = []
+
+    async def reply(self, *, tools_allowed: bool) -> Turn[Any]:
+        await self._llm._asked(self._name, self._prompt, self._documents if self._script is None else ())
+        reply = self._llm.replies[self._name]
+        if isinstance(reply, Exception):
+            raise reply
+        try:
+            if self._script is None:
+                self._script = reply(self._prompt, self._documents)
+                wanted = next(self._script)
+            else:
+                wanted = self._script.send(self._answers)
+        except StopIteration as done:
+            return Turn(data=done.value, requests=[], model="claude-haiku-5-5", usage=USAGE)
+        assert tools_allowed, "the model was not allowed to ask for tools"
+        requests = [
+            ToolRequest(f"call_{n}", tool, self._tools[tool].arguments.model_validate(arguments))
+            for n, (tool, arguments) in enumerate(wanted)
+        ]
+        return Turn(data=None, requests=requests, model="claude-haiku-5-5", usage=USAGE)
+
+    def answer(self, answers: Sequence[tuple[ToolRequest, ToolAnswer]]) -> None:
+        self._answers = [a for _, a in answers]
+        self._llm.documents += [d for a in self._answers for d in a.documents]
+
+
+def read_evidence(prompt: str, documents: Sequence[RedactedDocument]) -> Script:
+    """Quotes the test pages that carry the exact name of the business, without using any tool."""
+    yield from ()
+    return reading_of(prompt, dict(enumerate(documents, 1)))
+
+
+def reading_of(prompt: str, documents: dict[int, RedactedDocument]) -> EvidenceReading:
+    names = [prompt.split("\n")[0].removeprefix("The business to check: ")]
+    names += [n for line in prompt.split("\n") if line.startswith("Also written: ") for n in line[14:].split("; ")]
+    same, findings = [], []
+    kinds: dict[str, Any] = {
+        "install": "solar_services",
+        "office": "office",
+        "serves": "service_area",
+        "completed": "recent_work",
+        "closed": "closed_or_barred",
+    }
+    for number, document in documents.items():
+        text = f"{document.title}\n{document.text}"
+        if name := next((n for n in names if n in text), None):
+            same.append(SameBusiness(source=number, name_on_page=name))
+            findings += [
+                Finding(source=number, kind=kind, excerpt=line)
+                for line in document.text.split("\n")
+                for word, kind in kinds.items()
+                if word in line
+            ]
+    return EvidenceReading(same_business=same, findings=findings)
 
 
 def read_page_text(documents: Sequence[RedactedDocument]) -> PageReading:

@@ -13,6 +13,9 @@ STAGES: dict[str, str] = {
     "source_extractor": "Read the sources",
     "structured_extraction": "Pick out businesses",
     "entity_resolution": "Remove duplicates",
+    "verification_planner": "Choose whom to check",
+    "evidence_verification": "Look for proof",
+    "trust_scoring": "Score the evidence",
 }
 
 
