@@ -400,7 +400,7 @@ def _mismatches(subject: Subject) -> list[Mismatch]:
             if not sure:
                 text += " It may be about another business with the same name."
             found.append(Mismatch("closed_or_barred", sure, text, [item.id]))
-    for doubt in subject.doubts:
+    for doubt in dict.fromkeys(subject.doubts):  # Two look-alike records can carry the same name.
         if doubt.rule == "different_registrations":
             text = f"“{doubt.name}” looks like the same business but has a different registration number."
             found.append(Mismatch("possible_duplicate", True, text))

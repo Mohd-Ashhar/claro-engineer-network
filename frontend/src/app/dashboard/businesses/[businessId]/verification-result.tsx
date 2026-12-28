@@ -80,8 +80,8 @@ function Mismatches({ items, numbers }: { items: Schemas["Mismatch"][]; numbers:
     <div className="rounded-lg border border-amber-200 bg-amber-50 p-4 text-sm text-amber-950">
       <h3 className="font-medium">Does not add up</h3>
       <ul className="mt-2 space-y-3">
-        {items.map((item) => (
-          <li key={item.description} className="space-y-1">
+        {items.map((item, index) => (
+          <li key={index} className="space-y-1">
             <p className="font-medium">
               {label(item.kind)}
               {!item.material && " (possible, does not change the result)"}

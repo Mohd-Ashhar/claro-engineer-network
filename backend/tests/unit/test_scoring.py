@@ -299,6 +299,11 @@ def test_a_possible_mismatch_is_shown_but_decides_nothing(about: dict[str, Any])
     assert not any(m.material for m in result.mismatches)
 
 
+def test_the_same_doubt_is_stated_once() -> None:
+    twice = [Doubt("Orbit Solar Co", "same_name_only")] * 2
+    assert len(judge(strong(), doubts=twice).mismatches) == 1
+
+
 def test_a_closed_firm_is_negative_not_unknown() -> None:
     result = judge([*strong(), closed()])
     assert (line(result, "readiness").basis, line(result, "readiness").points) == ("negative", 0)
