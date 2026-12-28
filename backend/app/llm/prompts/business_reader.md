@@ -20,9 +20,9 @@ For each business:
 - `owns_this_site`: true only if the pages are this business's own website.
 - `business_type`: `solar_epc` if it designs and builds plants, `solar_contractor` if it takes installation contracts, `installation_agency` if it mainly installs rooftop systems, `maintenance_provider` if it mainly services them, `independent_business` for a shop or dealer, `unknown` if the page does not say.
 - `services`: only those the page states. Empty if it states none.
-- `services_excerpt`: one passage of at most 40 words, copied from the page exactly, that states its solar work. Null if there is none.
+- `services_excerpt`: one passage of at most 40 words, copied from the page exactly, that states its solar work. Prefer one that says whether it installs, builds (EPC) or maintains systems. Null if there is none.
 - `places`: each place in Warangal or Hanamkonda district the page connects with this business, at most 4.
   - `has_office` needs an address or a statement that the business is located there. A page title such as "Solar installation in Warangal" only shows that it `serves` the place.
-  - `excerpt`: a passage of at most 40 words, copied from the page exactly, that contains the name of the place.
+  - `excerpt`: a passage of at most 40 words, copied from the page exactly, that contains the name of the place. Include the words that show it is there or works there, if the page has them.
 
 Copy excerpts character for character, including any `[phone removed]` marks. Do not join separate passages, correct spelling or add words. Record nothing that the pages do not state. If no business qualifies, return an empty list.

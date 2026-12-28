@@ -28,8 +28,8 @@ from app.services.entity_resolution import address_carries_name, address_keys_in
 from app.services.evidence import Claim, find_excerpt
 from app.services.extraction import relevant_part
 from app.services.redaction import RedactedDocument, clean, redact_document
-from app.services.scoring import rules
-from app.services.verification import load_firm
+from app.services.scoring import assess, rules
+from app.services.verification import load_firm, load_subjects
 from app.sources.publishers import canonical_url, host_of, is_shared_host, publisher_of
 from app.sources.search import SearchError
 
@@ -99,6 +99,8 @@ class _Check:
     async def run(self) -> None:
         async with transaction() as session:
             self._firm = await load_firm(session, self._step.run_id, self._id)
+            subjects = await load_subjects(session, self._step.run_id, [self._id])
+            self._missing = assess(subjects[self._id]).missing
             known = list(
                 await session.scalars(
                     select(SourceDocument).where(
@@ -185,6 +187,8 @@ class _Check:
         if recorded:
             lines += ["", "Already recorded, do not repeat:"]
             lines += [f"- from source {n}: {', '.join(what)}" for n, what in recorded]
+        if self._missing:
+            lines += ["", "Not shown yet, so look for these first:", *(f"- {what}" for what in self._missing)]
         lines += ["", "Sources:"] if self._sources else ["", "The first search found nothing that names this business."]
         lines += [self._describe(n) for n in self._sources]
         lines += ["", f"You can make at most {rules().agent['tool_calls']} calls, of which 1 can be a search."]

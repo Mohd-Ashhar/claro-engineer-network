@@ -15,7 +15,7 @@ Then answer with two lists.
 
 - `solar_services`: states what solar work it does. Prefer a passage that says whether it installs, builds (EPC) or maintains systems.
 - `office`: gives an address or office in Warangal or Hanamkonda district.
-- `service_area`: says it works in a place in Warangal or Hanamkonda district.
+- `service_area`: says it works in a place in Warangal or Hanamkonda district. Include the words that say so, not the place name alone.
 - `recent_work`: a project, contract, award or other activity that shows it is active, with the month or year if the source gives one. Not the year it was founded, and not a copyright line.
 - `experience`: a stated number of years or completed projects.
 - `closed_or_barred`: says that it has permanently closed, was struck off, or was blacklisted.
