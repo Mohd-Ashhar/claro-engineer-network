@@ -3,7 +3,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { ExternalLink } from "lucide-react";
 import Link from "next/link";
-import { use } from "react";
+import { use, useMemo } from "react";
 import { PageHeader } from "@/components/dashboard-shell";
 import { EvidenceCard } from "@/components/evidence-card";
 import { EmptyState, QueryState } from "@/components/query-state";
@@ -13,6 +13,8 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { api, type Schemas } from "@/lib/api/client";
 import { formatDate, humanize } from "@/lib/format";
 import { label } from "@/lib/labels";
+import { Notes } from "./notes";
+import { VerificationResult } from "./verification-result";
 
 type Business = Schemas["BusinessDetail"];
 type Evidence = Schemas["Evidence"];
@@ -40,6 +42,12 @@ function BusinessView({ business }: { business: Business }) {
     queryKey: ["evidence", business.id],
     queryFn: () => api<Evidence[]>(`/businesses/${business.id}/evidence`),
   });
+  const results = useQuery({
+    queryKey: ["verification", business.id],
+    queryFn: () => api<Schemas["Verification"][]>(`/businesses/${business.id}/verification`),
+  });
+  const items = useMemo(() => inOrder(evidence.data ?? []), [evidence.data]);
+  const numbers = useMemo(() => new Map(items.map((e, index) => [e.id, index + 1])), [items]);
   return (
     <>
       <PageHeader
@@ -72,7 +80,9 @@ function BusinessView({ business }: { business: Business }) {
       <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <Overview business={business} />
         <section className="min-w-0 space-y-6">
-          <QueryState query={evidence}>{(items) => <EvidenceByClaim items={items} />}</QueryState>
+          <QueryState query={results}>{(data) => <VerificationResult results={data} numbers={numbers} />}</QueryState>
+          <QueryState query={evidence}>{() => <EvidenceByClaim items={items} numbers={numbers} />}</QueryState>
+          <Notes businessId={business.id} notes={business.notes} />
         </section>
       </div>
     </>
@@ -142,6 +152,9 @@ function Overview({ business }: { business: Business }) {
               {label(run.discovered_via)}
               {run.is_new ? ", first time seen" : ", already known"}
             </span>
+            {run.selection_reason && (
+              <span className="block text-xs text-muted-foreground">Checked in depth: {run.selection_reason}</span>
+            )}
           </Fact>
         ))}
       </Panel>
@@ -174,11 +187,13 @@ function Fact({ name, children }: { name: string; children: React.ReactNode }) {
   );
 }
 
-function EvidenceByClaim({ items }: { items: Evidence[] }) {
+/** Grouped by claim, so that the numbers on the cards run from top to bottom. */
+const inOrder = (items: Evidence[]) =>
+  items.toSorted((a, b) => CLAIM_ORDER.indexOf(a.claim_type) - CLAIM_ORDER.indexOf(b.claim_type));
+
+function EvidenceByClaim({ items, numbers }: { items: Evidence[]; numbers: Map<string, number> }) {
   if (items.length === 0) return <EmptyState title="No evidence is stored for this business" />;
-  const types = [...new Set(items.map((e) => e.claim_type))].sort(
-    (a, b) => CLAIM_ORDER.indexOf(a) - CLAIM_ORDER.indexOf(b),
-  );
+  const types = [...new Set(items.map((e) => e.claim_type))];
   const sources = new Set(items.map((e) => e.source_url)).size;
   return (
     <>
@@ -195,7 +210,7 @@ function EvidenceByClaim({ items }: { items: Evidence[] }) {
           {items
             .filter((e) => e.claim_type === type)
             .map((e) => (
-              <EvidenceCard key={e.id} evidence={e} />
+              <EvidenceCard key={e.id} evidence={e} number={numbers.get(e.id)} />
             ))}
         </section>
       ))}

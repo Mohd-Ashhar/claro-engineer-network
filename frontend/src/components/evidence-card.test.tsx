@@ -34,3 +34,10 @@ it("says when only a search summary was seen", () => {
   render(<EvidenceCard evidence={{ ...evidence, access_mode: "search_snippet" }} />);
   expect(screen.getByText(/page not read/)).toBeInTheDocument();
 });
+
+it("marks evidence that speaks against the business and can be linked to", () => {
+  render(<EvidenceCard evidence={{ ...evidence, status: "contradicts" }} number={4} />);
+  expect(screen.getByText("Counts against it")).toBeInTheDocument();
+  expect(screen.getByRole("article")).toHaveAttribute("id", "evidence-e1");
+  expect(screen.getByText("4")).toBeInTheDocument();
+});

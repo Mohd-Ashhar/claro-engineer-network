@@ -27,16 +27,32 @@ const FRESHNESS: Record<string, Judgment> = {
   undated: { text: "No date given", tone: "neutral" },
 };
 
+const DATE_BASIS: Record<string, string> = {
+  page_metadata: "the page's own data",
+  stated_in_text: "the quoted words",
+};
+
 /** One claim with the words that support it. The three judgments are shown separately and never combined. */
-export function EvidenceCard({ evidence }: { evidence: Evidence }) {
+export function EvidenceCard({ evidence, number }: { evidence: Evidence; number?: number }) {
   const judgments = [
     ["Who says it", AUTHENTICITY[evidence.authenticity], evidence.authenticity_basis],
     ["Does it say so", GROUNDING[evidence.grounding], evidence.grounding_basis],
     ["How old", FRESHNESS[evidence.freshness], ageBasis(evidence)],
   ] as const;
   return (
-    <article className="space-y-3 rounded-lg border bg-card p-4">
-      <p className="text-sm font-medium">{claimText(evidence)}</p>
+    <article
+      id={`evidence-${evidence.id}`}
+      className="scroll-mt-6 space-y-3 rounded-lg border bg-card p-4 target:ring-2 target:ring-primary"
+    >
+      <div className="flex flex-wrap items-center gap-2 text-sm">
+        {number !== undefined && <span className="text-muted-foreground tabular-nums">{number}</span>}
+        <p className="font-medium">{claimText(evidence)}</p>
+        {evidence.status === "contradicts" && (
+          <Badge variant="outline" className={TONES.bad}>
+            Counts against it
+          </Badge>
+        )}
+      </div>
       <blockquote className="border-l-2 pl-3 text-sm break-words whitespace-pre-line text-muted-foreground">
         {evidence.excerpt}
       </blockquote>
@@ -76,8 +92,7 @@ export function EvidenceCard({ evidence }: { evidence: Evidence }) {
 
 function ageBasis({ evidence_date, date_basis }: Evidence) {
   if (!evidence_date) return "The source gives no date of its own.";
-  const basis = date_basis === "page_metadata" ? "the page's own data" : "the document itself";
-  return `Dated ${formatDate(evidence_date)}, from ${basis}.`;
+  return `Dated ${formatDate(evidence_date)}, from ${DATE_BASIS[date_basis] ?? "the document itself"}.`;
 }
 
 function claimText({ claim_type, claim_value: value }: Evidence) {
