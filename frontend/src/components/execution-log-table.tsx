@@ -7,6 +7,12 @@ import { formatDuration, formatLogTime, formatUsd, humanize } from "@/lib/format
 
 type Log = Schemas["ExecutionLog"];
 
+/** What a tool or model call was about. */
+function subject({ input_summary: about }: Log) {
+  const value = about.query ?? about.site ?? about.url ?? about.register;
+  return typeof value === "string" ? value : null;
+}
+
 function detail(log: Log) {
   if (log.error_message) return log.error_message;
   if (log.output_summary.waiting_for) return "Waiting for a person";
@@ -63,7 +69,10 @@ export function ExecutionLogTable({ logs, showRun = false }: { logs: Log[]; show
                 {(log.input_tokens + log.output_tokens).toLocaleString("en-IN")}
               </TableCell>
               <TableCell className="text-right tabular-nums">{formatUsd(log.estimated_cost)}</TableCell>
-              <TableCell className="min-w-56 text-xs whitespace-normal text-muted-foreground">{detail(log)}</TableCell>
+              <TableCell className="min-w-56 text-xs break-words whitespace-normal text-muted-foreground">
+                {subject(log) && <p className="text-foreground">{subject(log)}</p>}
+                {detail(log)}
+              </TableCell>
             </TableRow>
           ))}
         </TableBody>

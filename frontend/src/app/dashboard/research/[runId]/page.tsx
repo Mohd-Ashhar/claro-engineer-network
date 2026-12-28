@@ -127,7 +127,7 @@ function Found({ run }: { run: Run }) {
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">
       <div className="space-y-1">
         <p className="text-lg font-semibold tabular-nums">
-          {atLeast < businesses ? `At least ${atLeast}` : businesses} of {target} businesses found
+          {atLeast < businesses ? `At least ${atLeast}` : businesses} businesses found, target {target}
         </p>
         <p className="text-sm text-muted-foreground">
           {atLeast < businesses && `${businesses} records, of which some may be the same business. `}
@@ -148,7 +148,7 @@ function Metrics({ metrics }: { metrics: Schemas["RunMetrics"] }) {
     ["Search queries", metrics.queries],
     ["Sources found", metrics.sources],
     ["Sources read", metrics.sources_read],
-    ["Sources failed", metrics.sources_failed],
+    ["Sources not readable", metrics.sources_failed],
     ["Business records", metrics.businesses],
     ["Duplicates joined", metrics.duplicates_merged],
     ["Duplicates to decide", metrics.duplicates_undecided],
