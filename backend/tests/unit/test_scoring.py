@@ -148,6 +148,12 @@ def test_corroboration_counts_publishers(publishers: list[str], points: int) -> 
     assert line(judge([item("business_identity", by=p) for p in publishers]), "corroboration").points == points
 
 
+def test_lists_of_one_register_are_named_as_one_publisher() -> None:
+    lists = [item("business_identity", by="official", source_name=f"Register {year}") for year in (2025, 2024)]
+    found = line(judge([*lists, item("business_identity", source_name="Orbit website")]), "corroboration")
+    assert found.reason == "More than one publisher describes the same business: Register 2025 and Orbit website."
+
+
 @pytest.mark.parametrize(
     ("items", "operations", "readiness"),
     [

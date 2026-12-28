@@ -281,10 +281,11 @@ def _corroboration(counted: Sequence[Item]) -> Line:
     known = {i.family for i in named if i.authenticity != "unverified"}
     others = {i.family for i in named} - known
     if len(known) > 2:
-        reason = f"{len(known)} independent publishers describe the same business: {_names(named)}."
-        return _line("trust", "corroboration", "two_or_more", reason, [i for i in named if i.family in known])
+        support = [i for i in named if i.family in known]
+        reason = f"{len(known)} separate publishers describe the same business: {_publishers(support)}."
+        return _line("trust", "corroboration", "two_or_more", reason, support)
     if len(known) == 2 or (known and others):
-        reason = f"One independent source agrees with the main one: {_names(named)}."
+        reason = f"More than one publisher describes the same business: {_publishers(named)}."
         return _line("trust", "corroboration", "one", reason, named)
     if named:
         reason = f"Everything comes from one publisher: {_names(named)}."
@@ -485,6 +486,14 @@ _WEAKEST = {
     "corroboration": "that few sources agree independently",
     "operations": "whether it is active now",
 }
+
+
+def _publishers(items: Iterable[Item]) -> str:
+    """One name for each, so that three lists of one register do not look like three publishers."""
+    first: dict[str, Item] = {}
+    for item in items:
+        first.setdefault(item.family, item)
+    return _names(first.values())
 
 
 def _names(items: Iterable[Item]) -> str:
