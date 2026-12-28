@@ -36,6 +36,24 @@ CHECKS = {
     "No business was merged on one signal alone": """
         select d.rule from duplicate_candidates d where d.research_run_id = :run and d.decision = 'auto_merged'
           and d.rule not in ('same_registration_and_similar_name', 'same_name_and_address', 'same_name_and_domain')""",
+    "Every point rests on proven evidence about that business": """
+        select b.canonical_name || ': ' || (line ->> 'dimension')
+        from verification_results v join businesses b on b.id = v.business_id,
+          jsonb_array_elements(v.trust_breakdown || v.fit_breakdown) line
+        where v.research_run_id = :run and (line ->> 'points')::int > 0 and (
+          jsonb_array_length(line -> 'evidence_ids') = 0 or exists (
+            select 1 from jsonb_array_elements_text(line -> 'evidence_ids') used
+            where not exists (
+              select 1 from business_evidence e
+              where e.id = used::uuid and e.business_id = v.business_id and e.research_run_id = :run
+                and e.evidence_status = 'supports' and e.claim_grounding = 'grounded')))""",
+    "Every score is the sum of its parts, and a material mismatch is never overruled": """
+        select b.canonical_name from verification_results v join businesses b on b.id = v.business_id
+        where v.research_run_id = :run and (
+          v.evidence_trust_score <> (select sum((x ->> 'points')::int) from jsonb_array_elements(v.trust_breakdown) x)
+          or v.partnership_fit_score <> (select sum((x ->> 'points')::int) from jsonb_array_elements(v.fit_breakdown) x)
+          or (v.verification_status <> 'needs_review'
+              and v.mismatches @> cast('[{"material": true}]' as jsonb)))""",
 }
 # Everything a run keeps that came from outside.
 STORED_TEXT = """

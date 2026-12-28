@@ -71,16 +71,17 @@ async def test_a_plan_becomes_businesses_with_sources(
 
     async with transaction() as session:
         checks = dict(await audit(session, UUID(run_id)))
-    assert len(checks) == 5 and not any(checks.values()), checks
+    assert len(checks) == 7 and not any(checks.values()), checks
 
 
 async def test_the_audit_notices_broken_promises(admin: Any, discover: Any) -> None:
     run_id = await discover()
     admin.execute("update business_evidence set evidence_excerpt = 'made up', claim_value = '{}'")
     admin.execute("update businesses set canonical_name = 'Write to a [at] b.in' where merged_into_id is null")
+    admin.execute("update verification_results set evidence_trust_score = 100")
     async with transaction() as session:
         checks = await audit(session, UUID(run_id))
-    assert [bool(broken) for _, broken in checks] == [True, True, False, False, True]
+    assert [bool(broken) for _, broken in checks] == [True, True, False, False, False, True, True]
 
 
 async def test_filters_and_sources(client: httpx.AsyncClient, auth: Any, discover: Any) -> None:
@@ -93,7 +94,9 @@ async def test_filters_and_sources(client: httpx.AsyncClient, auth: Any, discove
     assert await names("district=Hanamkonda") == ["Orbit Solar Energies"]
     assert await names("search=ORBIT") == ["Orbit Solar", "Orbit Solar Energies"]
     assert await names("search=%25") == []  # Typed text is not a pattern.
-    assert await names("min_trust_score=1") == []  # Nothing has been scored yet.
+    assert await names("min_trust_score=75") == ["Orbit Solar Energies"]
+    assert await names("min_trust_score=99") == []
+    assert await names("verification_status=unverified") == ["Orbit Solar"]  # Waits for a decision on a duplicate.
     assert await names("page=2&limit=3") == ["Zenith Pumps"]
     assert (await client.get("/api/v1/businesses")).status_code == 401
 
@@ -245,16 +248,14 @@ async def test_a_crash_while_reading_repeats_no_finished_work(
     search, web = FakeSearch(), FakeWeb()
     worker = make_worker(dying, search=search, web=web)
     await confirm_plan(client, headers, worker, run_id)
-    read_sources = "select count(*) n from source_documents where research_run_id = %s and extraction_status = %s"
+    read_sources = """select count(*) n from source_documents where research_run_id = %s
+        and extraction_status in ('extracted', 'no_business') and source_type <> 'official_register'"""
     with monkeypatch.context() as patch:
         patch.setattr(runs, "release", no_goodbye)
         task = asyncio.create_task(worker.run_once())
         for _ in range(200):
             await asyncio.sleep(0.05)
-            done = admin.execute(
-                read_sources + " and source_type <> 'official_register'", (run_id, "extracted")
-            ).fetchone()
-            if done["n"]:
+            if admin.execute(read_sources, (run_id,)).fetchone()["n"]:
                 break
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)
@@ -266,8 +267,10 @@ async def test_a_crash_while_reading_repeats_no_finished_work(
     await drain(make_worker(healthy, "worker-2", search=search, web=web))
     run = await read(client, headers, run_id)
     assert (run["status"], run["metrics"]["businesses"]) == ("completed", 4)
-    assert healthy.documents and finished not in {d.url for d in healthy.documents}
-    assert (len(search.queries), len(web.asked)) == (searched, asked)
+    assert healthy.shown["PageReading"] and finished not in {d.url for d in healthy.shown["PageReading"]}
+    # The check of three businesses searches once for each. Nothing else is repeated.
+    assert (len(set(search.queries)), len(search.queries)) == (searched + 3, searched + 3)
+    assert len(web.asked) == asked
 
 
 async def test_searches_that_fail(client: httpx.AsyncClient, auth: Any, discover: Any) -> None:
