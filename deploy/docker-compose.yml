@@ -23,6 +23,24 @@ services:
     security_opt: ["no-new-privileges:true"]
     restart: unless-stopped
 
+  worker:
+    image: claro/backend:local
+    command: ["python", "-m", "app.worker"]
+    env_file: ../.env
+    environment: *backend-env
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    depends_on:
+      api: { condition: service_healthy }
+    # The worker serves no requests; its health shows in run heartbeats.
+    healthcheck: { disable: true }
+    # Long enough to hand an unfinished run back.
+    stop_grace_period: 15s
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
   web:
     build:
       context: ../frontend

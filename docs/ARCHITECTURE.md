@@ -9,7 +9,7 @@ Browser ── HTTPS ──> Caddy (planned) ─┬─ /          Next.js: scree
                                       └─ /api/v1    FastAPI: permissions, rules, transactions
                                                        │ writes data and outbox event together
                        Supabase PostgreSQL <───────────┤
-                       data, outbox, checkpoints <─────┴── worker (planned): runs LangGraph
+                       data, outbox, checkpoints <─────┴── worker: runs LangGraph
                                                             external: Claude, Tavily, public web
 ```
 
@@ -65,13 +65,15 @@ Contact details are removed in memory, before anything is stored, logged or sent
 | Layer | State |
 |---|---|
 | `redact_document()` creates a `RedactedDocument`, the only type that storage and model calls will accept | Redactor built; callers planned |
-| The log formatter redacts every message | Built |
+| The execution log and container log redact every message | Built |
 | A database trigger rejects phone numbers and email addresses in source, evidence, query, log and outbox tables | Built |
 | The register parser drops contact columns by position | Planned |
 
 Patterns cannot catch every personal name in free text. No table that holds extracted business data has a field for a person.
 
-## Research workflow (planned)
+## Research workflow
+
+The first three steps are built. The rest are planned.
 
 ```
 goal_parser → research_planner → ⏸ plan confirmation → web_search → source_extractor
@@ -88,6 +90,12 @@ goal_parser → research_planner → ⏸ plan confirmation → web_search → so
 4. After 8 failed attempts the row is marked `dead` and shown to an administrator.
 
 Repeat delivery is harmless. The event is only a wake-up, and each step re-reads its state from the database.
+
+**When a worker stops.** A worker holds a run by renewing a heartbeat. If the heartbeat is more than 60 seconds old, another worker takes the run and continues after the last finished step. A run that stops its worker more than five times is marked failed. A failed run can also be continued by hand from the same point.
+
+**What the model decides.** It reads the goal and drafts search queries. Code then checks the result: a place outside the two districts stops the run, a place or number that is not in the goal text is ignored, and near-duplicate queries are dropped. An operator confirms or edits the plan before any search.
+
+**Model calls.** Replies must match a schema, and only complete replies are used. An unusable reply gets one more try. Every call is logged with its tokens and cost, including failed ones, using the prices in `provider_pricing`.
 
 **Merging duplicates** needs two independent signals and no conflict. A shared domain or a similar name alone never merges two businesses; a person decides.
 

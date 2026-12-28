@@ -7,8 +7,8 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Database, login, roles, dashboard shell | Done |
-| 1 | Goal to editable research plan, worker, logs, cost | Next |
-| 2 | Discovery from public sources, duplicate handling | Planned |
+| 1 | Goal to editable research plan, worker, logs, cost | Built; live model check waits for an API key |
+| 2 | Discovery from public sources, duplicate handling | Next |
 | 3 | Evidence checks and scoring | Planned |
 | 4 | Campaigns in English and Telugu, budget limits | Database limits done, rest planned |
 | 5 | Approval, registration, leaderboard, learning | Planned |
@@ -32,10 +32,11 @@ supabase start --workdir ..
 .venv/bin/uvicorn app.main:app --port 8155 --reload
 ```
 
-In a second terminal:
+In two more terminals:
 
 ```bash
-cd frontend && npm ci && npm run dev       # http://localhost:3100
+cd backend && .venv/bin/python -m app.worker   # runs the research
+cd frontend && npm ci && npm run dev           # http://localhost:3100
 ```
 
 Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
@@ -56,7 +57,8 @@ Backend tests need the local Supabase stack. Each test worker uses its own tempo
 
 | Folder | Contents |
 |---|---|
-| `backend/app` | FastAPI routes, business rules, models |
+| `backend/app` | FastAPI routes, business rules, models, research workflow and worker |
+| `backend/config` | Supported area; later also scoring and offer rules |
 | `backend/scripts` | Migrations, local setup, user creation |
 | `frontend/src` | Next.js screens; API types are generated |
 | `supabase/migrations` | Schema, database-enforced rules, access control |
