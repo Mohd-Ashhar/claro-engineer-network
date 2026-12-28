@@ -32,6 +32,7 @@ _INDUSTRY = re.compile(
 # 2-5-123, 11-25-976/A, 55-3-361/3
 _DOOR = re.compile(r"(?<![\w/])(\d{1,3}(?:-\d{1,5}){1,4}(?:\s?/\s?[A-Za-z0-9]{1,5})*)(?![\w-])")
 _PIN = re.compile(r"(?<!\d)([1-9]\d{2})\s?(\d{3})(?!\d)")
+_ADDRESS_REACH = 200
 
 
 def normalise_name(name: str) -> str:
@@ -66,9 +67,20 @@ def address_key(address: str) -> str | None:
     """A keyed hash of door number and PIN: comparable, but not readable."""
     pin = pin_code(address)
     door = _DOOR.search(address)
-    if not pin or not door:
-        return None
-    text = f"{re.sub(r'\s', '', door.group(1)).upper()}|{pin}"
+    return _address_hash(door.group(1), pin) if pin and door else None
+
+
+def address_keys_in(text: str) -> set[str]:
+    """One key for every door number shortly before a PIN code."""
+    return {
+        _address_hash(door.group(1), "".join(pin.groups()))
+        for pin in _PIN.finditer(text)
+        for door in _DOOR.finditer(text[max(0, pin.start() - _ADDRESS_REACH) : pin.start()])
+    }
+
+
+def _address_hash(door: str, pin: str) -> str:
+    text = f"{re.sub(r'\s', '', door).upper()}|{pin}"
     secret = get_settings().app_secret.get_secret_value().encode()
     return hmac.new(secret, f"address:{text}".encode(), hashlib.sha256).hexdigest()[:32]
 

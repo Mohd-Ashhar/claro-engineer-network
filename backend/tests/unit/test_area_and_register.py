@@ -5,9 +5,10 @@ from typing import Any
 
 import pytest
 
+from app.services.entity_resolution import address_key
 from app.services.geography import Place, geography
 from app.sources import tgredco
-from app.sources.tgredco import RegisterRow, _entries, _published, _row, _supplier_name
+from app.sources.tgredco import OtherSupplier, RegisterRow, _entries, _published, _supplier, _supplier_name
 
 
 @pytest.mark.parametrize(
@@ -87,22 +88,26 @@ def test_rows_split_across_pages_are_joined_and_contact_columns_dropped() -> Non
     assert [number for number, _ in entries] == ["TSRE990001", "PM SURYA\nGHAR"]
     assert "9000000001" not in str(entries) and "Test Person" not in str(entries) and "example.com" not in str(entries)
 
-    row = _row(*entries[0])
-    assert row is not None
+    row = _supplier(*entries[0])
+    assert isinstance(row, RegisterRow)
     assert (row.name, row.registration, row.town, row.pin) == ("Example Solar", "TSRE990001", "Hanamkonda", "506001")
     # The stored line has no street address, only a keyed hash that cannot be read back.
     assert row.line == "Example Solar | Regn. No. TSRE990001 | Hanamkonda | 506001"
     assert row.address_key and "1-2-3" not in repr(row)
-    assert _row(*entries[1]) is None
+    assert _supplier(*entries[1]) is None
 
 
 def test_contact_person_inside_the_address_is_dropped() -> None:
-    row = _row("TSRE990002", "M/s. Example Solar\nHanamkonda - 506001\nCont. Person: Test Name")
+    row = _supplier("TSRE990002", "M/s. Example Solar\nHanamkonda - 506001\nCont. Person: Test Name")
     assert row is not None and "Test Name" not in repr(row)
 
 
 def test_a_pin_outside_the_area_wins_over_a_place_name() -> None:
-    assert _row("TSRE990003", "M/s. Example Solar\nWarangal Colony, Hyderabad - 500 038") is None
+    # Kept as a name and number only, to check firms that say they serve the area.
+    other = _supplier("TSRE990003", "M/s. Example Solar\n8-3-1, Warangal Colony, Hyderabad - 500 038")
+    assert isinstance(other, OtherSupplier)
+    assert other.line == "Example Solar | Regn. No. TSRE990003"
+    assert other.address_key == address_key("8-3-1, 500038")
 
 
 def test_list_date_is_printed_or_worked_out_from_the_newest_number() -> None:

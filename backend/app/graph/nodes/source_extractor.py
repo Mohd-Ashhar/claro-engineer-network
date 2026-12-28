@@ -10,19 +10,19 @@ from dataclasses import asdict
 from datetime import UTC, datetime
 from typing import Any
 
-from sqlalchemy import select, update
+from sqlalchemy import exists, select, update
 from sqlalchemy.dialects.postgresql import insert
 
 from app.db import transaction
 from app.graph.runtime import Step, ToolCall, in_parallel
 from app.graph.state import AcquisitionState
-from app.models import SourceDocument
+from app.models import BusinessEvidence, SourceDocument
 from app.services.geography import geography
 from app.services.solar import mentions_solar
 from app.sources.fetcher import FetchError
 from app.sources.page import Page, read_page
 from app.sources.publishers import Register, canonical_url, host_of, publisher_of, registers, registrable_domain
-from app.sources.tgredco import UnreadableRegister, parse_register
+from app.sources.tgredco import OtherSupplier, RegisterRow, UnreadableRegister, parse_register
 
 _SITES_AT_ONCE = 20
 MAX_PAGES_PER_SITE = 3
@@ -68,8 +68,9 @@ async def _read_register(step: Step, register: Register, outcomes: Counter[str])
             call.outcome, call.error = "failed", str(exc)
             outcomes["registers_failed"] += 1
             return
-        # Only the rows in the area are kept, without street addresses or contact columns.
-        lines = [register.name, *([found.category] if found.category else []), *(row.line for row in found.rows)]
+        # Without street addresses or contact columns.
+        suppliers: list[RegisterRow | OtherSupplier] = [*found.rows, *found.others]
+        lines = [register.name, *([found.category] if found.category else []), *(s.line for s in suppliers)]
         text = "\n".join(lines)
         async with transaction() as session:
             await session.execute(
@@ -88,6 +89,7 @@ async def _read_register(step: Step, register: Register, outcomes: Counter[str])
                         "category": found.category,
                         "suppliers_listed": found.total,
                         "rows": [asdict(row) for row in found.rows],
+                        "others": [asdict(supplier) for supplier in found.others],
                     },
                     published_at=_start_of(found.published),
                     date_basis=found.date_basis,
@@ -133,6 +135,11 @@ async def _read_site(step: Step, sources: list[SourceDocument], outcomes: Counte
         if canonical_url(url) not in seen:
             seen.add(canonical_url(url))
             read += await _read(step, url, outcomes, None, like=first) is not None
+
+
+async def read_into(step: Step, source: SourceDocument, outcomes: Counter[str]) -> None:
+    """Replace a search summary with the page itself, if it can be read."""
+    await _read(step, source.source_url, outcomes, source)
 
 
 async def _read(
@@ -185,6 +192,9 @@ async def _store(step: Step, page: Page, source: SourceDocument | None, like: So
     }
     async with transaction() as session:
         if source is not None:
+            await session.get_one(SourceDocument, source.id, with_for_update=True)
+            if await session.scalar(select(exists().where(BusinessEvidence.source_document_id == source.id))):
+                return 0  # Quotes from the summary have to stay in the stored text.
             await session.execute(update(SourceDocument).where(SourceDocument.id == source.id).values(**values))
             return 1
         assert like is not None  # noqa: S101

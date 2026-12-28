@@ -2,13 +2,14 @@
 
 The columns with contact names, phone numbers and email addresses are dropped here
 by position. They never leave this module, and neither does the street address: only
-the town, PIN code and a keyed hash of the address are returned.
+the town, PIN code and a keyed hash of the address are returned. Of suppliers outside
+the area only the name, number and hash are kept, to check firms that say they serve it.
 """
 
 import io
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 import pdfplumber
@@ -54,6 +55,19 @@ class RegisterRow:
 
 
 @dataclass(frozen=True)
+class OtherSupplier:
+    """A supplier with an address outside the area."""
+
+    name: str
+    registration: str
+    address_key: str | None
+
+    @property
+    def line(self) -> str:
+        return f"{self.name} | Regn. No. {self.registration}"
+
+
+@dataclass(frozen=True)
 class RegisterList:
     rows: list[RegisterRow]
     total: int
@@ -61,6 +75,7 @@ class RegisterList:
     published: date | None
     # explicit_date: printed on the list. document_year: worked out from the newest registration.
     date_basis: str
+    others: list[OtherSupplier] = field(default_factory=list)
 
 
 def parse_register(pdf_bytes: bytes) -> RegisterList:
@@ -75,8 +90,10 @@ def parse_register(pdf_bytes: bytes) -> RegisterList:
         raise UnreadableRegister("The register's layout has changed: no supplier rows were found.")
     category = _CATEGORY.search(heading)
     published, basis = _published(heading, [number for number, _ in entries])
+    suppliers = [s for number, cell in entries if (s := _supplier(number, cell))]
     return RegisterList(
-        rows=[row for number, cell in entries if (row := _row(number, cell))],
+        rows=[s for s in suppliers if isinstance(s, RegisterRow)],
+        others=[s for s in suppliers if isinstance(s, OtherSupplier)],
         total=len(entries),
         category=" ".join(category.group(1).split()) if category else None,
         published=published,
@@ -105,7 +122,7 @@ def _entries(pdf: pdfplumber.PDF) -> Iterator[tuple[str, str]]:
         yield pending
 
 
-def _row(number_cell: str, supplier_cell: str) -> RegisterRow | None:
+def _supplier(number_cell: str, supplier_cell: str) -> RegisterRow | OtherSupplier | None:
     supplier = _CONTACT_PERSON.sub("", supplier_cell).strip()
     # "Shop 2, Kakaji Hanam-\nkonda": a word split at the end of a line.
     joined = re.sub(r"(?<=[A-Za-z])-\s*\n\s*(?=[A-Za-z])", "", supplier)
@@ -113,12 +130,15 @@ def _row(number_cell: str, supplier_cell: str) -> RegisterRow | None:
     address = " ".join(joined.split())
     place = geography().locate(address)
     pin = pin_code(address)
-    if not name or place is None or (pin and not pin.startswith("506")):
+    found = REGISTRATION.search(number_cell)
+    registration = found.group().replace(" ", "") if found else None
+    if not name:
         return None
-    registration = REGISTRATION.search(number_cell)
+    if place is None or (pin and not pin.startswith("506")):
+        return OtherSupplier(name, registration, address_key(address)) if registration else None
     return RegisterRow(
         name=name,
-        registration=registration.group().replace(" ", "") if registration else None,
+        registration=registration,
         town=place.town,
         district=place.district,
         pin=pin,
