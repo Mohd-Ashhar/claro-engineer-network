@@ -42,6 +42,9 @@ class Settings(BaseSettings):
     # Model and search cost together. A run stops before its next paid call.
     max_run_cost_usd: Decimal = Decimal("0.50")
 
+    # Development only: keep search results on disk so that a repeated query costs nothing.
+    search_cache_dir: Path | None = None
+
     retention_days: int = 30
     worker_poll_seconds: float = 2.0
     run_lease_seconds: int = 60
