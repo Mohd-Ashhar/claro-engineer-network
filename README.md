@@ -8,7 +8,7 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 |---|---|---|
 | 0 | Database, login, roles, dashboard shell | Done |
 | 1 | Goal to editable research plan, worker, logs, cost | Done |
-| 2 | Discovery from public sources, duplicate handling | In progress |
+| 2 | Discovery from public sources, duplicate handling | Done |
 | 3 | Evidence checks and scoring | Planned |
 | 4 | Campaigns in English and Telugu, budget limits | Database limits done, rest planned |
 | 5 | Approval, registration, leaderboard, learning | Planned |
@@ -39,7 +39,7 @@ cd backend && .venv/bin/python -m app.worker   # runs the research
 cd frontend && npm ci && npm run dev           # http://localhost:3100
 ```
 
-Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
+Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. A run up to the end of discovery makes about 60 model calls ($0.06 at the time of writing) and uses one Tavily credit for each query, 12 to 20 in all. Set `CLARO_SEARCH_CACHE_DIR` while developing to reuse earlier search results instead of paying for them again. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
 
 ## Checks
 
@@ -51,15 +51,17 @@ cd ../frontend
 npm run lint && npm run typecheck && npm test && npm run build
 ```
 
-Backend tests need the local Supabase stack. Each test worker uses its own temporary database, so your local data is not touched. After changing an API response, run `python -m scripts.export_openapi` in `backend`, then `npm run types` in `frontend`.
+Backend tests need the local Supabase stack. Each test worker uses its own temporary database, so your local data is not touched. To check a finished run against its sources, use `python -m scripts.audit_run RUN_ID`: every quote must be in its source word for word, every business must be tied to the area, and no contact details may be stored.
+
+After changing an API response, run `python -m scripts.export_openapi` in `backend`, then `npm run types` in `frontend`.
 
 ## Layout
 
 | Folder | Contents |
 |---|---|
 | `backend/app` | FastAPI routes, business rules, models, research workflow and worker |
-| `backend/config` | Supported area; later also scoring and offer rules |
-| `backend/scripts` | Migrations, local setup, user creation |
+| `backend/config` | Supported area and publishers; later also scoring and offer rules |
+| `backend/scripts` | Migrations, local setup, user creation, run audit |
 | `frontend/src` | Next.js screens; API types are generated |
 | `supabase/migrations` | Schema, database-enforced rules, access control |
 | `deploy` | Docker Compose |

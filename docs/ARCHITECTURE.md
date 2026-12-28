@@ -58,22 +58,36 @@ The limits are enforced inside PostgreSQL, so no route, script or model output c
 
 **Known gap:** the ₹1,000 limit applies per campaign. The system does not collect phone numbers or IDs, so it cannot tell when one person joins two campaigns.
 
+## Sources
+
+| Source | How it is used |
+|---|---|
+| TGREDCO supplier lists (2023, 2024, 2025) | Official register. The PDFs are parsed without a model. Only rows in the two districts are kept |
+| Pages found through Tavily search | Read directly, up to 3 pages for each site, then given to the model |
+| Sites that refuse automated reading, such as Justdial | Never contacted. Only the search engine's summary is kept, and it can prove nothing on its own |
+
+`config/publishers.yaml` lists the registers, directories, news sites, hosting services that many businesses share, and sites that are ignored, such as social networks.
+
+**The fetcher** names itself, follows robots.txt, waits between requests to one site and stops at that site after a refusal. It connects only to public addresses, and checks this again after every redirect.
+
+**The area** is Warangal and Hanamkonda. `config/geography.yaml` holds their towns and spellings, and the places that have moved to other districts. "Warangal Road" in another town does not count.
+
 ## Contact details
 
 Contact details are removed in memory, before anything is stored, logged or sent to a model.
 
 | Layer | State |
 |---|---|
-| `redact_document()` creates a `RedactedDocument`, the only type that storage and model calls will accept | Redactor built; callers planned |
+| `redact_document()` creates a `RedactedDocument`, the only type that storage and model calls will accept | Built |
 | The execution log and container log redact every message | Built |
 | A database trigger rejects phone numbers and email addresses in source, evidence, query, log and outbox tables | Built |
-| The register parser drops contact columns by position | Planned |
+| The register parser drops the contact and address columns by position. The PDF is never saved | Built |
 
 Patterns cannot catch every personal name in free text. No table that holds extracted business data has a field for a person.
 
 ## Research workflow
 
-The first three steps are built. The rest are planned.
+The steps up to `entity_resolution` are built. The rest are planned.
 
 ```
 goal_parser → research_planner → ⏸ plan confirmation → web_search → source_extractor
@@ -95,13 +109,34 @@ Repeat delivery is harmless. The event is only a wake-up, and each step re-reads
 
 **What the model decides.** It reads the goal and drafts search queries. Code then checks the result: a place outside the two districts stops the run, a place or number that is not in the goal text is ignored, and near-duplicate queries are dropped. An operator confirms or edits the plan before any search.
 
+**Reading a page.** The model points at passages; code decides what they prove. A business is kept only if its name is on the page, a passage ties it to a place in the area, and the page connects it with solar work. Each passage must be on the page word for word. Text on a page that tries to instruct the model can therefore not add a business that the page does not name. Pages that never mention the area or solar work are not sent to the model.
+
+**When something fails.** One unreadable page is recorded and skipped. If every search or every model call fails, the run stops with the reason and can be continued later. Finished searches, pages and readings are not repeated or paid for twice.
+
 **Model calls.** Replies must match a schema, and only complete replies are used. An unusable reply gets one more try. Every call is logged with its tokens and cost, including failed ones, using the prices in `provider_pricing`.
 
 **Spending limit.** A run stops before its next model call once model and search costs reach `CLARO_MAX_RUN_COST_USD` (default $0.50).
 
-**Merging duplicates** needs two independent signals and no conflict. A shared domain or a similar name alone never merges two businesses; a person decides.
+**Merging duplicates** needs two independent signals and no conflict.
 
-**Evidence** gets three separate judgments that are never averaged: is the source authentic, does the text support the claim, and how old is the information.
+| What two records share | Result |
+|---|---|
+| Registration number and a broadly similar name | Merged |
+| Name and address, or name and own website | Merged |
+| Only the name, only the website, or a number with a different name | A person decides |
+| Similar in name, address or website, but with different numbers from one register | A person decides |
+
+A name made only of common words, such as "Solar Energy Solutions", is not enough for a merge even with the same address or website. A merged record is kept and points to the surviving one. Because undecided pairs may be one business, the app reports how many businesses there are at least.
+
+**Evidence** gets three separate judgments that are never averaged.
+
+| Question | Decided from |
+|---|---|
+| Is the source authentic? | Who publishes the page and whether it was read directly |
+| Does the text support the claim? | Whether the passage is on the page and says it clearly. "Partial" passages are shown but will earn no points |
+| How old is the information? | A date the source itself states. The day we read it is never used |
+
+**Known gap:** a site that copies a business's name and page titles looks like that business's own site. The evidence says when a web address does not carry the name.
 
 ## Technology
 
