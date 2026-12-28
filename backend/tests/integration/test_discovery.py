@@ -3,6 +3,7 @@
 import asyncio
 import random
 from collections.abc import Sequence
+from dataclasses import replace
 from typing import Any
 from uuid import UUID
 
@@ -11,12 +12,13 @@ import pytest
 
 from app.db import transaction
 from app.graph.contracts import BusinessOnPage, PageReading, PlaceOnPage
+from app.graph.nodes import source_extractor
 from app.llm.base import LLMError
 from app.services import runs
 from app.services.redaction import RedactedDocument, clean
 from app.sources.search import SearchError, SearchResults
 from scripts.audit_run import audit
-from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb
+from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb, register_list
 from tests.integration.workflow import confirm_plan, drain, read
 
 
@@ -98,6 +100,21 @@ async def test_the_audit_notices_broken_promises(admin: Any, discover: Any) -> N
     async with transaction() as session:
         checks = await audit(session, UUID(run_id))
     assert [bool(broken) for _, broken in checks] == [True, True, True, False, False, False, True, True]
+
+
+async def test_a_later_source_can_say_more_about_a_known_business(
+    client: httpx.AsyncClient, auth: Any, discover: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    async def services() -> list[str]:
+        (zenith,) = await get(client, auth("reviewer"), "/businesses?search=Zenith")
+        return list((await get(client, auth("reviewer"), f"/businesses/{zenith['id']}"))["services"])
+
+    await discover()
+    assert await services() == []
+    listed = replace(register_list(b""), category="Rooftop solar installation")
+    monkeypatch.setattr(source_extractor, "parse_register", lambda _: listed)
+    await discover()
+    assert await services() == ["rooftop_installation"]
 
 
 async def test_filters_and_sources(client: httpx.AsyncClient, auth: Any, discover: Any) -> None:

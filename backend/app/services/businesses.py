@@ -1,6 +1,6 @@
 """Stores discovered businesses, merges duplicates and records why."""
 
-from collections.abc import Iterable
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
@@ -85,7 +85,8 @@ async def save_found(session: AsyncSession, run_id: UUID, found: FoundBusiness) 
     original_id, is_new = written
     business_id = await canonical_id(session, original_id)
     # Two steps of one run must not merge and extend the same record at once.
-    await session.get(Business, business_id, with_for_update=True)
+    business = await session.get_one(Business, business_id, with_for_update=True)
+    _fill_gaps(business, found.business_type, found.services, found.website_url)
 
     first_source = found.claims[0][1].id
     for place in found.places:
@@ -346,12 +347,17 @@ async def merge(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
         await session.delete(link)
 
     await _repoint_pairs(session, keep=keep, drop=drop)
-    kept.website_url = kept.website_url or dropped.website_url
-    if kept.business_type == "unknown":
-        kept.business_type = dropped.business_type
-    kept.service_categories = list(dict.fromkeys([*kept.service_categories, *dropped.service_categories]))
+    _fill_gaps(kept, dropped.business_type, dropped.service_categories, dropped.website_url)
     dropped.merged_into_id = keep
     await session.flush()
+
+
+def _fill_gaps(business: Business, business_type: str, services: Sequence[str], website: str | None) -> None:
+    """A later source may say more. What is already known stays."""
+    business.website_url = business.website_url or website
+    if business.business_type == "unknown":
+        business.business_type = business_type
+    business.service_categories = list(dict.fromkeys([*business.service_categories, *services]))
 
 
 async def _repoint_pairs(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
