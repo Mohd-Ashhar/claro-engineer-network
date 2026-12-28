@@ -12,6 +12,8 @@ from typing import Any
 from urllib.parse import urlsplit, urlunsplit
 
 _SEP = r"[\s.\-]"
+# Not \b: an underscore next to a number must not hide it. The database check works the same way.
+_ALONE = r"(?<![0-9A-Za-z])"
 
 # Order matters: longer identifiers go first so that a PAN inside a GSTIN, or a
 # phone number inside a link, is not left half removed.
@@ -34,7 +36,11 @@ _PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     ("gstin", re.compile(r"\b\d{2}[A-Z]{5}\d{4}[A-Z][1-9A-Z]Z[0-9A-Z]\b"), "[tax id removed]"),
     ("pan", re.compile(r"\b[A-Z]{5}\d{4}[A-Z]\b"), "[tax id removed]"),
     ("aadhaar", re.compile(r"(?<![\w.])[2-9]\d{3}[ \-]?\d{4}[ \-]?\d{4}(?!\w)"), "[id removed]"),
-    ("phone", re.compile(rf"(?<!\w)(?:\(?\+?91\)?{_SEP}*|0)?[6-9](?:{_SEP}?\d){{9}}(?!\w)"), "[phone removed]"),
+    (
+        "phone",
+        re.compile(rf"{_ALONE}(?:\(?\+?91\)?{_SEP}*|0)?[6-9](?:{_SEP}?\d){{9}}(?![0-9A-Za-z])"),
+        "[phone removed]",
+    ),
     ("phone", re.compile(rf"(?<!\w)1[89]00(?:{_SEP}?\d){{6,7}}(?!\w)"), "[phone removed]"),
     (
         "phone",
@@ -50,9 +56,19 @@ _PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
         ),
         r"\1[name removed]",
     ),
+    (
+        # "Name: Mr. A. Kumar". Sri and M/s are left alone because they start many business names,
+        # unless a label shows that a person follows.
+        "person_name",
+        re.compile(
+            r"(?:\b(?i:name)\s*[:\-\u2013]\s*(?:Mr|Mrs|Ms|Miss|Dr|Sri|Shri|Smt)\b|\b(?:Mr|Mrs|Miss|Smt)\b)\.?\s*"
+            r"[A-Z][\w.]*(?:[ \t]+[A-Z][\w.]*){0,3}"
+        ),
+        "[name removed]",
+    ),
 ]
 
-_URL_PHONE = re.compile(r"(?<!\d)(?:91)?[6-9]\d{9}(?!\d)")
+_URL_PHONE = re.compile(r"(?<!\d)(?:91)?[6-9]\d{4}[.\-]?\d{5}(?!\d)")
 _CONTACT_HOSTS = {"wa.me", "api.whatsapp.com", "web.whatsapp.com"}
 
 
