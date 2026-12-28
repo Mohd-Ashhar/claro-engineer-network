@@ -21,6 +21,8 @@ export function VerificationResult({ results, numbers }: { results: Verification
       </Alert>
     );
   }
+  // A material mismatch is the reason for the status, and it is listed right below.
+  const explained = latest.mismatches.some((m) => m.description === latest.status_reason);
   return (
     <section className="space-y-4">
       <div className="space-y-3 rounded-lg border bg-card p-4 text-sm">
@@ -29,7 +31,7 @@ export function VerificationResult({ results, numbers }: { results: Verification
           <StatusBadge status={latest.status} />
           <span className="text-muted-foreground">checked {formatDateTime(latest.verified_at)}</span>
         </div>
-        <p>{latest.status_reason}</p>
+        {!explained && <p>{latest.status_reason}</p>}
         {latest.recommendation && (
           <p>
             <span className="font-medium">What to do: </span>

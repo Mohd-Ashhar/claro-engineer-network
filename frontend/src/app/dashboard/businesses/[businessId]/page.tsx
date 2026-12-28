@@ -91,7 +91,7 @@ function BusinessView({ business }: { business: Business }) {
 
 function Overview({ business }: { business: Business }) {
   return (
-    <aside className="space-y-6">
+    <aside className="order-last space-y-6 lg:order-none">
       <Panel title="Scores">
         <Fact name="Evidence trust">
           <Score value={business.evidence_trust_score} name="Trust score" />

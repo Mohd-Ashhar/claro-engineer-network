@@ -18,7 +18,7 @@ const result = {
   run_id: "r2",
   goal: "Find installers",
   status: "needs_review",
-  status_reason: "Two websites present themselves as this business.",
+  status_reason: "copy.example may be a copy.",
   evidence_trust_score: "76.00",
   partnership_fit_score: "73.00",
   trust_breakdown: [line("identity", 20, 20, "evidenced", ["e2", "e1", "gone"]), line("recency", 0, 15, "unknown", [])],
