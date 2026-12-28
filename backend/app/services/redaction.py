@@ -68,12 +68,16 @@ _PATTERNS: list[tuple[str, re.Pattern[str], str]] = [
     ),
 ]
 
+# Control characters, halves of broken characters and invisible marks. PostgreSQL refuses some of them,
+# and any of them could split a phone number so that no pattern finds it. The joiners that Telugu needs stay.
+_UNSEEN = re.compile("[\x00-\x08\x0b\x0c\x0e-\x1f\x7f\ud800-\udfff\u00ad\u200b\u2060\ufeff]")
 _URL_PHONE = re.compile(r"(?<!\d)(?:91)?[6-9]\d{4}[.\-]?\d{5}(?!\d)")
 _CONTACT_HOSTS = {"wa.me", "api.whatsapp.com", "web.whatsapp.com"}
 
 
 def redact_text(text: str) -> tuple[str, dict[str, int]]:
     """Return the cleaned text and how many of each kind were removed."""
+    text = _UNSEEN.sub("", text)
     counts: Counter[str] = Counter()
     for kind, pattern, replacement in _PATTERNS:
         text, found = pattern.subn(replacement, text)

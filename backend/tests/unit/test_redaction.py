@@ -58,6 +58,17 @@ def test_business_facts_survive(text: str) -> None:
     assert redact_text(text) == (text, {})
 
 
+@pytest.mark.parametrize("unseen", ["\x00", "\x07", "\ud800", "\u200b", "\ufeff"])
+def test_unseen_characters_are_dropped_and_hide_nothing(unseen: str) -> None:
+    assert redact_text(f"Solar{unseen} plant")[0] == "Solar plant"
+    assert redact_text(f"Call 98765{unseen}43210")[0] == "Call [phone removed]"
+
+
+def test_layout_and_telugu_joiners_stay() -> None:
+    text = "Line one\n\tLine two\nసోలార్\u200c పవర్"
+    assert redact_text(text)[0] == text
+
+
 def test_nested_values_are_redacted() -> None:
     value = {"a": ["x@y.com", {"b": "9876543210"}], "n": 9}
     assert redact_value(value) == {"a": ["[email removed]", {"b": "[phone removed]"}], "n": 9}

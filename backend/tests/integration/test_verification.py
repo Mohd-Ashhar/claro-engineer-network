@@ -23,7 +23,8 @@ NEWS = "https://telanganatoday.com/zenith"
 SITE = "https://zenithpumps.example/"
 # Found only by the search for one business. The check reads three sites before it asks the model.
 MORE = {
-    NEWS: "Solar plant for a school\nZenith Pumps (TSRE990002) completed a solar plant in Warangal in March 2026",
+    # The NUL character is one that PostgreSQL cannot store.
+    NEWS: "Solar plant\x00 for a school\nZenith Pumps (TSRE990002) completed a solar plant in Warangal in March 2026",
     SITE: "Zenith Pumps\nZenith Pumps, Regn TSRE990002. We install solar pumps and offer maintenance",
 }
 
