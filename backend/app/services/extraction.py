@@ -78,7 +78,7 @@ def worth_reading(sources: Sequence[SourceDocument]) -> bool:
 
 
 def check_reading(reading: PageReading, sources: Sequence[SourceDocument]) -> Checked:
-    owners = [b for b in reading.businesses if b.owns_this_site and runs_site(b.name, sources)]
+    owners = [b for b in reading.businesses if b.owns_this_site and _runs_site(b.name, sources)]
     found, dropped = [], {"name_not_on_page": 0, "area_not_shown": 0, "solar_work_not_shown": 0}
     seen: set[str] = set()
     for item in reading.businesses:
@@ -201,7 +201,7 @@ def _services_claim(item: BusinessOnPage, excerpt: str, names_solar: bool) -> Cl
     return Claim("solar_services", {"services": list(item.services)}, excerpt, "partial", basis)
 
 
-def runs_site(name: str, sources: Sequence[SourceDocument]) -> bool:
+def _runs_site(name: str, sources: Sequence[SourceDocument]) -> bool:
     """The site's address or a page title has to carry the name. The model's word is not enough."""
     if publisher_known(sources):
         return False

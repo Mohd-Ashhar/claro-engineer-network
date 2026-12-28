@@ -20,4 +20,4 @@ Then answer with two lists.
 - `experience`: a stated number of years or completed projects.
 - `closed_or_barred`: says that it has permanently closed, was struck off, or was blacklisted.
 
-Each `excerpt` is one passage of at most 40 words, copied from the source character for character, including any `[phone removed]` marks. Do not join separate passages, correct spelling or add words. Give at most 2 findings of one kind for each source. Record nothing that a source does not state, and nothing about individual people.
+Each `excerpt` is one passage of at most 40 words, copied from the source character for character, including any `[phone removed]` marks. Do not join separate passages, correct spelling or add words. One clear passage of each kind is enough for a source, two at most. For the business's own website, look above all for what it installs or maintains and for dated work. Record nothing that a source does not state, and nothing about individual people.

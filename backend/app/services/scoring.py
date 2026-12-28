@@ -466,7 +466,7 @@ _WEAKEST = {
 
 def _names(items: Iterable[Item]) -> str:
     names = list(dict.fromkeys(i.source_name for i in items))
-    return _joined(names[:3]) + (f" and {len(names) - 3} more" if len(names) > 3 else "")
+    return _joined(names if len(names) < 4 else [*names[:2], f"{len(names) - 2} more"])
 
 
 def _joined(parts: Sequence[str]) -> str:

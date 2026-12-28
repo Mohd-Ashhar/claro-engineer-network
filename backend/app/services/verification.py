@@ -1,5 +1,6 @@
 """Chooses which businesses to check in depth and stores their scores."""
 
+import re
 from collections import Counter
 from collections.abc import Iterable, Sequence
 from dataclasses import asdict, dataclass
@@ -25,6 +26,7 @@ from app.models import (
 from app.services.businesses import duplicate_groups, undecided_in_run
 from app.services.evidence_check import Firm
 from app.services.scoring import Assessment, Doubt, Item, Subject, assess, rules, states_installation
+from app.sources.publishers import publisher_of, registers
 
 # --- Choosing -----------------------------------------------------------------
 
@@ -115,6 +117,7 @@ async def select_for_check(session: AsyncSession, run_id: UUID, target: int) -> 
     return [i for i, _ in chosen]
 
 
+_REGISTER_NAMED = re.compile(r"\bt[gs]redco\b|renewable energy development corp", re.I)
 _RECORDED = {
     "business_identity": "its name",
     "solar_services": "its solar work",
@@ -200,7 +203,7 @@ async def load_subjects(session: AsyncSession, run_id: UUID, ids: Iterable[UUID]
                 grounding=row.claim_grounding,
                 freshness=row.information_freshness,
                 dated=row.evidence_date,
-                family=source.publisher_family,
+                family=_origin(source),
                 source_name=source.source_name,
             )
         )
@@ -220,6 +223,12 @@ async def load_subjects(session: AsyncSession, run_id: UUID, ids: Iterable[UUID]
         )
         for i, name in names.items()
     }
+
+
+def _origin(source: SourceDocument) -> str:
+    """Who the information comes from. A site that repeats the official list adds nothing to it."""
+    repeats = source.source_type in ("other", "directory") and _REGISTER_NAMED.search(source.content_text or "")
+    return publisher_of(registers()[0].url).family if repeats else source.publisher_family
 
 
 async def _doubts(session: AsyncSession, run_id: UUID, wanted: set[UUID]) -> dict[UUID, list[Doubt]]:

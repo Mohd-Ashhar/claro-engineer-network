@@ -179,6 +179,17 @@ def test_a_newly_found_website_is_recognised_only_with_proof() -> None:
     text = "Mango Orchard Solar\nHanamkonda"
     assert check(page(f"{text}\nTSRE990001", "mangoorchard.example"), **known).website is not None
     assert check(page(text, "mangoorchard.example"), **known).website is None
+    # A profile of the firm on another site carries its name in the title, not in the address.
+    assert check(page(f"{text}\nTSRE990001", "profiles.example"), **known).website is None
+
+
+def test_several_pages_of_one_publisher_name_the_business_once() -> None:
+    pages = {n: page(f"Mango Orchard Solar\nPage {n}", "mangoorchard.example") for n in (1, 2, 3)}
+    reading = EvidenceReading(
+        same_business=[SameBusiness(source=n, name_on_page="Mango Orchard Solar") for n in pages], findings=[]
+    )
+    assert len(check_findings(reading, firm(), pages).claims) == 1
+    assert check_findings(reading, firm(found_on=frozenset({pages[2].id})), pages).claims == []
 
 
 # --- Official register ----------------------------------------------------------

@@ -21,15 +21,17 @@ from app.models import SourceDocument
 from app.services.entity_resolution import (
     SAME_NAME,
     SIMILAR_NAME,
+    address_carries_name,
     address_keys_in,
     core_name,
     name_similarity,
     normalise_name,
 )
 from app.services.evidence import Claim, ClaimType, find_excerpt, passage_around
-from app.services.extraction import LOCATION_CLUE, is_near, runs_site
+from app.services.extraction import LOCATION_CLUE, is_near
 from app.services.geography import geography
 from app.services.solar import mentions_solar
+from app.sources.publishers import host_of
 
 _CLOSED = re.compile(
     r"\bpermanently closed\b|\bshut ?down\b|\bceased\b|\bout of business\b|\bstruck[- ]?off\b|\bdissolved\b|"
@@ -142,11 +144,15 @@ def check_findings(reading: EvidenceReading, firm: Firm, sources: Mapping[int, S
         else:
             checked.dropped["not_the_same_place"] += 1
 
-    for number, (name, link) in accepted.items():
-        source = sources[number]
-        if link.proven and source.publisher_family not in firm.domains and runs_site(name, [source]):
+    # One publisher establishes the name once, best with a page that was read.
+    named = {s.publisher_family for s in sources.values() if s.id in firm.found_on}
+    for number in sorted(accepted, key=lambda n: (sources[n].access_mode != "fetched", n)):
+        (name, link), source = accepted[number], sources[number]
+        if link.proven and _is_new_website(firm, name, source):
             checked.website = checked.website or source
-        if source.id not in firm.found_on and (passage := passage_around(name, source.content_text or "")):
+        passage = passage_around(name, source.content_text or "")
+        if passage and source.publisher_family not in named:
+            named.add(source.publisher_family)
             checked.claims.append((_claim("business_identity", {"name": name}, passage, link), source))
     seen = set()
     for finding in reading.findings:
@@ -162,6 +168,13 @@ def check_findings(reading: EvidenceReading, firm: Firm, sources: Mapping[int, S
             seen.add((source.id, result.type, result.excerpt))
             checked.claims.append((result, source))
     return checked
+
+
+def _is_new_website(firm: Firm, name: str, source: SourceDocument) -> bool:
+    """A page title is not enough here: profile pages on other sites carry the name too."""
+    if source.publisher_family in firm.domains or source.access_mode != "fetched" or source.source_type != "other":
+        return False
+    return address_carries_name(name, host_of(source.source_url))
 
 
 def _check(finding: Finding, name: str, link: Link, source: SourceDocument, *, own: bool) -> Claim | str:

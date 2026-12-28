@@ -248,14 +248,15 @@ async def test_a_crash_while_reading_repeats_no_finished_work(
     search, web = FakeSearch(), FakeWeb()
     worker = make_worker(dying, search=search, web=web)
     await confirm_plan(client, headers, worker, run_id)
-    read_sources = """select count(*) n from source_documents where research_run_id = %s
-        and extraction_status in ('extracted', 'no_business') and source_type <> 'official_register'"""
+    stored = "select 1 from source_documents where source_url = any(%s) and extraction_status <> 'pending'"
     with monkeypatch.context() as patch:
         patch.setattr(runs, "release", no_goodbye)
         task = asyncio.create_task(worker.run_once())
         for _ in range(200):
             await asyncio.sleep(0.05)
-            if admin.execute(read_sources, (run_id,)).fetchone()["n"]:
+            if admin.execute(
+                stored + " and research_run_id = %s", ([d.url for d in dying.documents], run_id)
+            ).fetchone():
                 break
         task.cancel()
         await asyncio.gather(task, return_exceptions=True)

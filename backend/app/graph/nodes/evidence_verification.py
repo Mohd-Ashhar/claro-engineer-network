@@ -34,7 +34,7 @@ from app.sources.publishers import canonical_url, host_of, is_shared_host, publi
 from app.sources.search import SearchError
 
 _AT_ONCE = 5
-_KNOWN_SOURCES, _RESULTS = 3, 8
+_KNOWN_SOURCES, _RESULTS, _OWN_PAGES = 3, 8, 2
 
 _OPEN = Tool("open_page", "Read the whole page of a numbered source. Works only where the list says so.", OpenPage)
 _SEARCH = Tool(
@@ -232,8 +232,10 @@ class _Check:
                 "credits": found.credits,
             }
         self._outcomes["searches"] += 1
-        ordered = dict.fromkeys(canonical_url(h.url) for h in hits)
-        return [rows[url] for url in ordered if url in rows][:_RESULTS]
+        ordered = [rows[url] for url in dict.fromkeys(canonical_url(h.url) for h in hits) if url in rows]
+        # What others say about the business is worth more than further pages of its own site.
+        own = [s for s in ordered if s.publisher_family in firm.domains]
+        return [*(s for s in ordered if s not in own), *own[:_OWN_PAGES]][:_RESULTS]
 
     # --- What the model may ask for ---------------------------------------------
 

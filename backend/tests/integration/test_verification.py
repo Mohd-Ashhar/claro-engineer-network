@@ -134,6 +134,17 @@ async def test_a_register_entry_alone_stays_partly_verified(client: httpx.AsyncC
     assert "A source that states it installs solar systems" in zenith["missing_evidence"]
 
 
+async def test_a_copy_of_the_official_list_is_not_a_second_source(
+    client: httpx.AsyncClient, auth: Any, check: Any
+) -> None:
+    copy = {"https://lists.example/": "Suppliers\nTGREDCO suppliers in Warangal: Zenith Pumps, TSRE990002"}
+    await check(only_for("Zenith", opens(1)), extra=copy)
+    zenith = await result(client, auth("reviewer"), "Zenith Pumps")
+    line = next(x for x in zenith["trust_breakdown"] if x["dimension"] == "corroboration")
+    assert line["points"] == 4 and line["reason"].startswith("Everything comes from one publisher")
+    assert len(line["evidence_ids"]) == 4  # The copy is shown next to the three lists, but not as independent.
+
+
 async def test_search_summaries_are_shown_but_prove_nothing(client: httpx.AsyncClient, auth: Any, check: Any) -> None:
     """The agent opens nothing. The summaries carry the name and the area, but no number or address."""
     await check()
