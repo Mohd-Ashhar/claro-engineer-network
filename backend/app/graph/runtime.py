@@ -6,6 +6,7 @@ from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequen
 from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
+from functools import partial
 from typing import Any, Literal
 from uuid import UUID
 
@@ -16,7 +17,7 @@ from sqlalchemy import update
 from app.config import get_settings
 from app.db import transaction
 from app.graph.state import AcquisitionState
-from app.llm.base import Effort, LLMError, LLMProvider, Task, load_prompt
+from app.llm.base import Effort, LLMError, LLMProvider, LLMResult, Task, Tool, ToolAnswer, Turn, load_prompt
 from app.models import ResearchRun
 from app.services import costs, execution_log
 from app.services.redaction import RedactedDocument
@@ -24,6 +25,7 @@ from app.sources.fetcher import Fetcher
 from app.sources.search import SearchProvider
 
 Agent = Literal["scout", "analyst", "campaign", "system"]
+ToolHandler = Callable[[Any], Awaitable[ToolAnswer]]
 
 
 class RunError(Exception):
@@ -95,7 +97,68 @@ class Step:
         effort: Effort = "low",
         about: dict[str, Any] | None = None,
     ) -> T:
-        """Call the model, log it and record its cost. An unusable reply gets one more try."""
+        """One question, one reply that fits the schema."""
+        result = await self._call_model(
+            about,
+            lambda: self.deps.llm.structured(
+                task=task,
+                system=load_prompt(prompt_name),
+                prompt=prompt,
+                schema=schema,
+                documents=documents,
+                effort=effort,
+            ),
+        )
+        return result.data
+
+    async def ask_model_with_tools[T: BaseModel](
+        self,
+        *,
+        task: Task,
+        prompt_name: str,
+        prompt: str,
+        schema: type[T],
+        tools: Sequence[tuple[Tool, ToolHandler]],
+        most_calls: int,
+        documents: Sequence[RedactedDocument] = (),
+        effort: Effort = "low",
+        about: dict[str, Any] | None = None,
+    ) -> T:
+        """Let the model ask for tools, up to a limit. After that it has to answer with what it has."""
+        handlers = {tool.name: handler for tool, handler in tools}
+        conversation = self.deps.llm.converse(
+            task=task,
+            system=load_prompt(prompt_name),
+            prompt=prompt,
+            schema=schema,
+            tools=[tool for tool, _ in tools],
+            documents=documents,
+            effort=effort,
+        )
+        used = 0
+        while True:
+            allowed = used < most_calls
+            turn = await self._call_model(about, partial(conversation.reply, tools_allowed=allowed))
+            if turn.data is not None:
+                return turn.data
+            if not allowed or not turn.requests:
+                raise LLMError("no_output", "The model returned no usable reply.")
+            answers = []
+            for request in turn.requests:
+                if used >= most_calls:
+                    answer = ToolAnswer("No calls are left. Answer with what you have.", failed=True)
+                elif request.arguments is None:
+                    answer = ToolAnswer("This call does not fit the tool.", failed=True)
+                else:
+                    answer = await handlers[request.name](request.arguments)
+                used += 1
+                answers.append((request, answer))
+            conversation.answer(answers)
+
+    async def _call_model[R: LLMResult[Any] | Turn[Any]](
+        self, about: dict[str, Any] | None, call: Callable[[], Awaitable[R]]
+    ) -> R:
+        """Log the call and record its cost. An unusable reply gets one more try."""
         for last_try in (False, True):
             await self.check_spending()
             async with transaction() as session:
@@ -104,21 +167,14 @@ class Step:
                 )
             started = time.perf_counter()
             try:
-                result = await self.deps.llm.structured(
-                    task=task,
-                    system=load_prompt(prompt_name),
-                    prompt=prompt,
-                    schema=schema,
-                    documents=documents,
-                    effort=effort,
-                )
+                result = await call()
             except LLMError as exc:
                 await self._log_model_call(log_id, started, exc.model, exc)
                 if last_try or not exc.retryable:
                     raise
                 continue
             await self._log_model_call(log_id, started, result.model, result)
-            return result.data
+            return result
         raise AssertionError("unreachable")
 
     async def check_spending(self) -> None:

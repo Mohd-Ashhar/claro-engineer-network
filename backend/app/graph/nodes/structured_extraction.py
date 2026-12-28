@@ -10,15 +10,13 @@ from app.db import transaction
 from app.graph.contracts import PageReading
 from app.graph.runtime import RunError, Step, in_parallel
 from app.graph.state import AcquisitionState
-from app.llm.base import LLMError
+from app.llm.base import FATAL_CODES, LLMError
 from app.models import SourceDocument
 from app.services import extraction
 from app.services.businesses import save_found
 from app.services.redaction import redact_document
 
 _AT_ONCE = 6
-# Nothing after these would work either.
-_FATAL = {"missing_api_key", "invalid_api_key"}
 
 
 async def structured_extraction(state: AcquisitionState, step: Step) -> dict[str, Any]:
@@ -47,7 +45,7 @@ async def structured_extraction(state: AcquisitionState, step: Step) -> dict[str
         try:
             await _read_unit(step, sources, outcomes)
         except LLMError as exc:
-            if exc.code in _FATAL:
+            if exc.code in FATAL_CODES:
                 raise
             unread.append((sources, exc))
 

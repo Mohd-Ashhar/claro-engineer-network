@@ -107,3 +107,34 @@ class PageReading(BaseModel):
     """What the model reads on a page. Every excerpt is checked against the page before use."""
 
     businesses: list[BusinessOnPage]
+
+
+# --- What the model reads when it checks one business -------------------------
+
+FindingKind = Literal["solar_services", "office", "service_area", "recent_work", "experience", "closed_or_barred"]
+
+
+class SameBusiness(BaseModel):
+    """A source the model takes to be about the business. Code checks whether that is proven."""
+
+    source: int
+    name_on_page: str
+
+
+class Finding(BaseModel):
+    source: int
+    kind: FindingKind
+    excerpt: str
+
+
+class EvidenceReading(BaseModel):
+    same_business: list[SameBusiness]
+    findings: list[Finding]
+
+
+class OpenPage(BaseModel):
+    source: int
+
+
+class SearchWeb(BaseModel):
+    query: str

@@ -7,7 +7,18 @@ import anthropic
 from pydantic import BaseModel, ValidationError
 
 from app.config import Settings
-from app.llm.base import Effort, LLMError, LLMResult, Task, Usage, render_documents
+from app.llm.base import (
+    Effort,
+    LLMError,
+    LLMResult,
+    Task,
+    Tool,
+    ToolAnswer,
+    ToolRequest,
+    Turn,
+    Usage,
+    render_documents,
+)
 from app.services.redaction import RedactedDocument
 
 # Thinking counts towards this limit, so it is well above the size of any reply.
@@ -43,44 +54,146 @@ class AnthropicProvider:
         documents: Sequence[RedactedDocument] = (),
         effort: Effort = "low",
     ) -> LLMResult[T]:
+        reply = await self._send(
+            task=task, system=system, messages=[_opening(prompt, documents)], effort=effort, schema=schema
+        )
+        return LLMResult(data=_final(reply, schema), model=reply.model, usage=_usage(reply.usage))
+
+    def converse[T: BaseModel](
+        self,
+        *,
+        task: Task,
+        system: str,
+        prompt: str,
+        schema: type[T],
+        tools: Sequence[Tool],
+        documents: Sequence[RedactedDocument] = (),
+        effort: Effort = "low",
+    ) -> "AnthropicConversation[T]":
+        fixed = {
+            "task": task,
+            "system": system,
+            "effort": effort,
+            "schema": schema,
+            "tools": [
+                {
+                    "name": tool.name,
+                    "description": tool.description,
+                    "input_schema": anthropic.transform_schema(tool.arguments),
+                    "strict": True,
+                }
+                for tool in tools
+            ],
+            # Every turn sends the whole conversation again, so the earlier part is read from the cache.
+            "cache_control": {"type": "ephemeral"},
+        }
+        return AnthropicConversation(self, schema, {t.name: t for t in tools}, _opening(prompt, documents), fixed)
+
+    async def _send(
+        self,
+        *,
+        task: Task,
+        system: str,
+        messages: list[dict[str, Any]],
+        effort: Effort,
+        schema: type[BaseModel],
+        **more: Any,
+    ) -> Any:
         if self._client is None:
             raise LLMError("missing_api_key", "ANTHROPIC_API_KEY is not set. Add it to .env and restart the worker.")
         model = self._model(task)
-        content = f"{render_documents(documents)}\n\n{prompt}" if documents else prompt
+        request: dict[str, Any] = {
+            "model": model,
+            "max_tokens": _MAX_TOKENS,
+            "system": system,
+            "messages": messages,
+            "output_config": {
+                "effort": effort,
+                "format": {"type": "json_schema", "schema": anthropic.transform_schema(schema)},
+            },
+            **more,
+        }
         try:
             # create() rather than parse(): parse() raises on a cut-off reply and
             # loses the token counts that were still billed.
-            reply = await self._client.messages.create(
-                model=model,
-                max_tokens=_MAX_TOKENS,
-                system=system,
-                messages=[{"role": "user", "content": content}],
-                output_config={
-                    "effort": effort,
-                    "format": {"type": "json_schema", "schema": anthropic.transform_schema(schema)},
-                },
-            )
+            return await self._client.messages.create(**request)
         except anthropic.APIError as exc:
             raise _translate(exc, model) from exc
 
+
+class AnthropicConversation[T: BaseModel]:
+    """Earlier messages are never changed: the model's thinking is tied to them."""
+
+    def __init__(
+        self,
+        provider: AnthropicProvider,
+        schema: type[T],
+        tools: dict[str, Tool],
+        opening: dict[str, Any],
+        fixed: dict[str, Any],
+    ) -> None:
+        self._provider, self._schema, self._tools, self._fixed = provider, schema, tools, fixed
+        self._messages = [opening]
+
+    async def reply(self, *, tools_allowed: bool) -> Turn[T]:
+        choice = {"type": "auto" if tools_allowed else "none"}
+        reply = await self._provider._send(**self._fixed, messages=self._messages, tool_choice=choice)
         usage = _usage(reply.usage)
-        if reply.stop_reason != "end_turn":
-            code, message, retryable = _STOPPED.get(
-                str(reply.stop_reason), ("no_output", "The model returned no usable reply.", True)
-            )
-            raise LLMError(code, message, retryable=retryable, model=reply.model, usage=usage)
-        text = next((b.text for b in reversed(reply.content) if b.type == "text"), "")
-        try:
-            data = schema.model_validate_json(text)
-        except ValidationError as exc:
-            raise LLMError(
-                "invalid_output",
-                "The model's reply did not match the expected format.",
-                retryable=True,
-                model=reply.model,
-                usage=usage,
-            ) from exc
-        return LLMResult(data=data, model=reply.model, usage=usage)
+        # Calls in a reply that stopped for any other reason may be incomplete and must not run.
+        if reply.stop_reason != "tool_use":
+            return Turn(data=_final(reply, self._schema), requests=[], model=reply.model, usage=usage)
+        self._messages.append({"role": "assistant", "content": reply.content})
+        requests = [self._request(block) for block in reply.content if block.type == "tool_use"]
+        return Turn(data=None, requests=requests, model=reply.model, usage=usage)
+
+    def _request(self, block: Any) -> ToolRequest:
+        tool, arguments = self._tools.get(block.name), None
+        if tool:
+            try:
+                arguments = tool.arguments.model_validate(block.input)
+            except ValidationError:
+                pass
+        return ToolRequest(id=block.id, name=block.name, arguments=arguments)
+
+    def answer(self, answers: Sequence[tuple[ToolRequest, ToolAnswer]]) -> None:
+        results = [
+            {
+                "type": "tool_result",
+                "tool_use_id": request.id,
+                "content": _with_documents(answer.text, answer.documents, answer.numbers),
+                "is_error": answer.failed,
+            }
+            for request, answer in answers
+        ]
+        self._messages.append({"role": "user", "content": results})
+
+
+def _opening(prompt: str, documents: Sequence[RedactedDocument]) -> dict[str, Any]:
+    return {"role": "user", "content": _with_documents(prompt, documents)}
+
+
+def _with_documents(text: str, documents: Sequence[RedactedDocument], numbers: Sequence[int] = ()) -> str:
+    return f"{render_documents(documents, numbers)}\n\n{text}" if documents else text
+
+
+def _final[T: BaseModel](reply: Any, schema: type[T]) -> T:
+    usage = _usage(reply.usage)
+    if reply.stop_reason != "end_turn":
+        code, message, retryable = _STOPPED.get(
+            str(reply.stop_reason), ("no_output", "The model returned no usable reply.", True)
+        )
+        raise LLMError(code, message, retryable=retryable, model=reply.model, usage=usage)
+    text = next((b.text for b in reversed(reply.content) if b.type == "text"), "")
+    try:
+        return schema.model_validate_json(text)
+    except ValidationError as exc:
+        raise LLMError(
+            "invalid_output",
+            "The model's reply did not match the expected format.",
+            retryable=True,
+            model=reply.model,
+            usage=usage,
+        ) from exc
 
 
 def _usage(usage: Any) -> Usage:

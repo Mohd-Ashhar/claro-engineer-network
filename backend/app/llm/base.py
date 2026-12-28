@@ -34,6 +34,46 @@ class LLMResult[T: BaseModel]:
     usage: Usage
 
 
+@dataclass(frozen=True, slots=True)
+class Tool:
+    """Something the model may ask for. The workflow decides whether and how it happens."""
+
+    name: str
+    description: str
+    arguments: type[BaseModel]
+
+
+@dataclass(frozen=True, slots=True)
+class ToolRequest:
+    id: str
+    name: str
+    # None if the model's input did not fit the tool.
+    arguments: BaseModel | None
+
+
+@dataclass(frozen=True, slots=True)
+class ToolAnswer:
+    text: str
+    documents: Sequence[RedactedDocument] = ()
+    # What the documents are called in the conversation.
+    numbers: Sequence[int] = ()
+    failed: bool = False
+
+
+@dataclass(frozen=True, slots=True)
+class Turn[T: BaseModel]:
+    """Either the final reply or requests for tools."""
+
+    data: T | None
+    requests: list[ToolRequest]
+    model: str
+    usage: Usage
+
+
+# Nothing after these would work either.
+FATAL_CODES = {"missing_api_key", "invalid_api_key"}
+
+
 class LLMError(Exception):
     """A call that produced nothing usable. The message is safe to show to an operator."""
 
@@ -44,6 +84,14 @@ class LLMError(Exception):
         self.code, self.message, self.retryable = code, message, retryable
         # A failed call can still have been billed.
         self.model, self.usage = model, usage or Usage()
+
+
+class Conversation[T: BaseModel](Protocol):
+    async def reply(self, *, tools_allowed: bool) -> Turn[T]:
+        """The model's next turn. Can be called again after an error."""
+
+    def answer(self, answers: Sequence[tuple[ToolRequest, ToolAnswer]]) -> None:
+        """Give the results of everything the last turn asked for."""
 
 
 class LLMProvider(Protocol):
@@ -58,19 +106,31 @@ class LLMProvider(Protocol):
         effort: Effort = "low",
     ) -> LLMResult[T]: ...
 
+    def converse[T: BaseModel](
+        self,
+        *,
+        task: Task,
+        system: str,
+        prompt: str,
+        schema: type[T],
+        tools: Sequence[Tool],
+        documents: Sequence[RedactedDocument] = (),
+        effort: Effort = "low",
+    ) -> Conversation[T]: ...
+
 
 @lru_cache
 def load_prompt(name: str) -> str:
     return (Path(__file__).parent / "prompts" / f"{name}.md").read_text().strip()
 
 
-def render_documents(documents: Sequence[RedactedDocument]) -> str:
+def render_documents(documents: Sequence[RedactedDocument], numbers: Sequence[int] = ()) -> str:
     """Wrap page text so that it cannot be mistaken for instructions.
 
     The tag carries a random value, so a page cannot close the block itself.
     """
     blocks = []
-    for number, document in enumerate(documents, 1):
+    for number, document in zip(numbers or range(1, len(documents) + 1), documents, strict=True):
         if not isinstance(document, RedactedDocument):
             raise TypeError("only redacted documents may be sent to a model")
         tag = f"source_{secrets.token_hex(6)}"
