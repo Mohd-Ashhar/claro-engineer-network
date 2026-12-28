@@ -18,6 +18,7 @@ from pydantic import BaseModel
 
 from app.config import CONFIG_DIR
 from app.services.entity_resolution import address_carries_name
+from app.services.solar import mentions_solar
 
 Status = Literal["verified", "partially_verified", "needs_review", "insufficient_evidence"]
 Bands = dict[str, int]
@@ -27,6 +28,7 @@ _INSTALL = re.compile(r"\binstall\w*|\bcommission(?:ed|ing)\b|\bfitt(?:ed|ing)\b
 _MAINTAIN = re.compile(
     r"\bmaint(?:ain\w*|enance)\b|\brepair\w*|\bo\s?&\s?m\b|\bamc\b|\bcleaning\b|\bafter[- ]sales?\b|\bservicing\b", re.I
 )
+_MAY_STATE_WORK = ("business_identity", "experience", "operational_activity")
 _FRESHNESS = ("under_1_year", "1_to_2_years", "2_to_3_years", "older", "undated")
 _RECENT = _FRESHNESS[:2]
 _AGE = {
@@ -71,6 +73,9 @@ class Item:
     # Everything one publisher says counts once.
     family: str
     source_name: str
+
+    # The excerpt without the firm's name: "Sunrise EPC Services" is a name, not a statement.
+    words: str = ""
 
     @property
     def counts(self) -> bool:
@@ -139,7 +144,7 @@ class Assessment:
 
 
 def assess(subject: Subject) -> Assessment:
-    counted = [i for i in subject.items if i.counts]
+    counted = [replace(i, words=_without_names(i, subject.name)) for i in subject.items if i.counts]
     mismatches = _mismatches(subject)
     closed = [
         i
@@ -175,16 +180,25 @@ def capabilities(items: Iterable[Item]) -> dict[str, list[Item]]:
         if item.claim_type == "vendor_empanelment":
             # The state's renewable energy agency lists the firm, but may not say what for.
             shown["related"].append(item)
-        elif item.claim_type == "solar_services":
-            shown["related"].append(item)
-            official = item.authenticity == "official" and "rooftop_installation" in item.value.get("services", [])
-            if official or _INSTALL.search(item.excerpt):
-                shown["install"].append(item)
-            if _EPC.search(item.excerpt):
-                shown["epc"].append(item)
-            if _MAINTAIN.search(item.excerpt):
-                shown["maintain"].append(item)
+            continue
+        # A page title or a dated project can state the work as clearly as a list of services.
+        stated = item.claim_type == "solar_services"
+        if not stated and not (item.claim_type in _MAY_STATE_WORK and mentions_solar(item.words)):
+            continue
+        shown["related"].append(item)
+        official = item.authenticity == "official" and "rooftop_installation" in item.value.get("services", [])
+        if (stated and official) or _INSTALL.search(item.words):
+            shown["install"].append(item)
+        if _EPC.search(item.words):
+            shown["epc"].append(item)
+        if _MAINTAIN.search(item.words):
+            shown["maintain"].append(item)
     return shown
+
+
+def _without_names(item: Item, name: str) -> str:
+    names = sorted({name, str(item.value.get("name", ""))} - {""}, key=len, reverse=True)
+    return re.sub("|".join(re.escape(n) for n in names), " ", item.excerpt, flags=re.IGNORECASE)
 
 
 def states_installation(text: str) -> bool:
@@ -225,7 +239,7 @@ def _solar(counted: Sequence[Item]) -> Line:
         return _line("trust", "solar", "epc", "A source says it designs and builds solar plants (EPC).", shown["epc"])
     if shown["install"]:
         return _line("trust", "solar", "installation", "A source says it installs solar systems.", shown["install"])
-    stated = [i for i in shown["related"] if i.claim_type == "solar_services"]
+    stated = [i for i in shown["related"] if i.claim_type != "vendor_empanelment"]
     if stated:
         return _line("trust", "solar", "related", "Sources mention solar work, but not installation.", stated)
     if shown["related"]:

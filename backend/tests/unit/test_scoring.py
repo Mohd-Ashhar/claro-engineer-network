@@ -187,6 +187,28 @@ def test_installation_and_maintenance(words: str, points: int, basis: str) -> No
 
 
 @pytest.mark.parametrize(
+    ("claim", "words", "points"),
+    [
+        ("business_identity", "Orbit Solar | Rooftop and Commercial Solar EPC", 25),
+        ("operational_activity", "Installed a 5 kW rooftop solar plant in May 2026", 20),
+        ("experience", "15 years of solar maintenance", 10),
+        ("experience", "15 years of installing kitchens", 0),
+        ("geographic_presence", "We install solar plants in Warangal", 0),
+        # What a firm is called says nothing about what it does.
+        ("business_identity", "Orbit Solar", 0),
+        ("solar_services", "Orbit Solar sells solar lamps", 10),
+    ],
+)
+def test_any_statement_about_the_work_counts(claim: str, words: str, points: int) -> None:
+    assert line(judge([item(claim, words)]), "solar").points == points
+
+
+def test_a_firm_named_after_epc_has_to_state_it() -> None:
+    named = assess(Subject(name="Orbit Solar EPC", items=[item("solar_services", "Orbit Solar EPC, solar shop")]))
+    assert line(named, "solar").band == "related"
+
+
+@pytest.mark.parametrize(
     ("categories", "words", "points"),
     [
         (["solar_contractor"], INSTALLS, 10),
