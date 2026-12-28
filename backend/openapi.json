@@ -117,6 +117,13 @@
             "title": "Name",
             "type": "string"
           },
+          "notes": {
+            "items": {
+              "$ref": "#/components/schemas/Note"
+            },
+            "title": "Notes",
+            "type": "array"
+          },
           "partnership_fit_score": {
             "anyOf": [
               {
@@ -215,6 +222,7 @@
           "identifiers",
           "merged_names",
           "runs",
+          "notes",
           "created_at"
         ],
         "title": "BusinessDetail",
@@ -1081,6 +1089,38 @@
         "title": "Envelope[list[Source]]",
         "type": "object"
       },
+      "Envelope_list_Verification__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Verification"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[Verification]]",
+        "type": "object"
+      },
       "Evidence": {
         "properties": {
           "access_mode": {
@@ -1599,6 +1639,84 @@
           "role"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "Mismatch": {
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "material": {
+            "title": "Material",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "kind",
+          "material",
+          "description",
+          "evidence_ids"
+        ],
+        "title": "Mismatch",
+        "type": "object"
+      },
+      "Note": {
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "author",
+          "note",
+          "created_at"
+        ],
+        "title": "Note",
+        "type": "object"
+      },
+      "NoteCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "note": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "title": "Note",
+            "type": "string"
+          }
+        },
+        "required": [
+          "note"
+        ],
+        "title": "NoteCreate",
         "type": "object"
       },
       "OutboxEvent": {
@@ -2143,6 +2261,10 @@
             "title": "Businesses Verified",
             "type": "integer"
           },
+          "chosen_for_check": {
+            "title": "Chosen For Check",
+            "type": "integer"
+          },
           "duplicates_merged": {
             "title": "Duplicates Merged",
             "type": "integer"
@@ -2186,6 +2308,13 @@
           "total_tokens": {
             "title": "Total Tokens",
             "type": "integer"
+          },
+          "verification_statuses": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Verification Statuses",
+            "type": "object"
           }
         },
         "required": [
@@ -2199,7 +2328,9 @@
           "duplicates_merged",
           "duplicates_undecided",
           "evidence",
+          "chosen_for_check",
           "businesses_verified",
+          "verification_statuses",
           "errors",
           "retries",
           "total_tokens",
@@ -2234,6 +2365,59 @@
           "status"
         ],
         "title": "RunStarted",
+        "type": "object"
+      },
+      "ScoreLine": {
+        "description": "The points for one dimension, why they were given and which evidence they rest on.",
+        "properties": {
+          "band": {
+            "title": "Band",
+            "type": "string"
+          },
+          "basis": {
+            "enum": [
+              "evidenced",
+              "unknown",
+              "negative"
+            ],
+            "title": "Basis",
+            "type": "string"
+          },
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          },
+          "evidence_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Evidence Ids",
+            "type": "array"
+          },
+          "maximum": {
+            "title": "Maximum",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dimension",
+          "points",
+          "maximum",
+          "band",
+          "reason",
+          "basis",
+          "evidence_ids"
+        ],
+        "title": "ScoreLine",
         "type": "object"
       },
       "SearchPlan": {
@@ -2303,6 +2487,18 @@
             "title": "Discovered Via",
             "type": "string"
           },
+          "evidence_checked_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Checked At"
+          },
           "goal": {
             "title": "Goal",
             "type": "string"
@@ -2315,6 +2511,17 @@
             "format": "uuid",
             "title": "Run Id",
             "type": "string"
+          },
+          "selection_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Selection Reason"
           }
         },
         "required": [
@@ -2322,6 +2529,8 @@
           "goal",
           "discovered_via",
           "is_new",
+          "selection_reason",
+          "evidence_checked_at",
           "created_at"
         ],
         "title": "SeenInRun",
@@ -2518,6 +2727,126 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "Verification": {
+        "description": "The result of one run's in-depth check.",
+        "properties": {
+          "evidence_trust_score": {
+            "title": "Evidence Trust Score",
+            "type": "string"
+          },
+          "fit_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreLine"
+            },
+            "title": "Fit Breakdown",
+            "type": "array"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "mismatches": {
+            "items": {
+              "$ref": "#/components/schemas/Mismatch"
+            },
+            "title": "Mismatches",
+            "type": "array"
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Evidence",
+            "type": "array"
+          },
+          "partnership_fit_score": {
+            "title": "Partnership Fit Score",
+            "type": "string"
+          },
+          "recommendation": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recommendation"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "scoring_version": {
+            "title": "Scoring Version",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "verified",
+              "partially_verified",
+              "needs_review",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_reason": {
+            "title": "Status Reason",
+            "type": "string"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          },
+          "trust_breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreLine"
+            },
+            "title": "Trust Breakdown",
+            "type": "array"
+          },
+          "verified_at": {
+            "format": "date-time",
+            "title": "Verified At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "goal",
+          "status",
+          "status_reason",
+          "evidence_trust_score",
+          "partnership_fit_score",
+          "trust_breakdown",
+          "fit_breakdown",
+          "summary",
+          "mismatches",
+          "missing_evidence",
+          "recommendation",
+          "scoring_version",
+          "verified_at"
+        ],
+        "title": "Verification",
         "type": "object"
       }
     },
@@ -2882,6 +3211,112 @@
           }
         ],
         "summary": "Get Evidence",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/api/v1/businesses/{business_id}/notes": {
+      "post": {
+        "operationId": "add_note_api_v1_businesses__business_id__notes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "business_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Business Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoteCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NoneType_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Add Note",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/api/v1/businesses/{business_id}/verification": {
+      "get": {
+        "operationId": "get_verification_api_v1_businesses__business_id__verification_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "business_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Business Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_Verification__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Verification",
         "tags": [
           "businesses"
         ]

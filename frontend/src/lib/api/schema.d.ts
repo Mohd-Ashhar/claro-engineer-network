@@ -72,6 +72,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses/{business_id}/notes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Note */
+        post: operations["add_note_api_v1_businesses__business_id__notes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{business_id}/verification": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Verification */
+        get: operations["get_verification_api_v1_businesses__business_id__verification_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/summary": {
         parameters: {
             query?: never;
@@ -445,6 +479,8 @@ export interface components {
             merged_names: string[];
             /** Name */
             name: string;
+            /** Notes */
+            notes: components["schemas"]["Note"][];
             /** Partnership Fit Score */
             partnership_fit_score: string | null;
             /** Possible Duplicate */
@@ -774,6 +810,18 @@ export interface components {
              */
             success: true;
         };
+        /** Envelope[list[Verification]] */
+        Envelope_list_Verification__: {
+            /** Data */
+            data: components["schemas"]["Verification"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
         /** Evidence */
         Evidence: {
             /** Access Mode */
@@ -963,6 +1011,39 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /** Mismatch */
+        Mismatch: {
+            /** Description */
+            description: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Kind */
+            kind: string;
+            /** Material */
+            material: boolean;
+        };
+        /** Note */
+        Note: {
+            /** Author */
+            author: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string;
+        };
+        /** NoteCreate */
+        NoteCreate: {
+            /** Note */
+            note: string;
         };
         /** OutboxEvent */
         OutboxEvent: {
@@ -1187,6 +1268,8 @@ export interface components {
             businesses_target: number;
             /** Businesses Verified */
             businesses_verified: number;
+            /** Chosen For Check */
+            chosen_for_check: number;
             /** Duplicates Merged */
             duplicates_merged: number;
             /** Duplicates Undecided */
@@ -1209,6 +1292,10 @@ export interface components {
             sources_read: number;
             /** Total Tokens */
             total_tokens: number;
+            /** Verification Statuses */
+            verification_statuses: {
+                [key: string]: number;
+            };
         };
         /** RunStarted */
         RunStarted: {
@@ -1222,6 +1309,29 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "running" | "paused" | "completed" | "failed" | "cancelled";
+        };
+        /**
+         * ScoreLine
+         * @description The points for one dimension, why they were given and which evidence they rest on.
+         */
+        ScoreLine: {
+            /** Band */
+            band: string;
+            /**
+             * Basis
+             * @enum {string}
+             */
+            basis: "evidenced" | "unknown" | "negative";
+            /** Dimension */
+            dimension: string;
+            /** Evidence Ids */
+            evidence_ids: string[];
+            /** Maximum */
+            maximum: number;
+            /** Points */
+            points: number;
+            /** Reason */
+            reason: string;
         };
         /**
          * SearchPlan
@@ -1252,6 +1362,8 @@ export interface components {
             created_at: string;
             /** Discovered Via */
             discovered_via: string;
+            /** Evidence Checked At */
+            evidence_checked_at: string | null;
             /** Goal */
             goal: string;
             /** Is New */
@@ -1261,6 +1373,8 @@ export interface components {
              * Format: uuid
              */
             run_id: string;
+            /** Selection Reason */
+            selection_reason: string | null;
         };
         /** Source */
         Source: {
@@ -1327,6 +1441,54 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * Verification
+         * @description The result of one run's in-depth check.
+         */
+        Verification: {
+            /** Evidence Trust Score */
+            evidence_trust_score: string;
+            /** Fit Breakdown */
+            fit_breakdown: components["schemas"]["ScoreLine"][];
+            /** Goal */
+            goal: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Mismatches */
+            mismatches: components["schemas"]["Mismatch"][];
+            /** Missing Evidence */
+            missing_evidence: string[];
+            /** Partnership Fit Score */
+            partnership_fit_score: string;
+            /** Recommendation */
+            recommendation: string | null;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Scoring Version */
+            scoring_version: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+            /** Status Reason */
+            status_reason: string;
+            /** Summary */
+            summary: string | null;
+            /** Trust Breakdown */
+            trust_breakdown: components["schemas"]["ScoreLine"][];
+            /**
+             * Verified At
+             * Format: date-time
+             */
+            verified_at: string;
         };
     };
     responses: never;
@@ -1447,6 +1609,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_list_Evidence__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_note_api_v1_businesses__business_id__notes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoteCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NoneType_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_verification_api_v1_businesses__business_id__verification_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_Verification__"];
                 };
             };
             /** @description Validation Error */
