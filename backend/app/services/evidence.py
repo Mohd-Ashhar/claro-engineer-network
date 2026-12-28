@@ -7,14 +7,21 @@ Freshness: how old is the information?
 
 import re
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import date
 from typing import Literal
 
 from app.models import SourceDocument
 from app.services.entity_resolution import address_carries_name
 from app.sources.publishers import host_of, is_shared_host
 
-ClaimType = Literal["business_identity", "solar_services", "geographic_presence", "vendor_empanelment"]
+ClaimType = Literal[
+    "business_identity",
+    "solar_services",
+    "geographic_presence",
+    "vendor_empanelment",
+    "operational_activity",
+    "experience",
+]
 Grounding = Literal["grounded", "partial"]
 MAX_EXCERPT = 600
 
@@ -28,6 +35,10 @@ class Claim:
     excerpt: str
     grounding: Grounding
     grounding_basis: str
+    status: Literal["supports", "contradicts"] = "supports"
+    # When what it says happened, if that differs from the date of the page. "none" means no date is known.
+    dated: date | None = None
+    date_basis: str | None = None
 
 
 def find_excerpt(quoted: str, text: str) -> str | None:
@@ -81,10 +92,10 @@ def authenticity(source: SourceDocument, *, owner: str | None) -> tuple[str, str
     return "unverified", "The publisher of this page could not be established."
 
 
-def freshness(published: datetime | None, today: date) -> str:
+def freshness(published: date | None, today: date) -> str:
     if published is None:
         return "undated"
-    age = (today - published.date()).days / 365.25
+    age = (today - published).days / 365.25
     if age < 1:
         return "under_1_year"
     if age < 2:

@@ -1,6 +1,6 @@
 """The model points at passages. Code decides what they prove."""
 
-from datetime import UTC, date, datetime, timedelta
+from datetime import date, timedelta
 from typing import Any
 from uuid import uuid4
 
@@ -228,5 +228,5 @@ def test_a_site_whose_address_lacks_the_name_says_so() -> None:
 )
 def test_freshness(days: int | None, expected: str) -> None:
     today = date(2026, 12, 29)
-    published = None if days is None else datetime(2026, 12, 29, tzinfo=UTC) - timedelta(days=days)
+    published = None if days is None else today - timedelta(days=days)
     assert evidence.freshness(published, today) == expected

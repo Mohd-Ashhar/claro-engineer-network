@@ -24,7 +24,7 @@ _OPENING = 3_500
 _CIN = re.compile(r"\b[LU]\d{5}[A-Z]{2}\d{4}[A-Z]{3}\d{6}\b")
 _LLPIN = re.compile(r"\bLLPIN\W{0,4}([A-Z]{3}-\d{4})\b")
 # What an address or a statement of location contains and a page title does not.
-_LOCATION_CLUE = re.compile(
+LOCATION_CLUE = re.compile(
     r"\b506\s?\d{3}\b|\d-\d|\b(?:h\.?\s?no|d\.?\s?no|door|plot|flat|shop|floor|address|office|branch|headquarter\w*|"
     r"located|based|situated|road|street|nagar|colony|cross ?roads?|chowrasta|opp|beside|near|"
     r"behind|complex|building|landmark)\b",
@@ -48,8 +48,8 @@ class Checked:
     dropped: dict[str, int]
 
 
-def relevant_part(text: str) -> str:
-    """The start of a long page and every part that names the area. Keeps the prompt small."""
+def relevant_part(text: str, names: Sequence[str] = ()) -> str:
+    """The start of a long page and every part that names the area or the firm. Keeps the prompt small."""
     if len(text) <= MAX_PROMPT_TEXT:
         return text
     lines = text.split("\n")
@@ -62,7 +62,7 @@ def relevant_part(text: str) -> str:
         size += len(line)
     area = geography()
     for index, line in enumerate(lines):
-        if area.mentions_area(line):
+        if area.mentions_area(line) or any(name.lower() in line.lower() for name in names):
             near = [i for i in range(index - 3, index + 4) if 0 <= i < len(lines) and i not in keep]
             size += sum(len(lines[i]) for i in near)
             if size > MAX_PROMPT_TEXT:
@@ -78,7 +78,7 @@ def worth_reading(sources: Sequence[SourceDocument]) -> bool:
 
 
 def check_reading(reading: PageReading, sources: Sequence[SourceDocument]) -> Checked:
-    owners = [b for b in reading.businesses if b.owns_this_site and _runs_site(b.name, sources)]
+    owners = [b for b in reading.businesses if b.owns_this_site and runs_site(b.name, sources)]
     found, dropped = [], {"name_not_on_page": 0, "area_not_shown": 0, "solar_work_not_shown": 0}
     seen: set[str] = set()
     for item in reading.businesses:
@@ -106,7 +106,7 @@ def _check(item: BusinessOnPage, sources: Sequence[SourceDocument], *, is_owner:
             where = excerpt and (geography().named(place.place, excerpt) or geography().locate(excerpt))
             if not excerpt or not where:
                 continue
-            is_office = place.relation == "has_office" and _LOCATION_CLUE.search(excerpt) is not None
+            is_office = place.relation == "has_office" and LOCATION_CLUE.search(excerpt) is not None
             pin = pin_code(excerpt) if is_office else None
             in_area_pin = pin if pin and pin.startswith("506") else None
             spot = FoundPlace(
@@ -178,14 +178,14 @@ def _place_claim(
             "geographic_presence", value, excerpt, grounding, f"The excerpt is on the page word for word {basis}"
         )
 
-    if not is_owner and not _is_near(name, excerpt, source.content_text or ""):
+    if not is_owner and not is_near(name, excerpt, source.content_text or ""):
         return claim("partial", "but the page does not clearly connect it with this business.")
     if not (is_office or mentions_solar(excerpt) or _SERVICE_CLUE.search(excerpt) or find_excerpt(name, excerpt)):
         return claim("partial", "but only names the place, not what the business does there.")
     return claim("grounded", "and names the place.")
 
 
-def _is_near(name: str, excerpt: str, text: str) -> bool:
+def is_near(name: str, excerpt: str, text: str) -> bool:
     plain, wanted, quoted = " ".join(text.split()).lower(), " ".join(name.split()).lower(), excerpt.lower()
     if wanted in quoted:
         return True
@@ -201,7 +201,7 @@ def _services_claim(item: BusinessOnPage, excerpt: str, names_solar: bool) -> Cl
     return Claim("solar_services", {"services": list(item.services)}, excerpt, "partial", basis)
 
 
-def _runs_site(name: str, sources: Sequence[SourceDocument]) -> bool:
+def runs_site(name: str, sources: Sequence[SourceDocument]) -> bool:
     """The site's address or a page title has to carry the name. The model's word is not enough."""
     if publisher_known(sources):
         return False
