@@ -141,7 +141,11 @@ class Assessment:
 def assess(subject: Subject) -> Assessment:
     counted = [i for i in subject.items if i.counts]
     mismatches = _mismatches(subject)
-    closed = [i for i in subject.items if i.status == "contradicts" and i.grounding == "grounded"]
+    closed = [
+        i
+        for i in subject.items
+        if i.status == "contradicts" and i.claim_type == "operational_activity" and i.grounding == "grounded"
+    ]
     trust = [
         _identity(counted),
         _solar(counted),
@@ -370,7 +374,12 @@ def _mismatches(subject: Subject) -> list[Mismatch]:
         text = f"{len(sites)} websites present themselves as this business. {', '.join(strange)} may be a copy."
         found.append(Mismatch("second_website", True, text))
     for item in subject.items:
-        if item.status == "contradicts":
+        if item.status != "contradicts":
+            continue
+        if item.claim_type == "business_identity":
+            text = f"It shows a registration number that {item.source_name} gives to another name: “{item.excerpt}”"
+            found.append(Mismatch("number_of_another_firm", True, text, [item.id]))
+        else:
             sure = item.grounding == "grounded"
             text = f"{item.source_name} says: “{item.excerpt}”"
             if not sure:

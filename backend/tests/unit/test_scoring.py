@@ -277,6 +277,14 @@ def test_a_closed_firm_is_negative_not_unknown() -> None:
     assert line(judge([]), "readiness").basis == "unknown"
 
 
+def test_a_number_that_belongs_to_another_firm_is_not_a_closure() -> None:
+    clash = item("business_identity", "Sunny Power | Regn. No. TSRE1", by="official", status="contradicts")
+    result = judge([*strong(), clash])
+    assert [(m.kind, m.material) for m in result.mismatches] == [("number_of_another_firm", True)]
+    assert result.status == "needs_review"
+    assert line(result, "readiness").basis == line(result, "operations").basis == "evidenced"
+
+
 def test_important_claims_come_before_the_score() -> None:
     no_solar = judge([i for i in strong() if i.claim_type not in ("solar_services", "vendor_empanelment")])
     assert (no_solar.trust_score, no_solar.status) == (60, "insufficient_evidence")
