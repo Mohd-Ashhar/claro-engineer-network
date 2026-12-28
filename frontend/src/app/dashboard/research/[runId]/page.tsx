@@ -1,6 +1,7 @@
 "use client";
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import Link from "next/link";
 import { use } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/dashboard-shell";
@@ -8,11 +9,14 @@ import { ExecutionLogTable } from "@/components/execution-log-table";
 import { QueryState } from "@/components/query-state";
 import { StatusBadge } from "@/components/status-badge";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
-import { Button } from "@/components/ui/button";
+import { Button, buttonVariants } from "@/components/ui/button";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, apiPage, type Schemas } from "@/lib/api/client";
 import { formatDateTime, formatUsd } from "@/lib/format";
 import { usePermissions } from "@/lib/session";
+import { DuplicateReview } from "./duplicate-review";
 import { PlanReview } from "./plan-review";
+import { RunSources } from "./run-sources";
 import { RunTimeline } from "./run-timeline";
 
 type Run = Schemas["RunDetail"];
@@ -48,6 +52,8 @@ function RunView({ run }: { run: Run }) {
     onError: (error) => toast.error(error.message),
   });
   const active = moving || run.status === "paused";
+  const plan = run.plan && <PlanReview key={run.awaiting ?? "decided"} run={run} plan={run.plan} canEdit={canOperate} />;
+  const planOpen = run.awaiting === "plan_confirmation";
 
   return (
     <>
@@ -88,24 +94,65 @@ function RunView({ run }: { run: Run }) {
           <Metrics metrics={run.metrics} />
         </div>
         <div className="min-w-0 space-y-6">
-          {run.plan && <PlanReview key={run.awaiting ?? "decided"} run={run} plan={run.plan} canEdit={canOperate} />}
-          <section className="space-y-3">
-            <h2 className="font-medium">Execution log</h2>
-            <QueryState query={logs}>{({ data }) => <ExecutionLogTable logs={data} />}</QueryState>
-          </section>
+          {planOpen && plan}
+          {run.metrics.businesses > 0 && <Found run={run} />}
+          {!moving && run.metrics.duplicates_undecided > 0 && (
+            <DuplicateReview runId={run.id} count={run.metrics.duplicates_undecided} />
+          )}
+          <Tabs defaultValue="log">
+            <TabsList>
+              <TabsTrigger value="log">Execution log</TabsTrigger>
+              {run.metrics.sources > 0 && <TabsTrigger value="sources">Sources ({run.metrics.sources})</TabsTrigger>}
+              {plan && !planOpen && <TabsTrigger value="plan">Search plan</TabsTrigger>}
+            </TabsList>
+            <TabsContent value="log">
+              <QueryState query={logs}>{({ data }) => <ExecutionLogTable logs={data} />}</QueryState>
+            </TabsContent>
+            <TabsContent value="sources">
+              <RunSources runId={run.id} moving={moving} />
+            </TabsContent>
+            <TabsContent value="plan">{plan}</TabsContent>
+          </Tabs>
         </div>
       </div>
     </>
   );
 }
 
+/** The lowest true count is shown first, because undecided pairs may turn out to be one business. */
+function Found({ run }: { run: Run }) {
+  const { businesses, businesses_at_least: atLeast, businesses_target: target } = run.metrics;
+  const { duplicates_undecided: undecided, duplicates_merged: merged } = run.metrics;
+  return (
+    <section className="flex flex-wrap items-center justify-between gap-4 rounded-lg border bg-card p-4">
+      <div className="space-y-1">
+        <p className="text-lg font-semibold tabular-nums">
+          {atLeast < businesses ? `At least ${atLeast}` : businesses} of {target} businesses found
+        </p>
+        <p className="text-sm text-muted-foreground">
+          {atLeast < businesses && `${businesses} records, of which some may be the same business. `}
+          {merged > 0 && `${merged} ${merged === 1 ? "duplicate was" : "duplicates were"} joined. `}
+          {undecided > 0 && `${undecided} ${undecided === 1 ? "pair needs" : "pairs need"} a person to decide. `}
+          {run.status === "completed" && atLeast < target && "The searches found no more in this area."}
+        </p>
+      </div>
+      <Link href={`/dashboard/businesses?run_id=${run.id}`} className={buttonVariants()}>
+        View businesses
+      </Link>
+    </section>
+  );
+}
+
 function Metrics({ metrics }: { metrics: Schemas["RunMetrics"] }) {
   const rows = [
     ["Search queries", metrics.queries],
-    ["Sources", metrics.sources],
+    ["Sources found", metrics.sources],
+    ["Sources read", metrics.sources_read],
     ["Sources failed", metrics.sources_failed],
-    ["Businesses", metrics.businesses],
-    ["Possible duplicates", metrics.duplicates_found],
+    ["Business records", metrics.businesses],
+    ["Duplicates joined", metrics.duplicates_merged],
+    ["Duplicates to decide", metrics.duplicates_undecided],
+    ["Evidence items", metrics.evidence],
     ["Verified", metrics.businesses_verified],
     ["Errors", metrics.errors],
     ["Retries", metrics.retries],
