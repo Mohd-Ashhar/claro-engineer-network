@@ -1,5 +1,6 @@
 """Who runs a website and whether we may read it. Reads config/publishers.yaml."""
 
+import re
 from dataclasses import dataclass
 from functools import lru_cache
 from typing import Any, Literal
@@ -66,6 +67,10 @@ def is_ignored(url: str) -> bool:
 
 def ignored_domains() -> list[str]:
     return list(_config()["ignored"])
+
+
+def is_public_body(name: str) -> bool:
+    return any(re.search(rf"\b{re.escape(body)}\b", name, re.IGNORECASE) for body in _config()["public_bodies"])
 
 
 def is_shared_host(host: str) -> bool:

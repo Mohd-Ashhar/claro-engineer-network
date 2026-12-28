@@ -16,7 +16,7 @@ from app.services.evidence import Claim, Grounding, find_excerpt, passage_around
 from app.services.geography import geography
 from app.services.redaction import clean
 from app.services.solar import mentions_solar
-from app.sources.publishers import host_of, is_shared_host
+from app.sources.publishers import host_of, is_public_body, is_shared_host
 from app.sources.tgredco import ISSUER, REGISTRATION, RegisterRow
 
 MAX_PROMPT_TEXT = 9_000
@@ -79,7 +79,7 @@ def worth_reading(sources: Sequence[SourceDocument]) -> bool:
 
 def check_reading(reading: PageReading, sources: Sequence[SourceDocument]) -> Checked:
     owners = [b for b in reading.businesses if b.owns_this_site and _runs_site(b.name, sources)]
-    found, dropped = [], {"name_not_on_page": 0, "area_not_shown": 0, "solar_work_not_shown": 0}
+    found, dropped = [], {"name_not_on_page": 0, "public_body": 0, "area_not_shown": 0, "solar_work_not_shown": 0}
     seen: set[str] = set()
     for item in reading.businesses:
         # Two firms cannot both own a site, so then neither claim is used.
@@ -97,6 +97,8 @@ def _check(item: BusinessOnPage, sources: Sequence[SourceDocument], *, is_owner:
     named_in = [(s, p) for s in sources if (p := passage_around(name, s.content_text or ""))] if len(name) > 2 else []
     if not named_in or not normalise_name(name):
         return "name_not_on_page"
+    if is_public_body(name):
+        return "public_body"
 
     # The clearest passage for each place.
     places: dict[FoundPlace, tuple[Claim, SourceDocument]] = {}
@@ -180,9 +182,14 @@ def _place_claim(
 
     if not is_owner and not is_near(name, excerpt, source.content_text or ""):
         return claim("partial", "but the page does not clearly connect it with this business.")
-    if not (is_office or mentions_solar(excerpt) or _SERVICE_CLUE.search(excerpt) or find_excerpt(name, excerpt)):
+    if not (is_office or says_work_there(excerpt, name)):
         return claim("partial", "but only names the place, not what the business does there.")
     return claim("grounded", "and names the place.")
+
+
+def says_work_there(excerpt: str, name: str) -> bool:
+    """A place name alone, for example in a menu, does not show that the business works there."""
+    return bool(mentions_solar(excerpt) or _SERVICE_CLUE.search(excerpt) or find_excerpt(name, excerpt))
 
 
 def is_near(name: str, excerpt: str, text: str) -> bool:

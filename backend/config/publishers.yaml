@@ -11,6 +11,10 @@ registers:
 
 official: [gov.in, nic.in]
 
+# Directories list these next to firms. They are never recorded as a business.
+public_bodies: [TGREDCO, TSREDCO, NREDCAP, TGNPDCL, TSNPDCL, TGSPDCL, TSSPDCL, MNRE, SECI,
+  Renewable Energy Development Corporation, Power Distribution Company of Telangana]
+
 # These refuse automated requests or tell AI crawlers to stay out. Their pages are
 # never requested: only the title and snippet shown by the search engine are kept.
 snippet_only:
