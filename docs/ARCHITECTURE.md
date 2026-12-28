@@ -83,11 +83,13 @@ Contact details are removed in memory, before anything is stored, logged or sent
 | A database trigger rejects phone numbers and email addresses in source, evidence, query, log and outbox tables | Built |
 | The register parser drops the contact and address columns by position. The PDF is never saved | Built |
 
+Invisible characters are removed first, because one inside a phone number would hide it from every pattern.
+
 Patterns cannot catch every personal name in free text. No table that holds extracted business data has a field for a person.
 
 ## Research workflow
 
-The steps up to `entity_resolution` are built. The rest are planned.
+The steps up to `trust_scoring` are built. The rest are planned.
 
 ```
 goal_parser → research_planner → ⏸ plan confirmation → web_search → source_extractor
@@ -109,7 +111,7 @@ Repeat delivery is harmless. The event is only a wake-up, and each step re-reads
 
 **What the model decides.** It reads the goal and drafts search queries. Code then checks the result: a place outside the two districts stops the run, a place or number that is not in the goal text is ignored, and near-duplicate queries are dropped. An operator confirms or edits the plan before any search.
 
-**Reading a page.** The model points at passages; code decides what they prove. A business is kept only if its name is on the page, a passage ties it to a place in the area, and the page connects it with solar work. Each passage must be on the page word for word. Text on a page that tries to instruct the model can therefore not add a business that the page does not name. Pages that never mention the area or solar work are not sent to the model.
+**Reading a page.** The model points at passages; code decides what they prove. A business is kept only if its name is on the page, a passage ties it to a place in the area, and the page connects it with solar work. Each passage must be on the page word for word. Text on a page that tries to instruct the model can therefore not add a business that the page does not name. Pages that never mention the area or solar work are not sent to the model. Public bodies that directories list next to firms, such as TGREDCO, are never recorded as a business.
 
 **When something fails.** One unreadable page is recorded and skipped. If every search or every model call fails, the run stops with the reason and can be continued later. Finished searches, pages and readings are not repeated or paid for twice.
 
@@ -133,10 +135,55 @@ A name made only of common words, such as "Solar Energy Solutions", is not enoug
 | Question | Decided from |
 |---|---|
 | Is the source authentic? | Who publishes the page and whether it was read directly |
-| Does the text support the claim? | Whether the passage is on the page and says it clearly. "Partial" passages are shown but will earn no points |
+| Does the text support the claim? | Whether the passage is on the page, says it clearly and is proven to be about this business. "Partial" passages are shown but earn no points |
 | How old is the information? | A date the source itself states. The day we read it is never used |
 
-**Known gap:** a site that copies a business's name and page titles looks like that business's own site. The evidence says when a web address does not carry the name.
+**Known gap:** a site that copies a business's name and page titles looks like that business's own site. The evidence says when a web address does not carry the name, and a business with a second such website goes to a person.
+
+## Checking and scoring
+
+**Who is checked.** Up to 20 businesses for each run, taken in turn from each kind of firm and from both area groups. Four places are kept for firms that looked weak at first, so the results do not only cover firms that already look good. Records that may be the same business count once. The reason for each choice is stored.
+
+**How one business is checked.**
+
+1. One search for its name always runs. Results that do not name it are dropped.
+2. Code reads the best page of up to three sites: its own website first, then news, then the rest.
+3. The model gets these pages and a list of what is still missing. It may open more pages or search once more, within four calls. It can only open numbered results, never an address of its own.
+4. It answers with passages. Code decides what each passage proves.
+
+**Is it the same business?** Many local firms have similar names, so a matching name is not proof. A page counts only if it also shows the firm's registration number, its web address or its door number and PIN code, or if it is the firm's own site or the page it was found on. If only the name and the area match, the passage is shown as a possible match and earns nothing. If the area does not match either, it is dropped.
+
+**Two scores, never combined.** Both add up to 100. The points are in `config/scoring.yaml`, and its version is stored with every result.
+
+| Evidence trust: how well is it proven? | Points | Partnership fit: does it suit the goal? | Points |
+|---|---|---|---|
+| Identity | 20 | Solar services | 35 |
+| Solar work | 25 | Area covered | 25 |
+| Location | 15 | Installation and maintenance | 20 |
+| How recent | 15 | Ready to work | 10 |
+| Independent sources | 15 | Match with the goal | 10 |
+| Signs of activity | 10 | | |
+
+Independent sources are counted by publisher, not by page. The three TGREDCO lists are one publisher, and so is any site that repeats them. What a firm does is read from the quoted words without the firm's name: "Sunrise EPC Services" is a name, not a statement. Each line stores its reason, the evidence behind it, and whether a low value means "unknown" or "evidence against".
+
+**Status,** first match wins:
+
+| Status | When |
+|---|---|
+| Needs review | Something material does not add up, whatever the score |
+| Insufficient evidence | Nothing proves who the business is or that it does solar work, or trust is below 55 |
+| Verified | Trust is 75 or more, identity and installation work are well supported, and there is a readable official or own source and something dated within 3 years |
+| Partially verified | Everything else |
+
+These count as material: two registration numbers from one register, a number that the register gives to another firm, a second website, a source that says the firm has closed or was barred, and a look-alike record with a different number.
+
+When a person joins two records or keeps them apart, the affected businesses are scored again from the stored evidence, without a new search. Reviewer notes are shown next to the result and never change it.
+
+**Limits of the scores**
+
+- The weights are a starting assumption. They have not been tuned against real outcomes.
+- A low trust score means that little proof was found, not that the firm is bad.
+- A listing on the official register that names installation work is enough for "Verified" on its own. It proves that the firm is registered and active, not how good its work is.
 
 ## Technology
 
