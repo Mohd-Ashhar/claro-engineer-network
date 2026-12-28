@@ -10,7 +10,9 @@ from uuid import UUID
 from langgraph.errors import GraphInterrupt
 from pydantic import BaseModel
 from sqlalchemy import update
+from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.config import get_settings
 from app.db import transaction
 from app.graph.state import AcquisitionState
 from app.llm.base import Effort, LLMError, LLMProvider, Task, load_prompt
@@ -55,6 +57,7 @@ class Step:
         """Call the model, log it and record its cost. An unusable reply gets one more try."""
         for last_try in (False, True):
             async with transaction() as session:
+                await self._check_spending(session)
                 log_id = await execution_log.start(
                     session, self.run_id, agent=self.agent, node=self.node, tool="claude", summary=about or {}
                 )
@@ -76,6 +79,12 @@ class Step:
             await self._log_model_call(log_id, started, result.model, result)
             return result.data
         raise AssertionError("unreachable")
+
+    async def _check_spending(self, session: AsyncSession) -> None:
+        run = await session.get_one(ResearchRun, self.run_id)
+        limit = get_settings().max_run_cost_usd
+        if run.estimated_ai_cost + run.estimated_search_cost >= limit:
+            raise RunError(f"This run reached its spending limit of ${limit}. Raise CLARO_MAX_RUN_COST_USD to go on.")
 
     async def _log_model_call(self, log_id: UUID, started: float, model: str | None, outcome: Any) -> None:
         usage = outcome.usage

@@ -4,6 +4,7 @@ Every variable is prefixed CLARO_, except the two provider keys, so that values
 exported for other projects on the same machine are never picked up.
 """
 
+from decimal import Decimal
 from functools import lru_cache
 from pathlib import Path
 from typing import Literal
@@ -37,6 +38,9 @@ class Settings(BaseSettings):
     model_extraction: str | None = None
     model_verification: str | None = None
     model_campaign: str | None = None
+
+    # Model and search cost together. A run stops before its next paid call.
+    max_run_cost_usd: Decimal = Decimal("0.50")
 
     retention_days: int = 30
     worker_poll_seconds: float = 2.0

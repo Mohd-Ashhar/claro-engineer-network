@@ -189,6 +189,18 @@ async def test_unusable_reply_gets_one_more_try_and_both_are_charged(
     assert run["metrics"]["errors"] == 1
 
 
+async def test_run_stops_at_its_spending_limit(
+    client: httpx.AsyncClient, auth: Any, start: Any, make_worker: Any, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(worker_module.get_settings(), "max_run_cost_usd", Decimal("0.0002"))
+    llm = FakeLLM()
+    worker, run_id = make_worker(llm), await start()
+    await drain(worker)
+    run = await read(client, auth("reviewer"), run_id)
+    assert (run["status"], llm.calls) == ("failed", ["ParsedGoal"])  # The second call was never made.
+    assert "spending limit of $0.0002" in run["error_message"]
+
+
 async def test_goal_text_outside_the_area_stops_the_run(
     client: httpx.AsyncClient, auth: Any, start: Any, make_worker: Any
 ) -> None:
