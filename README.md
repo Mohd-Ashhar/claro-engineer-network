@@ -7,8 +7,8 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | Phase | Scope | State |
 |---|---|---|
 | 0 | Database, login, roles, dashboard shell | Done |
-| 1 | Goal to editable research plan, worker, logs, cost | Built; live model check waits for an API key |
-| 2 | Discovery from public sources, duplicate handling | Next |
+| 1 | Goal to editable research plan, worker, logs, cost | Done |
+| 2 | Discovery from public sources, duplicate handling | In progress |
 | 3 | Evidence checks and scoring | Planned |
 | 4 | Campaigns in English and Telugu, budget limits | Database limits done, rest planned |
 | 5 | Approval, registration, leaderboard, learning | Planned |
