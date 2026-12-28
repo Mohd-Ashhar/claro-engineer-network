@@ -1,0 +1,39 @@
+# Runs the application against the local Supabase stack (`supabase start`).
+#   docker compose --env-file .env -f deploy/docker-compose.yml up --build
+name: claro-app
+
+services:
+  api:
+    build: ../backend
+    image: claro/backend:local
+    env_file: ../.env
+    environment: &backend-env
+      # Containers reach the local stack through the host; browsers use 127.0.0.1.
+      CLARO_DATABASE_URL: postgresql://app_backend:${CLARO_DB_BACKEND_PASSWORD}@host.docker.internal:55322/postgres
+      CLARO_SUPABASE_URL: http://host.docker.internal:55321
+      CLARO_SUPABASE_PUBLIC_URL: ${CLARO_SUPABASE_URL}
+      # Not needed at run time, so not given to the containers.
+      CLARO_DATABASE_ADMIN_URL: ""
+      CLARO_SUPABASE_SECRET_KEY: ""
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    ports: ["127.0.0.1:8155:8000"]
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+
+  web:
+    build:
+      context: ../frontend
+      args:
+        NEXT_PUBLIC_SUPABASE_URL: ${CLARO_SUPABASE_URL}
+        NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${CLARO_SUPABASE_PUBLISHABLE_KEY}
+        CLARO_API_INTERNAL_URL: http://api:8000
+    image: claro/frontend:local
+    ports: ["127.0.0.1:3100:3000"]
+    depends_on:
+      api: { condition: service_healthy }
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
