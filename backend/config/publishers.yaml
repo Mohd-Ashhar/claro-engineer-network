@@ -1,0 +1,65 @@
+# Who publishes what, and whether we may read their pages. Matching covers subdomains.
+
+# Official lists that every run reads.
+registers:
+  - url: https://tgredco.telangana.gov.in/Updates_2025/List_of_Empanelled_Suppliers_2025.pdf
+    name: TGREDCO empanelled suppliers, 2025 list
+  - url: https://tgredco.telangana.gov.in/Updates_2024/List_of_Empanelled_Suppliers.pdf
+    name: TGREDCO empanelled suppliers, 2024 list
+  - url: https://tgredco.telangana.gov.in/Updates_2023/Finalised_suppliers_list_1.pdf
+    name: TGREDCO empanelled suppliers, 2023-24 list
+
+official: [gov.in, nic.in]
+
+# These refuse automated requests or tell AI crawlers to stay out. Their pages are
+# never requested: only the title and snippet shown by the search engine are kept.
+snippet_only:
+  justdial.com: Justdial
+  indiamart.com: IndiaMART
+  enfsolar.com: ENF Solar
+  sulekha.com: Sulekha
+  tradeindia.com: TradeIndia
+  exportersindia.com: ExportersIndia
+
+directories:
+  asklaila.com: AskLaila
+  indianyellowpages.com: Indian Yellow Pages
+  yellowpages.in: Yellow Pages India
+  threebestrated.in: ThreeBestRated
+  zaubacorp.com: Zauba Corp
+  tofler.in: Tofler
+  thecompanycheck.com: The Company Check
+  solarclap.com: SolarClap
+  bijlibachao.com: Bijli Bachao
+  energydirectory.in: Energy Directory
+  dial4trade.com: Dial4Trade
+  wheree.com: Wheree
+  tracxn.com: Tracxn
+
+news:
+  telanganatoday.com: Telangana Today
+  thehindu.com: The Hindu
+  thehansindia.com: The Hans India
+  deccanchronicle.com: Deccan Chronicle
+  newindianexpress.com: The New Indian Express
+  timesofindia.indiatimes.com: The Times of India
+  mercomindia.com: Mercom India
+  saurenergy.com: Saur Energy
+  pv-magazine-india.com: pv magazine India
+  solarquarter.com: SolarQuarter
+  eqmagpro.com: EQ International
+
+# Social networks can be somebody's personal profile. Job, video, shopping and app
+# sites do not describe a business. Results from all of these are dropped.
+ignored: [facebook.com, instagram.com, linkedin.com, x.com, twitter.com, threads.net, threads.com, youtube.com,
+          quora.com, reddit.com, pinterest.com, whatsapp.com, t.me, telegram.org, medium.com, sharechat.com,
+          bebee.com, naukri.com, indeed.com, glassdoor.co.in, glassdoor.com, apna.co, workindia.in, shine.com, jobsora.com, evaniosjobs.com,
+          foundit.in, urbancompany.com, urbanpro.com, freelancer.com, upwork.com, truelancer.com, contactout.com,
+          rocketreach.co, zoominfo.com, signalhire.com, apollo.io, lusha.com, scribd.com, slideshare.net,
+          amazon.in, flipkart.com, olx.in, play.google.com, apps.apple.com, wikipedia.org]
+
+# Many unrelated businesses share these, so the address says nothing about who owns the page.
+shared_hosts: [wixsite.com, business.site, sites.google.com, blogspot.com, wordpress.com, weebly.com, godaddysites.com,
+               webflow.io, netlify.app, vercel.app, github.io, pages.dev, web.app, firebaseapp.com, kinsta.cloud,
+               myshopify.com, ueniweb.com, jimdosite.com, webnode.in, webnode.com, square.site, hostingersite.com,
+               lovable.app, framer.website, framer.app, notion.site, linktr.ee]

@@ -2,13 +2,22 @@
 state: Telangana
 districts:
   Warangal:
-    places: [warangal, warangal rural, orugallu, khila warangal, geesugonda, sangem, wardhannapet,
-             parvathagiri, rayaparthy, nekkonda, chennaraopet, narsampet, duggondi, nallabelly]
+    spellings: [warangal, warangal rural, orugallu]
+    places: [khila warangal, geesugonda, sangem, wardhannapet, parvathagiri, rayaparthy, nekkonda, chennaraopet,
+             narsampet, duggondi, nallabelly]
   Hanamkonda:
-    places: [hanamkonda, hanumakonda, hanamakonda, warangal urban, kazipet, inavole, hasanparthy, velair,
-             dharmasagar, elkathurthy, bheemadevarapalle, parkal, nadikuda, shayampet, damera]
+    spellings: [hanamkonda, hanumakonda, hanamakonda, hanmakonda, hanumkonda, warangal urban]
+    places: [kazipet, inavole, hasanparthy, velair, dharmasagar, elkathurthy, bheemadevarapalle, parkal,
+             nadikuda, shayampet, damera]
 # Left out on purpose because other districts have places with the same name:
 # Atmakur, Kamalapur, Khanapur.
+
+# Once part of Warangal district and still written that way in some addresses.
+# "Jangaon, Warangal Dist" is outside the area.
+no_longer_in_warangal: [jangaon, janagaon, jangoan, janagoan, mahabubabad, mahabubad, bhupalpally, mulugu, thorrur,
+                        maripeda, dornakal, kesamudram, narmetta, station ghanpur, ghanpur, palakurthy, palakurthi,
+                        kodakandla, devaruppula, zaffergadh, raghunathpalle, bachannapet, venkatapur, govindaraopet,
+                        eturnagaram, mangapet, tadvai, regonda, mogullapalle, chityal]
 
 # Accepted in a goal as context, never as the search area.
 wider_area: [telangana, telangana state, ts, tg, india, south india]
