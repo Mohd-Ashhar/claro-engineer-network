@@ -1,6 +1,7 @@
 "use client";
 
 import { useQuery } from "@tanstack/react-query";
+import Link from "next/link";
 import { BudgetMeter } from "@/components/budget-meter";
 import { PageHeader } from "@/components/dashboard-shell";
 import { EmptyState, QueryState } from "@/components/query-state";
@@ -57,7 +58,13 @@ function Overview({ data }: { data: Summary }) {
       <div className="grid gap-6 lg:grid-cols-3">
         <Recent title="Research runs" empty="No research yet">
           {data.recent_runs.map((run) => (
-            <Row key={run.id} title={run.goal} detail={formatDateTime(run.created_at)} status={run.status} />
+            <Row
+              key={run.id}
+              title={run.goal}
+              href={`/dashboard/research/${run.id}`}
+              detail={formatDateTime(run.created_at)}
+              status={run.status}
+            />
           ))}
         </Recent>
         <Recent title="Campaigns" empty="No campaigns yet">
@@ -92,11 +99,19 @@ function Recent({ title, empty, children }: { title: string; empty: string; chil
   );
 }
 
-function Row({ title, detail, status }: { title: string; detail: string; status?: string }) {
+function Row({ title, detail, status, href }: { title: string; detail: string; status?: string; href?: string }) {
   return (
     <li className="flex items-start justify-between gap-3 px-4 py-3">
       <div className="min-w-0">
-        <p className="truncate text-sm font-medium">{title}</p>
+        <p className="truncate text-sm font-medium">
+          {href ? (
+            <Link href={href} className="hover:underline">
+              {title}
+            </Link>
+          ) : (
+            title
+          )}
+        </p>
         <p className="text-xs text-muted-foreground">{detail}</p>
       </div>
       {status && <StatusBadge status={status} />}

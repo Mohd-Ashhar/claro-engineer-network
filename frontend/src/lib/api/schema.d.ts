@@ -38,6 +38,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/goals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Create Goal */
+        post: operations["create_goal_api_v1_goals_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/options": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Options */
+        get: operations["options_api_v1_goals_options_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/goals/{goal_id}/run": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Start Run */
+        post: operations["start_run_api_v1_goals__goal_id__run_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me": {
         parameters: {
             query?: never;
@@ -49,6 +100,159 @@ export interface paths {
         get: operations["me_api_v1_me_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Runs */
+        get: operations["list_runs_api_v1_runs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Run */
+        get: operations["get_run_api_v1_runs__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel */
+        post: operations["cancel_api_v1_runs__run_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/confirm-plan": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirm Plan */
+        post: operations["confirm_plan_api_v1_runs__run_id__confirm_plan_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Logs */
+        get: operations["run_logs_api_v1_runs__run_id__logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/resume": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resume */
+        post: operations["resume_api_v1_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/logs": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Logs */
+        get: operations["list_logs_api_v1_system_logs_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/outbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Events */
+        get: operations["list_events_api_v1_system_outbox_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/system/outbox/{event_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retry Event */
+        post: operations["retry_event_api_v1_system_outbox__event_id__retry_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -106,6 +310,28 @@ export interface components {
             /** Total Limit */
             total_limit: string;
         };
+        /**
+         * ConfirmedGoal
+         * @description The goal after the backend has checked it. Shown to the operator.
+         */
+        ConfirmedGoal: {
+            /** Categories */
+            categories: ("solar_epc" | "solar_contractor" | "installation_agency" | "maintenance_agency" | "equipment_installer" | "engineering_firm")[];
+            /** Discovery Target */
+            discovery_target: number;
+            /** Districts */
+            districts: string[];
+            /** Languages */
+            languages: ("en" | "te")[];
+            /** Notes */
+            notes?: string[];
+            /** Requirements */
+            requirements: string[];
+            /** State */
+            state: string;
+            /** Target Count */
+            target_count: number;
+        };
         /** DashboardSummary */
         DashboardSummary: {
             budget: components["schemas"]["BudgetStatus"];
@@ -150,6 +376,28 @@ export interface components {
              */
             success: true;
         };
+        /** Envelope[GoalCreated] */
+        Envelope_GoalCreated_: {
+            data: components["schemas"]["GoalCreated"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[GoalOptions] */
+        Envelope_GoalOptions_: {
+            data: components["schemas"]["GoalOptions"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
         /** Envelope[Me] */
         Envelope_Me_: {
             data: components["schemas"]["Me"];
@@ -160,6 +408,185 @@ export interface components {
              * @constant
              */
             success: true;
+        };
+        /** Envelope[NoneType] */
+        Envelope_NoneType_: {
+            /** Data */
+            data: null;
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[RunDetail] */
+        Envelope_RunDetail_: {
+            data: components["schemas"]["RunDetail"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[RunStarted] */
+        Envelope_RunStarted_: {
+            data: components["schemas"]["RunStarted"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[list[ExecutionLog]] */
+        Envelope_list_ExecutionLog__: {
+            /** Data */
+            data: components["schemas"]["ExecutionLog"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[list[OutboxEvent]] */
+        Envelope_list_OutboxEvent__: {
+            /** Data */
+            data: components["schemas"]["OutboxEvent"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[list[RunListItem]] */
+        Envelope_list_RunListItem__: {
+            /** Data */
+            data: components["schemas"]["RunListItem"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** ExecutionLog */
+        ExecutionLog: {
+            /** Agent Name */
+            agent_name: string;
+            /** Attempt */
+            attempt: number;
+            /** Cost Category */
+            cost_category: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /**
+             * Execution Status
+             * @enum {string}
+             */
+            execution_status: "started" | "succeeded" | "failed" | "skipped";
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Input Summary */
+            input_summary: {
+                [key: string]: unknown;
+            };
+            /** Input Tokens */
+            input_tokens: number;
+            /** Model */
+            model: string | null;
+            /** Node Name */
+            node_name: string;
+            /** Output Summary */
+            output_summary: {
+                [key: string]: unknown;
+            };
+            /** Output Tokens */
+            output_tokens: number;
+            /** Research Run Id */
+            research_run_id: string | null;
+            /** Tool Name */
+            tool_name: string | null;
+        };
+        /** GoalCreate */
+        GoalCreate: {
+            /**
+             * Categories
+             * @default []
+             */
+            categories: ("solar_epc" | "solar_contractor" | "installation_agency" | "maintenance_agency" | "equipment_installer" | "engineering_firm")[];
+            /** District */
+            district: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Languages
+             * @default [
+             *       "en",
+             *       "te"
+             *     ]
+             */
+            languages: ("en" | "te")[];
+            /** State */
+            state: string;
+            /** Target Count */
+            target_count: number;
+        };
+        /** GoalCreated */
+        GoalCreated: {
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /** Status */
+            status: string;
+        };
+        /**
+         * GoalOptions
+         * @description What the goal form can offer.
+         */
+        GoalOptions: {
+            /** Categories */
+            categories: string[];
+            /** Districts */
+            districts: string[];
+            /** Languages */
+            languages: string[];
+            /** Max Queries */
+            max_queries: number;
+            /** Min Queries */
+            min_queries: number;
+            /** Query Categories */
+            query_categories: string[];
+            /** State */
+            state: string;
+        };
+        /** HTTPValidationError */
+        HTTPValidationError: {
+            /** Detail */
+            detail?: components["schemas"]["ValidationError"][];
         };
         /** Me */
         Me: {
@@ -175,6 +602,34 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** OutboxEvent */
+        OutboxEvent: {
+            /** Attempts */
+            attempts: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Event Type */
+            event_type: string;
+            /** Id */
+            id: number;
+            /** Last Error */
+            last_error: string | null;
+            /** Processed At */
+            processed_at: string | null;
+            /**
+             * Research Run Id
+             * Format: uuid
+             */
+            research_run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "done" | "dead";
+        };
         /** PageMeta */
         PageMeta: {
             /** Limit */
@@ -183,6 +638,44 @@ export interface components {
             page: number;
             /** Total */
             total: number;
+        };
+        /**
+         * PlanConfirm
+         * @description Leave queries out to accept the plan as it is.
+         */
+        PlanConfirm: {
+            /** Queries */
+            queries?: components["schemas"]["QueryInput"][] | null;
+        };
+        /** PlannedQuery */
+        PlannedQuery: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "solar_epc" | "solar_installer" | "solar_maintenance" | "equipment_installer" | "government_empanelled" | "business_directory";
+            /** Query */
+            query: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /** QueryInput */
+        QueryInput: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "solar_epc" | "solar_installer" | "solar_maintenance" | "equipment_installer" | "government_empanelled" | "business_directory";
+            /** Query */
+            query: string;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
         };
         /** RecentCampaign */
         RecentCampaign: {
@@ -241,6 +734,182 @@ export interface components {
             /** Status */
             status: string;
         };
+        /** RunDetail */
+        RunDetail: {
+            /** Awaiting */
+            awaiting: "plan_confirmation" | null;
+            /** Businesses Discovered */
+            businesses_discovered: number;
+            /** Businesses Verified */
+            businesses_verified: number;
+            /** Completed At */
+            completed_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current Stage */
+            current_stage: string | null;
+            /** District */
+            district: string;
+            /** Error Message */
+            error_message: string | null;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Goal Id
+             * Format: uuid
+             */
+            goal_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            metrics: components["schemas"]["RunMetrics"];
+            plan: components["schemas"]["SearchPlan"] | null;
+            /** Stages */
+            stages: components["schemas"]["Stage"][];
+            /** Started At */
+            started_at: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "paused" | "completed" | "failed" | "cancelled";
+            /** Target Count */
+            target_count: number;
+        };
+        /** RunListItem */
+        RunListItem: {
+            /** Businesses Discovered */
+            businesses_discovered: number;
+            /** Businesses Verified */
+            businesses_verified: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Current Stage */
+            current_stage: string | null;
+            /** District */
+            district: string;
+            /** Estimated Cost */
+            estimated_cost: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "paused" | "completed" | "failed" | "cancelled";
+        };
+        /** RunMetrics */
+        RunMetrics: {
+            /** Ai Cost */
+            ai_cost: string;
+            /** Businesses */
+            businesses: number;
+            /** Businesses Verified */
+            businesses_verified: number;
+            /** Duplicates Found */
+            duplicates_found: number;
+            /** Errors */
+            errors: number;
+            /** Evidence */
+            evidence: number;
+            /** Queries */
+            queries: number;
+            /** Retries */
+            retries: number;
+            /** Search Cost */
+            search_cost: string;
+            /** Sources */
+            sources: number;
+            /** Sources Failed */
+            sources_failed: number;
+            /** Total Tokens */
+            total_tokens: number;
+        };
+        /** RunStarted */
+        RunStarted: {
+            /**
+             * Research Run Id
+             * Format: uuid
+             */
+            research_run_id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "pending" | "running" | "paused" | "completed" | "failed" | "cancelled";
+        };
+        /**
+         * SearchPlan
+         * @description Stored in research_runs.search_plan.
+         */
+        SearchPlan: {
+            /** Confirmed At */
+            confirmed_at?: string | null;
+            /** Confirmed By */
+            confirmed_by?: string | null;
+            /**
+             * Edited
+             * @default false
+             */
+            edited: boolean;
+            goal: components["schemas"]["ConfirmedGoal"];
+            /** Notes */
+            notes?: string[];
+            /** Queries */
+            queries?: components["schemas"]["PlannedQuery"][];
+        };
+        /** Stage */
+        Stage: {
+            /** Duration Ms */
+            duration_ms: number | null;
+            /** Error Message */
+            error_message: string | null;
+            /** Failures */
+            failures: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Started At */
+            started_at: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "pending" | "running" | "waiting" | "done" | "failed";
+            /** Summary */
+            summary: {
+                [key: string]: unknown;
+            };
+        };
+        /** ValidationError */
+        ValidationError: {
+            /** Context */
+            ctx?: Record<string, never>;
+            /** Input */
+            input?: unknown;
+            /** Location */
+            loc: (string | number)[];
+            /** Message */
+            msg: string;
+            /** Error Type */
+            type: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -290,6 +959,90 @@ export interface operations {
             };
         };
     };
+    create_goal_api_v1_goals_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GoalCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_GoalCreated_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    options_api_v1_goals_options_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_GoalOptions_"];
+                };
+            };
+        };
+    };
+    start_run_api_v1_goals__goal_id__run_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                goal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunStarted_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_api_v1_me_get: {
         parameters: {
             query?: never;
@@ -306,6 +1059,299 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_Me_"];
+                };
+            };
+        };
+    };
+    list_runs_api_v1_runs_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_RunListItem__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_run_api_v1_runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_api_v1_runs__run_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_plan_api_v1_runs__run_id__confirm_plan_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlanConfirm"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_logs_api_v1_runs__run_id__logs_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_ExecutionLog__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resume_api_v1_runs__run_id__resume_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_logs_api_v1_system_logs_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                status?: ("started" | "succeeded" | "failed" | "skipped") | null;
+                node?: string | null;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_ExecutionLog__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_events_api_v1_system_outbox_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "done" | "dead") | null;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_OutboxEvent__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_event_api_v1_system_outbox__event_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                event_id: number;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NoneType_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
