@@ -89,6 +89,13 @@ def test_another_or_an_invented_name_is_left_out(name: str) -> None:
     assert check(source, name=name).claims == []
 
 
+def test_every_mention_of_the_name_can_show_the_area() -> None:
+    menu = f"Mango Orchard Solar\n{'Menu ' * 100}\n"
+    (claim, _), *_ = check(page(f"{menu}Mango Orchard Solar is a solar company in Warangal")).claims
+    assert (claim.type, claim.grounding) == ("business_identity", "partial")
+    assert check(page(f"{menu}Mango Orchard Solar is a solar company in Pune")).dropped == {"not_the_same_place": 1}
+
+
 def test_a_source_that_was_never_shown_is_ignored() -> None:
     reading = EvidenceReading(
         same_business=[SameBusiness(source=7, name_on_page="Mango Orchard Solar")],
@@ -97,7 +104,10 @@ def test_a_source_that_was_never_shown_is_ignored() -> None:
     assert check_findings(reading, firm(), {}).claims == []
 
 
-OWN = "Mango Orchard Solar\nWe install solar plants\nOffice: Main Road, Hanamkonda\nWe serve Khammam"
+OWN = (
+    "Mango Orchard Solar\nWe install solar plants\nOffice: Main Road, Hanamkonda\nWe serve Khammam\n"
+    "We serve Warangal\nHanumakonda (formerly Warangal)"
+)
 
 
 @pytest.mark.parametrize(
@@ -109,6 +119,8 @@ OWN = "Mango Orchard Solar\nWe install solar plants\nOffice: Main Road, Hanamkon
         ("solar_services", "Office: Main Road", ("solar_services", "partial", "supports")),
         ("office", "Office: Main Road, Hanamkonda", ("geographic_presence", "grounded", "supports")),
         ("service_area", "We serve Khammam", "place_not_in_area"),
+        ("service_area", "We serve Warangal", ("geographic_presence", "grounded", "supports")),
+        ("service_area", "Hanumakonda (formerly Warangal)", ("geographic_presence", "partial", "supports")),
         ("experience", "We install solar plants", "no_number_stated"),
         ("closed_or_barred", "We install solar plants", "closure_not_stated"),
     ],

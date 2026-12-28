@@ -8,7 +8,7 @@ town alone is shown as a possible match and earns nothing.
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
 from typing import Any
@@ -28,7 +28,7 @@ from app.services.entity_resolution import (
     normalise_name,
 )
 from app.services.evidence import Claim, ClaimType, find_excerpt, passage_around
-from app.services.extraction import LOCATION_CLUE, is_near
+from app.services.extraction import LOCATION_CLUE, is_near, says_work_there
 from app.services.geography import geography
 from app.services.solar import mentions_solar
 from app.sources.publishers import host_of
@@ -115,16 +115,17 @@ def link_to(firm: Firm, source: SourceDocument, name: str) -> Link | None:
             return Link(True, f"The page gives the business's own web address, {domain}.")
     if firm.address_keys & address_keys_in(text):
         return Link(True, "The page gives the same door number and PIN code.")
-    if geography().locate(_around(name, text)):
+    if any(geography().locate(part) for part in _around(name, text)):
         return Link(False, "The name and the area match, but nothing proves that it is the same business.")
     return None
 
 
-def _around(name: str, text: str, reach: int = 300) -> str:
-    """The title and the words near the name."""
+def _around(name: str, text: str, reach: int = 300) -> Iterator[str]:
+    """The title and the words near each mention of the name. The first is often only in a menu."""
+    yield text.split("\n", 1)[0]
     plain = " ".join(text.split())
-    at = plain.lower().find(" ".join(name.split()).lower())
-    return f"{text.split('\n', 1)[0]} {plain[max(0, at - reach) : at + len(name) + reach] if at >= 0 else ''}"
+    for found in re.finditer(re.escape(" ".join(name.split())), plain, re.IGNORECASE):
+        yield plain[max(0, found.start() - reach) : found.end() + reach]
 
 
 def check_findings(reading: EvidenceReading, firm: Firm, sources: Mapping[int, SourceDocument]) -> Checked:
@@ -195,6 +196,8 @@ def _check(finding: Finding, name: str, link: Link, source: SourceDocument, *, o
             if place is None:
                 return "place_not_in_area"
             is_office = finding.kind == "office" and LOCATION_CLUE.search(excerpt) is not None
+            if not is_office and not says_work_there(excerpt, name):
+                link = Link(False, "The excerpt only names the place, not what the business does there.")
             relation = "has an office in" if is_office else "serves"
             value = {"town": place.town, "district": place.district, "relation": relation}
             return _claim("geographic_presence", value, excerpt, link)
