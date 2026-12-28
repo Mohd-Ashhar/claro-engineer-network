@@ -1,0 +1,81 @@
+"""Check a finished run against the promises the app makes about its data.
+
+    python -m scripts.audit_run RUN_ID
+
+Prints one line per check and exits with an error if any fails.
+"""
+
+import argparse
+import asyncio
+import sys
+from uuid import UUID
+
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.db import get_engine, transaction
+from app.services.redaction import clean, safe_url
+
+# Each query returns the rows that break the promise.
+CHECKS = {
+    "Every business has a source that places it in the area": """
+        select b.canonical_name from research_run_businesses r join businesses b on b.id = r.business_id
+        where r.research_run_id = :run and not exists (
+          select 1 from business_evidence e where e.business_id = b.id and e.claim_type = 'geographic_presence'
+            and e.claim_value ->> 'district' in ('Warangal', 'Hanamkonda'))""",
+    "Every quote is in its source, word for word": """
+        select b.canonical_name || ': ' || left(e.evidence_excerpt, 80)
+        from business_evidence e join source_documents s on s.id = e.source_document_id
+          join businesses b on b.id = e.business_id
+        where e.research_run_id = :run
+          and position(lower(regexp_replace(e.evidence_excerpt, '\\s+', ' ', 'g'))
+                       in lower(regexp_replace(s.content_text, '\\s+', ' ', 'g'))) = 0""",
+    "Every quote links to a web page": """
+        select e.source_url from business_evidence e
+        where e.research_run_id = :run and e.source_url !~ '^https?://'""",
+    "No business was merged on one signal alone": """
+        select d.rule from duplicate_candidates d where d.research_run_id = :run and d.decision = 'auto_merged'
+          and d.rule not in ('same_registration_and_similar_name', 'same_name_and_address', 'same_name_and_domain')""",
+}
+# Everything a run keeps that came from outside.
+STORED_TEXT = """
+    select 'source' as kind, concat_ws(' ', content_text, extracted_content::text, error_message) as body
+      from source_documents where research_run_id = :run
+    union all select 'evidence', concat_ws(' ', evidence_excerpt, claim_value::text)
+      from business_evidence where research_run_id = :run
+    union all select 'log', concat_ws(' ', input_summary::text, output_summary::text, error_message)
+      from agent_execution_logs where research_run_id = :run
+    union all select 'business', b.canonical_name
+      from businesses b join research_run_businesses r on r.business_id = b.id where r.research_run_id = :run"""
+
+
+async def audit(session: AsyncSession, run_id: UUID) -> list[tuple[str, list[str]]]:
+    run = {"run": run_id}
+    results = [(name, [str(r[0]) for r in await session.execute(text(sql), run)]) for name, sql in CHECKS.items()]
+    # The redactor finds more kinds of contact details than the database check does.
+    dirty = [
+        f"{kind}: {len(body)} characters"
+        for kind, body in await session.execute(text(STORED_TEXT), run)
+        if clean(body) != body
+    ]
+    urls = await session.scalars(text("select source_url from source_documents where research_run_id = :run"), run)
+    dirty += [f"address of a source: {len(url)} characters" for url in urls if safe_url(url) != url]
+    return [*results, ("No contact details are stored", dirty)]
+
+
+async def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("run_id", type=UUID)
+    run_id = parser.parse_args().run_id
+    async with transaction() as session:
+        results = await audit(session, run_id)
+    await get_engine().dispose()
+    for name, broken in results:
+        print(f"{'FAIL' if broken else 'ok  '} {name}")
+        for line in broken[:10]:
+            print(f"       {line}")
+    return 1 if any(broken for _, broken in results) else 0
+
+
+if __name__ == "__main__":
+    sys.exit(asyncio.run(main()))

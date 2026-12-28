@@ -4,15 +4,18 @@ import asyncio
 import random
 from collections.abc import Sequence
 from typing import Any
+from uuid import UUID
 
 import httpx
 import pytest
 
+from app.db import transaction
 from app.graph.contracts import BusinessOnPage, PageReading, PlaceOnPage
 from app.llm.base import LLMError
 from app.services import runs
 from app.services.redaction import RedactedDocument, clean
 from app.sources.search import SearchError, SearchResults
+from scripts.audit_run import audit
 from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb
 from tests.integration.workflow import confirm_plan, drain, read
 
@@ -66,17 +69,18 @@ async def test_a_plan_becomes_businesses_with_sources(
     }
     assert all(e["source_url"].startswith("https://") for e in evidence)
 
-    # Every business is tied to the area by words that are in the stored source.
-    unsupported = admin.execute(
-        """select b.canonical_name from research_run_businesses r join businesses b on b.id = r.business_id
-           where r.research_run_id = %s and not exists (
-             select 1 from business_evidence e join source_documents s on s.id = e.source_document_id
-             where e.business_id = b.id and e.claim_type = 'geographic_presence'
-               and e.claim_value ->> 'district' in ('Warangal', 'Hanamkonda')
-               and position(e.evidence_excerpt in s.content_text) > 0)""",
-        (run_id,),
-    ).fetchall()
-    assert unsupported == []
+    async with transaction() as session:
+        checks = dict(await audit(session, UUID(run_id)))
+    assert len(checks) == 5 and not any(checks.values()), checks
+
+
+async def test_the_audit_notices_broken_promises(admin: Any, discover: Any) -> None:
+    run_id = await discover()
+    admin.execute("update business_evidence set evidence_excerpt = 'made up', claim_value = '{}'")
+    admin.execute("update businesses set canonical_name = 'Write to a [at] b.in' where merged_into_id is null")
+    async with transaction() as session:
+        checks = await audit(session, UUID(run_id))
+    assert [bool(broken) for _, broken in checks] == [True, True, False, False, True]
 
 
 async def test_filters_and_sources(client: httpx.AsyncClient, auth: Any, discover: Any) -> None:
