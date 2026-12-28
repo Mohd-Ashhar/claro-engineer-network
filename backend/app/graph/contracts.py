@@ -70,3 +70,40 @@ class SearchPlan(BaseModel):
     edited: bool = False
     confirmed_at: datetime | None = None
     confirmed_by: UUID | None = None
+
+
+# --- What the model reads on a page -------------------------------------------
+
+BusinessType = Literal[
+    "solar_epc", "solar_contractor", "installation_agency", "maintenance_provider", "independent_business", "unknown"
+]
+SolarService = Literal[
+    "rooftop_installation",
+    "ground_mounted_plants",
+    "solar_pumps",
+    "solar_water_heaters",
+    "batteries_and_inverters",
+    "maintenance_and_repair",
+    "equipment_sales",
+]
+
+
+class PlaceOnPage(BaseModel):
+    place: str
+    relation: Literal["has_office", "serves"]
+    excerpt: str
+
+
+class BusinessOnPage(BaseModel):
+    name: str
+    owns_this_site: bool
+    business_type: BusinessType
+    services: list[SolarService]
+    services_excerpt: str | None
+    places: list[PlaceOnPage]
+
+
+class PageReading(BaseModel):
+    """What the model reads on a page. Every excerpt is checked against the page before use."""
+
+    businesses: list[BusinessOnPage]
