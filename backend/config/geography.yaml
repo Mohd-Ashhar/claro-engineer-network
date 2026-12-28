@@ -1,0 +1,14 @@
+# The only area this version covers. Every rule about place reads this file.
+state: Telangana
+districts:
+  Warangal:
+    places: [warangal, warangal rural, orugallu, khila warangal, geesugonda, sangem, wardhannapet,
+             parvathagiri, rayaparthy, nekkonda, chennaraopet, narsampet, duggondi, nallabelly]
+  Hanamkonda:
+    places: [hanamkonda, hanumakonda, hanamakonda, warangal urban, kazipet, inavole, hasanparthy, velair,
+             dharmasagar, elkathurthy, bheemadevarapalle, parkal, nadikuda, shayampet, damera]
+# Left out on purpose because other districts have places with the same name:
+# Atmakur, Kamalapur, Khanapur.
+
+# Accepted in a goal as context, never as the search area.
+wider_area: [telangana, telangana state, ts, tg, india, south india]
