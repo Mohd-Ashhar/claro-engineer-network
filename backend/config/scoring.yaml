@@ -1,0 +1,58 @@
+# How evidence becomes points. No model takes part in this.
+#
+# Change `version` with every change here. It is stored with each result, so an old
+# score can always be explained by the rules that produced it.
+#
+# Limits of this method:
+# - The weights are a starting assumption. They have not been tuned against real outcomes.
+# - A firm with little public presence scores low even if it does good work. A low trust
+#   score means "little proof found", not "bad firm".
+# - Directory entries are often written by the firm itself, so their support is weak.
+# - Many pages carry no date. They earn nothing for recency, even if they are current.
+# - No score says anything about workmanship, prices or how many people a firm employs.
+version: "1.0"
+
+# Evidence trust: how well public sources support what we know. Adds up to 100.
+trust:
+  identity:       {official: 20, consistent: 15, single: 8, none: 0}
+  solar:          {epc: 25, installation: 20, related: 10, none: 0}
+  location:       {based_in: 15, serves: 10, state: 5, none: 0}
+  recency:        {under_1_year: 15, 1_to_2_years: 10, 2_to_3_years: 5, older: 3, undated: 0}
+  corroboration:  {two_or_more: 15, one: 10, single: 4, none: 0}
+  operations:     {several: 10, one: 6, historical: 2, none: 0}
+
+# Partnership fit: how suitable the firm looks. Kept apart from trust. Adds up to 100.
+fit:
+  solar_services: {epc: 35, installation: 28, related: 12, none: 0}
+  coverage:       {based_in: 25, serves: 17, state: 8, none: 0}
+  capability:     {both: 20, one: 12, none: 0}
+  readiness:      {empanelled: 10, active: 6, none: 0}
+  goal_match:     {match: 10, adjacent: 5, none: 0}
+
+# Checked in this order: a material mismatch comes first, whatever the score.
+status:
+  verified: 75
+  partially_verified: 55
+  # Also required for "verified", next to a readable official or own source.
+  verified_identity: 15
+  verified_solar: 20
+
+# Which capability a firm must show to match a category named in the goal.
+goal_match:
+  solar_epc: epc
+  solar_contractor: install
+  installation_agency: install
+  maintenance_agency: maintain
+  equipment_installer: install
+  engineering_firm: epc
+
+# How far the in-depth check goes.
+selection:
+  most: 20
+  least: 15
+  # Places kept for firms with the weakest first impression.
+  weak: 4
+agent:
+  tool_calls: 4
+  # Besides the first search, which always runs.
+  extra_searches: 1

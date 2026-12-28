@@ -67,6 +67,7 @@ class RunBusiness(Base):
     selected_for_verification: Mapped[bool] = mapped_column(server_default="false")
     selection_reason: Mapped[str | None]
     verification_result_id: Mapped[UUID | None] = fk("verification_results.id")
+    evidence_checked_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
 
 
