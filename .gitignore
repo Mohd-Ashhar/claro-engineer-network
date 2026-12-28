@@ -1,0 +1,23 @@
+# secrets
+.env
+.env.*
+!.env.example
+supabase/signing_keys.json
+# python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+# node
+node_modules/
+.next/
+*.tsbuildinfo
+# supabase cli
+supabase/.temp/
+supabase/.branches/
+# scraped or generated data never goes in git
+data/
+evals/out/
+.DS_Store

@@ -1,0 +1,62 @@
+# Local development stack for Claro Engineer Network.
+# Ports are in the 553xx range so it can run beside other local Supabase stacks.
+# Migrations are applied by backend/scripts/migrate.py, never by `supabase db push`.
+project_id = "claro-network"
+
+[api]
+enabled = true
+port = 55321
+schemas = ["public"]
+extra_search_path = ["public", "extensions"]
+max_rows = 1000
+
+[db]
+port = 55322
+shadow_port = 55320
+major_version = 17
+
+[db.pooler]
+enabled = false
+
+[db.migrations]
+enabled = false
+
+[db.seed]
+enabled = false
+
+[realtime]
+enabled = false
+
+[studio]
+enabled = false
+
+[inbucket]
+enabled = false
+
+[storage]
+enabled = false
+
+[edge_runtime]
+enabled = false
+
+[analytics]
+enabled = false
+
+[auth]
+enabled = true
+site_url = "http://127.0.0.1:3100"
+additional_redirect_urls = ["http://localhost:3100"]
+jwt_expiry = 3600
+signing_keys_path = "./signing_keys.json"
+enable_refresh_token_rotation = true
+refresh_token_reuse_interval = 10
+# Internal tool: accounts are created by an administrator, not by self sign-up.
+enable_signup = false
+enable_anonymous_sign_ins = false
+minimum_password_length = 12
+
+[auth.email]
+# Turns the email provider on. Self sign-up stays blocked by auth.enable_signup above.
+enable_signup = true
+double_confirm_changes = true
+enable_confirmations = false
