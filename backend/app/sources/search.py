@@ -91,11 +91,12 @@ class SavedSearch:
         path = self._folder / f"{hashlib.sha256(f'{self.name}:{query}'.encode()).hexdigest()[:24]}.json"
         if path.exists():
             saved = json.loads(path.read_text())
-            return SearchResults([redact_document(**hit) for hit in saved["hits"]], credits=0)
+            hits = [redact_document(**hit) for hit in saved["hits"] if not is_ignored(hit["url"])]
+            return SearchResults(hits, credits=0)
         results = await self._inner.search(query)
         self._folder.mkdir(parents=True, exist_ok=True)
-        hits = [{"url": h.url, "title": h.title, "text": h.text} for h in results.hits]
-        path.write_text(json.dumps({"query": query, "hits": hits}, ensure_ascii=False, indent=1))
+        found = [{"url": h.url, "title": h.title, "text": h.text} for h in results.hits]
+        path.write_text(json.dumps({"query": query, "hits": found}, ensure_ascii=False, indent=1))
         return results
 
 

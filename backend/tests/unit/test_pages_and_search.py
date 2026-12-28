@@ -138,6 +138,13 @@ async def test_a_saved_search_costs_nothing_and_holds_no_contact_details(tmp_pat
     assert json.loads(saved.read_text())["query"] == "solar Warangal"
 
 
+async def test_a_saved_search_leaves_out_sites_ignored_since(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    search = SavedSearch(TavilySearch(get_settings(), Client(RESULTS)), tmp_path)
+    assert (await search.search("solar Warangal")).hits
+    monkeypatch.setattr("app.sources.search.is_ignored", lambda url: True)
+    assert (await search.search("solar Warangal")).hits == []
+
+
 def test_dates_without_a_zone_are_read_as_utc() -> None:
     from app.sources.page import parse_date
 

@@ -26,7 +26,7 @@ from app.models import (
 from app.services.businesses import duplicate_groups, undecided_in_run
 from app.services.evidence_check import Firm
 from app.services.scoring import Assessment, Doubt, Item, Subject, assess, rules, states_installation
-from app.sources.publishers import publisher_of, registers
+from app.sources.publishers import is_ignored, publisher_of, registers
 
 # --- Choosing -----------------------------------------------------------------
 
@@ -61,7 +61,7 @@ def choose(candidates: Iterable[Candidate], *, most: int, weak: int) -> list[tup
             if members and len(chosen) < most - weak:
                 candidate = members.pop(0)
                 where = "based in the area" if area == "based_in" else "that serve the area"
-                reason = f"Strongest unchecked firm among those {where} ({_KINDS.get(kind, kind)})."
+                reason = f"Among the strongest firms {where} ({_KINDS.get(kind, kind)})."
                 chosen.append((candidate.id, f"{reason} First score: {candidate.first_score}."))
     taken = {i for i, _ in chosen}
     for candidate in [c for c in reversed(ranked) if c.id not in taken][:weak]:
@@ -127,6 +127,11 @@ _RECORDED = {
 }
 
 
+def _still_counts(kind: str, value: str) -> bool:
+    """A website may have been put on the ignore list after it was recorded."""
+    return kind != "web_domain" or not is_ignored(f"https://{value}/")
+
+
 async def load_firm(session: AsyncSession, run_id: UUID, business_id: UUID) -> Firm:
     """What the in-depth check has to know about a business before it starts."""
     business = await session.get_one(Business, business_id)
@@ -143,7 +148,8 @@ async def load_firm(session: AsyncSession, run_id: UUID, business_id: UUID) -> F
             BusinessIdentifier.business_id == business_id
         )
     )
-    locations, numbers = list(places), [(kind, value) for kind, value in identifiers]
+    locations = list(places)
+    numbers = [(kind, value) for kind, value in identifiers if _still_counts(kind, value)]
     evidence = list(
         await session.scalars(
             select(BusinessEvidence)
@@ -209,7 +215,8 @@ async def load_subjects(session: AsyncSession, run_id: UUID, ids: Iterable[UUID]
         )
     identifiers: dict[UUID, list[tuple[str, str, str]]] = {}
     for found in await session.scalars(select(BusinessIdentifier).where(BusinessIdentifier.business_id.in_(wanted))):
-        identifiers.setdefault(found.business_id, []).append((found.issuer, found.identifier_type, found.value))
+        if _still_counts(found.identifier_type, found.value):
+            identifiers.setdefault(found.business_id, []).append((found.issuer, found.identifier_type, found.value))
     doubts = await _doubts(session, run_id, set(wanted))
     plan = await session.scalar(select(ResearchRun.search_plan).where(ResearchRun.id == run_id))
     categories = SearchPlan.model_validate(plan).goal.categories if plan else []
