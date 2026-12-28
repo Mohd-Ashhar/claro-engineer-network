@@ -1,6 +1,7 @@
 """Reads businesses, their evidence and undecided duplicates for the screens."""
 
 from collections.abc import Sequence
+from datetime import datetime
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -236,15 +237,29 @@ async def business_verifications(session: AsyncSession, business_id: UUID) -> li
 
 
 async def business_evidence(session: AsyncSession, business_id: UUID) -> list[Evidence]:
+    """A quote that several runs found is listed once: from the run behind the current score, or else the newest."""
     business_id = await canonical_id(session, business_id)
     if await session.get(Business, business_id) is None:
         raise not_found("Business")
-    rows = await session.execute(
-        select(BusinessEvidence, SourceDocument)
+    scored_run = await session.scalar(
+        select(VerificationResult.research_run_id)
+        .where(VerificationResult.business_id == business_id)
+        .order_by(VerificationResult.verified_at.desc())
+        .limit(1)
+    )
+    found = await session.execute(
+        select(BusinessEvidence, SourceDocument, ResearchRun.created_at)
         .join(SourceDocument, SourceDocument.id == BusinessEvidence.source_document_id)
+        .join(ResearchRun, ResearchRun.id == BusinessEvidence.research_run_id)
         .where(BusinessEvidence.business_id == business_id)
         .order_by(BusinessEvidence.claim_type, BusinessEvidence.created_at, BusinessEvidence.id)
     )
+    rows, best = [], dict[tuple[str, str, str], tuple[bool, datetime]]()
+    for item, source, started in found:
+        quote = (item.claim_type, item.source_url, item.evidence_excerpt)
+        rank = (item.research_run_id == scored_run, started)
+        best[quote] = max(rank, best.get(quote, rank))
+        rows.append((item, source, quote, rank))
     return [
         Evidence(
             id=item.id,
@@ -265,7 +280,8 @@ async def business_evidence(session: AsyncSession, business_id: UUID) -> list[Ev
             date_basis=item.date_basis,
             retrieved_at=item.retrieved_at,
         )
-        for item, source in rows
+        for item, source, quote, rank in rows
+        if best[quote] == rank
     ]
 
 

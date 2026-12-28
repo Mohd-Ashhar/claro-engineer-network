@@ -134,6 +134,22 @@ async def test_the_pages_found_for_a_business_can_verify_it(client: httpx.AsyncC
         assert not any(dict(await audit(session, UUID(run_id))).values())
 
 
+async def test_a_second_run_does_not_repeat_the_evidence(client: httpx.AsyncClient, auth: Any, check: Any) -> None:
+    headers = auth("reviewer")
+    await check()
+    first = await result(client, headers, "Zenith Pumps")
+    address = f"/businesses/{first['business']['id']}"
+    before = await get(client, headers, f"{address}/evidence")
+    await check()
+    after = await get(client, headers, f"{address}/evidence")
+    latest, earlier = await get(client, headers, f"{address}/verification")
+    assert earlier["id"] == first["id"]
+    assert sorted(e["excerpt"] for e in after) == sorted(e["excerpt"] for e in before)
+    # The links of the current score lead to the evidence that is shown.
+    behind_score = {i for line in latest["trust_breakdown"] for i in line["evidence_ids"]}
+    assert behind_score and behind_score <= {e["id"] for e in after}
+
+
 async def test_a_register_entry_alone_stays_partly_verified(client: httpx.AsyncClient, auth: Any, check: Any) -> None:
     await check(extra={})
     zenith = await result(client, auth("reviewer"), "Zenith Pumps")
