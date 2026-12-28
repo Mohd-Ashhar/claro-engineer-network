@@ -32,6 +32,10 @@ const LABELS: Record<string, string> = {
   possible_duplicate: "Possible duplicate",
   // Results of the steps in the log
   possible_matches: "Possible matches, not counted",
+  dropped_name_not_on_page: "Left out, name not on the page",
+  dropped_area_not_shown: "Left out, area not shown",
+  dropped_solar_work_not_shown: "Left out, solar work not shown",
+  dropped_public_body: "Left out, public body",
   dropped_other_name: "Left out, other name",
   dropped_not_the_same_place: "Left out, firm in another place",
   dropped_source_not_accepted: "Left out, source about another firm",
