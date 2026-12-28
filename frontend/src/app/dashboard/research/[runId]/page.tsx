@@ -13,6 +13,7 @@ import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, apiPage, type Schemas } from "@/lib/api/client";
 import { formatDateTime, formatUsd } from "@/lib/format";
+import { label } from "@/lib/labels";
 import { usePermissions } from "@/lib/session";
 import { DuplicateReview } from "./duplicate-review";
 import { PlanReview } from "./plan-review";
@@ -96,6 +97,7 @@ function RunView({ run }: { run: Run }) {
         <div className="min-w-0 space-y-6">
           {planOpen && plan}
           {run.metrics.businesses > 0 && <Found run={run} />}
+          {run.metrics.businesses_verified > 0 && <Checked run={run} />}
           {!moving && run.metrics.duplicates_undecided > 0 && (
             <DuplicateReview runId={run.id} count={run.metrics.duplicates_undecided} />
           )}
@@ -143,6 +145,38 @@ function Found({ run }: { run: Run }) {
   );
 }
 
+const OUTCOMES = ["verified", "partially_verified", "needs_review", "insufficient_evidence"];
+
+/** Outcomes of the in-depth check. Every status is a link to the businesses that have it. */
+function Checked({ run }: { run: Run }) {
+  const { businesses_verified: checked, verification_statuses: counts } = run.metrics;
+  return (
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <div>
+        <h2 className="text-sm font-medium">{checked} businesses checked in depth</h2>
+        <p className="text-sm text-muted-foreground">
+          Chosen to cover different kinds of firms, including some that looked weak at first.
+        </p>
+      </div>
+      <dl className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {OUTCOMES.map((status) => (
+          <div key={status} className="flex flex-col-reverse justify-end rounded-md border px-3 py-2">
+            <dt className="text-xs">
+              <Link
+                href={`/dashboard/businesses?run_id=${run.id}&verification_status=${status}`}
+                className="text-primary hover:underline"
+              >
+                {label(status)}
+              </Link>
+            </dt>
+            <dd className="text-xl font-semibold tabular-nums">{counts[status] ?? 0}</dd>
+          </div>
+        ))}
+      </dl>
+    </section>
+  );
+}
+
 function Metrics({ metrics }: { metrics: Schemas["RunMetrics"] }) {
   const rows = [
     ["Search queries", metrics.queries],
@@ -153,7 +187,7 @@ function Metrics({ metrics }: { metrics: Schemas["RunMetrics"] }) {
     ["Duplicates joined", metrics.duplicates_merged],
     ["Duplicates to decide", metrics.duplicates_undecided],
     ["Evidence items", metrics.evidence],
-    ["Verified", metrics.businesses_verified],
+    ["Checked in depth", metrics.businesses_verified],
     ["Errors", metrics.errors],
     ["Retries", metrics.retries],
     ["Tokens", metrics.total_tokens.toLocaleString("en-IN")],

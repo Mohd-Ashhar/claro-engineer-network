@@ -4,6 +4,7 @@ import { StatusBadge } from "@/components/status-badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import type { Schemas } from "@/lib/api/client";
 import { formatDuration, formatLogTime, formatUsd, humanize } from "@/lib/format";
+import { label } from "@/lib/labels";
 
 type Log = Schemas["ExecutionLog"];
 
@@ -17,7 +18,7 @@ function detail(log: Log) {
   if (log.error_message) return log.error_message;
   if (log.output_summary.waiting_for) return "Waiting for a person";
   return Object.entries(log.output_summary)
-    .map(([key, value]) => `${humanize(key)}: ${Array.isArray(value) ? value.join(", ") : value}`)
+    .map(([key, value]) => `${label(key)}: ${Array.isArray(value) ? value.join(", ") : value}`)
     .join(" · ");
 }
 
