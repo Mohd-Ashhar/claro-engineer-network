@@ -1,8 +1,8 @@
 """Step 9: look for more evidence about each chosen business.
 
-For every business the first search always runs. The model then sees the results that
-name the business and may open pages or search once more, within fixed limits. It only
-points at passages: services/evidence_check.py decides what they prove.
+For every business the first search always runs, and the best results are read. The model
+then sees what names the business and may open more pages or search once more, within fixed
+limits. It only points at passages: services/evidence_check.py decides what they prove.
 """
 
 from collections import Counter
@@ -24,7 +24,7 @@ from app.llm.base import FATAL_CODES, LLMError, Tool, ToolAnswer
 from app.models import Business, BusinessEvidence, BusinessIdentifier, RunBusiness, SearchQuery, SourceDocument
 from app.services import costs, evidence_check
 from app.services.businesses import save_claim
-from app.services.entity_resolution import address_keys_in, core_name, normalise_name
+from app.services.entity_resolution import address_carries_name, address_keys_in, core_name, normalise_name
 from app.services.evidence import Claim, find_excerpt
 from app.services.extraction import relevant_part
 from app.services.redaction import RedactedDocument, clean, redact_document
@@ -114,6 +114,7 @@ class _Check:
             self._add(await self._search(f"{firm.name}{words} {firm.places[0][0]}"))
         except SearchError:
             self._outcomes["searches_failed"] += 1
+        await in_parallel(self._worth_reading(), self._read, rules().agent["first_pages"])
 
         reading = await self._step.ask_model_with_tools(
             task="verification",
@@ -141,6 +142,27 @@ class _Check:
                 self._sources[number] = source
                 added.append(number)
         return added
+
+    def _looks_own(self, source: SourceDocument) -> bool:
+        host = host_of(source.source_url)
+        return source.publisher_family in self._firm.domains or address_carries_name(self._firm.name, host)
+
+    def _worth_reading(self) -> list[int]:
+        """One page of each of the best sites: its own website, then news, then the order of the search."""
+        closed = [(n, s) for n, s in self._sources.items() if s.access_mode != "fetched" and self._can_open(s)]
+        closed.sort(key=lambda x: (not self._looks_own(x[1]), x[1].source_type != "news", x[0]))
+        sites: dict[str, int] = {}
+        for number, source in closed:
+            sites.setdefault(source.publisher_family, number)
+        return list(sites.values())[: rules().agent["first_pages"]]
+
+    async def _read(self, number: int) -> bool:
+        """Replace a search summary with the page, if the site allows it."""
+        source = self._sources[number]
+        await read_into(self._step, source, self._outcomes)
+        async with transaction() as session:
+            self._sources[number] = await session.get_one(SourceDocument, source.id)
+        return self._sources[number].access_mode == "fetched"
 
     def _document(self, source: SourceDocument) -> RedactedDocument:
         text = relevant_part(source.content_text or "", self._firm.names)
@@ -234,7 +256,7 @@ class _Check:
         self._outcomes["searches"] += 1
         ordered = [rows[url] for url in dict.fromkeys(canonical_url(h.url) for h in hits) if url in rows]
         # What others say about the business is worth more than further pages of its own site.
-        own = [s for s in ordered if s.publisher_family in firm.domains]
+        own = [s for s in ordered if self._looks_own(s)]
         return [*(s for s in ordered if s not in own), *own[:_OWN_PAGES]][:_RESULTS]
 
     # --- What the model may ask for ---------------------------------------------
@@ -243,16 +265,13 @@ class _Check:
         source = self._sources.get(wanted.source)
         if source is None:
             return ToolAnswer("There is no source with this number.", failed=True)
-        if source.access_mode != "fetched":
-            if not self._can_open(source):
-                return ToolAnswer("This page cannot be opened. Use its summary.", failed=True)
-            await read_into(self._step, source, self._outcomes)
-            async with transaction() as session:
-                source = await session.get_one(SourceDocument, source.id)
-            self._sources[wanted.source] = source
-            if source.access_mode != "fetched":
-                return ToolAnswer("The page could not be read. Use its summary.", failed=True)
-        return ToolAnswer("The page is above.", [self._document(source)], [wanted.source])
+        if source.access_mode == "fetched":
+            return ToolAnswer("You already have this page.")
+        if not self._can_open(source):
+            return ToolAnswer("This page cannot be opened. Use its summary.", failed=True)
+        if not await self._read(wanted.source):
+            return ToolAnswer("The page could not be read. Use its summary.", failed=True)
+        return ToolAnswer("The page is above.", [self._document(self._sources[wanted.source])], [wanted.source])
 
     async def _search_again(self, wanted: SearchWeb) -> ToolAnswer:
         query = " ".join(wanted.query.split())

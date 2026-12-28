@@ -53,6 +53,8 @@ selection:
   # Places kept for firms with the weakest first impression.
   weak: 4
 agent:
+  # Search results that are read before the model is asked, each from a different site.
+  first_pages: 3
   tool_calls: 4
   # Besides the first search, which always runs.
   extra_searches: 1
