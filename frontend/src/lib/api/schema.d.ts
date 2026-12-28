@@ -21,6 +21,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/businesses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Businesses */
+        get: operations["list_businesses_api_v1_businesses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{business_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Business */
+        get: operations["get_business_api_v1_businesses__business_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/businesses/{business_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Evidence */
+        get: operations["get_evidence_api_v1_businesses__business_id__evidence_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/summary": {
         parameters: {
             query?: never;
@@ -32,6 +83,23 @@ export interface paths {
         get: operations["summary_api_v1_dashboard_summary_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/duplicates/{candidate_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Duplicate */
+        post: operations["resolve_duplicate_api_v1_duplicates__candidate_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -174,6 +242,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/duplicates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Duplicates */
+        get: operations["run_duplicates_api_v1_runs__run_id__duplicates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/logs": {
         parameters: {
             query?: never;
@@ -202,6 +287,23 @@ export interface paths {
         put?: never;
         /** Resume */
         post: operations["resume_api_v1_runs__run_id__resume_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/sources": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Run Sources */
+        get: operations["run_sources_api_v1_runs__run_id__sources_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -310,6 +412,99 @@ export interface components {
             /** Total Limit */
             total_limit: string;
         };
+        /** BusinessDetail */
+        BusinessDetail: {
+            /**
+             * Area Match
+             * @enum {string}
+             */
+            area_match: "based_in" | "serves";
+            /** Business Type */
+            business_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** District */
+            district: string | null;
+            /** Evidence Trust Score */
+            evidence_trust_score: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Identifiers */
+            identifiers: components["schemas"]["Identifier"][];
+            /** Last Verified At */
+            last_verified_at: string | null;
+            /** Locations */
+            locations: components["schemas"]["Location"][];
+            /** Merged Names */
+            merged_names: string[];
+            /** Name */
+            name: string;
+            /** Partnership Fit Score */
+            partnership_fit_score: string | null;
+            /** Possible Duplicate */
+            possible_duplicate: boolean;
+            /** Runs */
+            runs: components["schemas"]["SeenInRun"][];
+            /** Services */
+            services: string[];
+            /** Sources */
+            sources: number;
+            /** State */
+            state: string | null;
+            /** Town */
+            town: string | null;
+            /**
+             * Verification Status
+             * @enum {string}
+             */
+            verification_status: "unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+            /** Website Url */
+            website_url: string | null;
+        };
+        /** BusinessListItem */
+        BusinessListItem: {
+            /**
+             * Area Match
+             * @enum {string}
+             */
+            area_match: "based_in" | "serves";
+            /** Business Type */
+            business_type: string;
+            /** District */
+            district: string | null;
+            /** Evidence Trust Score */
+            evidence_trust_score: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Verified At */
+            last_verified_at: string | null;
+            /** Name */
+            name: string;
+            /** Partnership Fit Score */
+            partnership_fit_score: string | null;
+            /** Possible Duplicate */
+            possible_duplicate: boolean;
+            /** Sources */
+            sources: number;
+            /** Town */
+            town: string | null;
+            /**
+             * Verification Status
+             * @enum {string}
+             */
+            verification_status: "unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+            /** Website Url */
+            website_url: string | null;
+        };
         /**
          * ConfirmedGoal
          * @description The goal after the backend has checked it. Shown to the operator.
@@ -354,9 +549,61 @@ export interface components {
             /** Research Runs */
             research_runs: number;
         };
+        /** DuplicateDecision */
+        DuplicateDecision: {
+            /** Same Business */
+            same_business: boolean;
+        };
+        /** DuplicatePair */
+        DuplicatePair: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            left: components["schemas"]["DuplicateSide"];
+            /** Name Similarity */
+            name_similarity: string;
+            right: components["schemas"]["DuplicateSide"];
+            /** Rule */
+            rule: string;
+            /** Signals */
+            signals: {
+                [key: string]: unknown;
+            };
+        };
+        /** DuplicateSide */
+        DuplicateSide: {
+            /** District */
+            district: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Source Names */
+            source_names: string[];
+            /** Town */
+            town: string | null;
+            /** Website Url */
+            website_url: string | null;
+        };
         /** Envelope[BudgetStatus] */
         Envelope_BudgetStatus_: {
             data: components["schemas"]["BudgetStatus"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[BusinessDetail] */
+        Envelope_BusinessDetail_: {
+            data: components["schemas"]["BusinessDetail"];
             meta?: components["schemas"]["PageMeta"] | null;
             /**
              * Success
@@ -443,6 +690,42 @@ export interface components {
              */
             success: true;
         };
+        /** Envelope[list[BusinessListItem]] */
+        Envelope_list_BusinessListItem__: {
+            /** Data */
+            data: components["schemas"]["BusinessListItem"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[list[DuplicatePair]] */
+        Envelope_list_DuplicatePair__: {
+            /** Data */
+            data: components["schemas"]["DuplicatePair"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[list[Evidence]] */
+        Envelope_list_Evidence__: {
+            /** Data */
+            data: components["schemas"]["Evidence"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
         /** Envelope[list[ExecutionLog]] */
         Envelope_list_ExecutionLog__: {
             /** Data */
@@ -478,6 +761,63 @@ export interface components {
              * @constant
              */
             success: true;
+        };
+        /** Envelope[list[Source]] */
+        Envelope_list_Source__: {
+            /** Data */
+            data: components["schemas"]["Source"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Evidence */
+        Evidence: {
+            /** Access Mode */
+            access_mode: string;
+            /** Authenticity */
+            authenticity: string;
+            /** Authenticity Basis */
+            authenticity_basis: string;
+            /** Claim Type */
+            claim_type: string;
+            /** Claim Value */
+            claim_value: {
+                [key: string]: unknown;
+            };
+            /** Date Basis */
+            date_basis: string;
+            /** Evidence Date */
+            evidence_date: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Freshness */
+            freshness: string;
+            /** Grounding */
+            grounding: string;
+            /** Grounding Basis */
+            grounding_basis: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Name */
+            source_name: string;
+            /** Source Type */
+            source_type: string;
+            /** Source Url */
+            source_url: string;
+            /** Status */
+            status: string;
         };
         /** ExecutionLog */
         ExecutionLog: {
@@ -587,6 +927,28 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /** Identifier */
+        Identifier: {
+            /** Identifier Type */
+            identifier_type: string;
+            /** Issuer */
+            issuer: string;
+            /** Value */
+            value: string;
+        };
+        /** Location */
+        Location: {
+            /** District */
+            district: string | null;
+            /** Location Type */
+            location_type: string;
+            /** Pin Code */
+            pin_code: string | null;
+            /** State */
+            state: string | null;
+            /** Town */
+            town: string | null;
         };
         /** Me */
         Me: {
@@ -819,10 +1181,16 @@ export interface components {
             ai_cost: string;
             /** Businesses */
             businesses: number;
+            /** Businesses At Least */
+            businesses_at_least: number;
+            /** Businesses Target */
+            businesses_target: number;
             /** Businesses Verified */
             businesses_verified: number;
-            /** Duplicates Found */
-            duplicates_found: number;
+            /** Duplicates Merged */
+            duplicates_merged: number;
+            /** Duplicates Undecided */
+            duplicates_undecided: number;
             /** Errors */
             errors: number;
             /** Evidence */
@@ -837,6 +1205,8 @@ export interface components {
             sources: number;
             /** Sources Failed */
             sources_failed: number;
+            /** Sources Read */
+            sources_read: number;
             /** Total Tokens */
             total_tokens: number;
         };
@@ -872,6 +1242,54 @@ export interface components {
             notes?: string[];
             /** Queries */
             queries?: components["schemas"]["PlannedQuery"][];
+        };
+        /** SeenInRun */
+        SeenInRun: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Discovered Via */
+            discovered_via: string;
+            /** Goal */
+            goal: string;
+            /** Is New */
+            is_new: boolean;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+        };
+        /** Source */
+        Source: {
+            /** Access Mode */
+            access_mode: string;
+            /** Extraction Status */
+            extraction_status: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Note */
+            note: string | null;
+            /** Published At */
+            published_at: string | null;
+            /**
+             * Retrieved At
+             * Format: date-time
+             */
+            retrieved_at: string;
+            /** Source Name */
+            source_name: string;
+            /** Source Type */
+            source_type: string;
+            /** Source Url */
+            source_url: string;
+            /** Title */
+            title: string;
         };
         /** Stage */
         Stage: {
@@ -939,6 +1357,109 @@ export interface operations {
             };
         };
     };
+    list_businesses_api_v1_businesses_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                district?: string | null;
+                state?: string | null;
+                area_match?: ("based_in" | "serves") | null;
+                verification_status?: ("unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence") | null;
+                min_trust_score?: number | string | null;
+                min_fit_score?: number | string | null;
+                search?: string | null;
+                sort?: "trust_score" | "fit_score" | "name" | "sources" | "newest";
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_BusinessListItem__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_business_api_v1_businesses__business_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_BusinessDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evidence_api_v1_businesses__business_id__evidence_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                business_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_Evidence__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     summary_api_v1_dashboard_summary_get: {
         parameters: {
             query?: never;
@@ -955,6 +1476,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_DashboardSummary_"];
+                };
+            };
+        };
+    };
+    resolve_duplicate_api_v1_duplicates__candidate_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DuplicateDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_NoneType_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -1192,6 +1748,37 @@ export interface operations {
             };
         };
     };
+    run_duplicates_api_v1_runs__run_id__duplicates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_DuplicatePair__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     run_logs_api_v1_runs__run_id__logs_get: {
         parameters: {
             query?: {
@@ -1244,6 +1831,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    run_sources_api_v1_runs__run_id__sources_get: {
+        parameters: {
+            query?: {
+                status?: ("pending" | "extracted" | "no_business" | "failed" | "blocked") | null;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_Source__"];
                 };
             };
             /** @description Validation Error */

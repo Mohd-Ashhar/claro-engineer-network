@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends
@@ -6,10 +6,11 @@ from fastapi import APIRouter, Depends
 from app.db import Session
 from app.errors import not_found
 from app.models import ResearchRun
+from app.schemas.businesses import Source
 from app.schemas.common import Envelope, Page
 from app.schemas.runs import ExecutionLog, PlanConfirm, RunDetail, RunListItem
 from app.security import Authenticated, Operator
-from app.services import logs, runs
+from app.services import business_views, logs, runs
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -34,6 +35,20 @@ async def run_logs(
     if await session.get(ResearchRun, run_id) is None:
         raise not_found("Research run")
     items, total = await logs.list_logs(session, run_id=run_id, offset=page.offset, limit=page.limit)
+    return Envelope(data=items, meta=page.meta(total))
+
+
+@router.get("/{run_id}/sources")
+async def run_sources(
+    run_id: UUID,
+    _: Authenticated,
+    session: Session,
+    page: Annotated[Page, Depends()],
+    status: Literal["pending", "extracted", "no_business", "failed", "blocked"] | None = None,
+) -> Envelope[list[Source]]:
+    items, total = await business_views.run_sources(
+        session, run_id, status=status, offset=page.offset, limit=page.limit
+    )
     return Envelope(data=items, meta=page.meta(total))
 
 

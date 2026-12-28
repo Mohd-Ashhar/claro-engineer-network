@@ -28,6 +28,8 @@ from app.llm.base import LLMError
 from app.logging_setup import configure_logging
 from app.models import AcquisitionGoal, ResearchRun
 from app.services import outbox, runs
+from app.sources.fetcher import Fetcher
+from app.sources.search import search_provider
 
 logger = logging.getLogger("claro.worker")
 
@@ -180,9 +182,11 @@ async def main() -> None:
     stop = asyncio.Event()
     for name in (signal.SIGTERM, signal.SIGINT):
         asyncio.get_running_loop().add_signal_handler(name, stop.set)
+    fetcher = Fetcher()
+    dependencies = Dependencies(llm=AnthropicProvider(settings), search=search_provider(settings), fetcher=fetcher)
     async with checkpointer() as saver:
-        graph = build_graph(Dependencies(llm=AnthropicProvider(settings)), saver)
-        await Worker(graph).run_forever(stop)
+        await Worker(build_graph(dependencies, saver)).run_forever(stop)
+    await fetcher.aclose()
     await get_engine().dispose()
 
 

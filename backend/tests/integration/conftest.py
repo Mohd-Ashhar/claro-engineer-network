@@ -15,9 +15,14 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from psycopg.rows import dict_row
 
 from app import security
+from app.graph.build import build_graph
+from app.graph.nodes import source_extractor
 from app.main import app
+from app.worker import Worker, checkpointer
 from scripts.migrate import MIGRATIONS, apply_migrations, setup_checkpoints
 from tests.conftest import DATABASE_HOST, TEST_DATABASE
+from tests.fakes import FakeLLM, FakeSearch, FakeWeb, dependencies, register_list
+from tests.integration.workflow import GOAL
 
 ADMIN = f"postgresql://postgres:postgres@{DATABASE_HOST}"
 # Stands in for the parts of Supabase Auth the migrations rely on.
@@ -176,3 +181,33 @@ def auth(make_user: Callable[..., UUID]) -> Callable[..., dict[str, str]]:
         return {"Authorization": f"Bearer {make_token(make_user(role))}"}
 
     return headers
+
+
+@pytest.fixture
+async def make_worker(admin: Any, monkeypatch: pytest.MonkeyPatch) -> AsyncIterator[Callable[..., Worker]]:
+    # Each test starts with an empty queue and no businesses.
+    admin.execute("update research_runs set status = 'cancelled' where status in ('pending', 'running', 'paused')")
+    admin.execute("delete from workflow_outbox")
+    admin.execute("truncate businesses cascade")
+    monkeypatch.setattr(source_extractor, "parse_register", register_list)
+    async with checkpointer() as saver:
+
+        def create(
+            llm: FakeLLM, name: str = "worker-1", search: FakeSearch | None = None, web: FakeWeb | None = None
+        ) -> Worker:
+            return Worker(build_graph(dependencies(llm, search, web), saver), name)
+
+        yield create
+
+
+@pytest.fixture
+def start(client: httpx.AsyncClient, auth: Any) -> Callable[..., Any]:
+    async def begin(**changes: Any) -> str:
+        headers = auth("operations_manager")
+        goal = await client.post("/api/v1/goals", json={**GOAL, **changes}, headers=headers)
+        assert goal.status_code == 201, goal.text
+        run = await client.post(f"/api/v1/goals/{goal.json()['data']['goal_id']}/run", headers=headers)
+        assert run.status_code == 202, run.text
+        return str(run.json()["data"]["research_run_id"])
+
+    return begin

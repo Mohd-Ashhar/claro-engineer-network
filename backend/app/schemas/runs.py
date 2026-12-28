@@ -93,8 +93,13 @@ class RunMetrics(ApiModel):
     queries: int
     sources: int
     sources_failed: int
+    sources_read: int
     businesses: int
-    duplicates_found: int
+    # If every undecided pair turns out to be the same business.
+    businesses_at_least: int
+    businesses_target: int
+    duplicates_merged: int
+    duplicates_undecided: int
     evidence: int
     businesses_verified: int
     errors: int

@@ -17,6 +17,7 @@ from app.models import DuplicateCandidate as Duplicate
 from app.models import SourceDocument as Source
 from app.schemas.runs import GoalCreate, RunDetail, RunListItem, RunMetrics, Stage
 from app.services import execution_log, outbox
+from app.services.businesses import at_least, undecided_in_run
 from app.services.geography import coverage_message, geography
 from app.services.redaction import redact_text
 from app.services.search_plan import select_queries
@@ -326,12 +327,17 @@ async def _metrics(session: AsyncSession, run: ResearchRun) -> RunMetrics:
         return await session.scalar(query) or 0
 
     log = AgentExecutionLog
+    undecided = await undecided_in_run(session, run.id)
     return RunMetrics(
         queries=await count(SearchQuery),
         sources=await count(Source),
         sources_failed=await count(Source, Source.extraction_status.in_(("failed", "blocked"))),
+        sources_read=await count(Source, Source.access_mode == "fetched"),
         businesses=await count(RunBusiness),
-        duplicates_found=await count(Duplicate),
+        businesses_at_least=await at_least(session, run.id, undecided),
+        businesses_target=run.goal.discovery_target,
+        duplicates_merged=await count(Duplicate, Duplicate.decision.in_(("auto_merged", "human_merged"))),
+        duplicates_undecided=len(undecided),
         evidence=await count(BusinessEvidence),
         businesses_verified=run.total_businesses_verified,
         errors=run.total_errors,

@@ -1,11 +1,28 @@
 """A stand-in for the model. Business names and places in tests are fictional or generic."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
+from datetime import date
 from typing import Any
 
-from app.graph.contracts import QUERY_CATEGORIES, ParsedGoal, PlannedQuery, QueryDraft
+import httpx
+
+from app.graph.contracts import (
+    QUERY_CATEGORIES,
+    BusinessOnPage,
+    PageReading,
+    ParsedGoal,
+    PlaceOnPage,
+    PlannedQuery,
+    QueryDraft,
+)
+from app.graph.runtime import Dependencies
 from app.llm.base import LLMResult, Usage
+from app.services.entity_resolution import address_key
+from app.services.redaction import RedactedDocument, redact_document
+from app.sources.fetcher import Fetcher
+from app.sources.search import SearchResults
+from app.sources.tgredco import RegisterList, RegisterRow
 
 USAGE = Usage(input_tokens=1000, output_tokens=200)
 
@@ -40,23 +57,132 @@ class FakeLLM:
     """Replies by schema. A reply may be a value, an exception, or a function returning either."""
 
     def __init__(self, **replies: Any) -> None:
-        self.replies: dict[str, Any] = {"ParsedGoal": parsed_goal(), "QueryDraft": query_draft(), **replies}
+        self.replies: dict[str, Any] = {
+            "ParsedGoal": parsed_goal(),
+            "QueryDraft": query_draft(),
+            "PageReading": read_page_text,
+            **replies,
+        }
         self.calls: list[str] = []
         self.prompts: list[str] = []
+        self.documents: list[RedactedDocument] = []
         self.hold: dict[str, asyncio.Event] = {}
         self.reached: dict[str, asyncio.Event] = {}
 
-    async def structured(self, *, prompt: str, schema: type[Any], **_: Any) -> LLMResult[Any]:
+    async def structured(
+        self, *, prompt: str, schema: type[Any], documents: Sequence[RedactedDocument] = (), **_: Any
+    ) -> LLMResult[Any]:
         name = schema.__name__
         self.calls.append(name)
         self.prompts.append(prompt)
+        self.documents += documents
         if name in self.reached:
             self.reached[name].set()
         if name in self.hold:
             await self.hold[name].wait()
         reply = self.replies[name]
         if isinstance(reply, Callable):  # type: ignore[arg-type]
-            reply = reply()
+            reply = reply(documents) if documents else reply()
         if isinstance(reply, Exception):
             raise reply
         return LLMResult(data=reply, model="claude-haiku-5-5", usage=USAGE)
+
+
+def read_page_text(documents: Sequence[RedactedDocument]) -> PageReading:
+    """Reads test pages, where a line "NAME: x" starts a business and its next lines describe it."""
+    businesses: list[BusinessOnPage] = []
+    for document in documents:
+        for line in document.text.split("\n"):
+            if line.startswith("NAME: "):
+                name = line.removeprefix("NAME: ")
+                businesses.append(
+                    BusinessOnPage(
+                        name=name,
+                        owns_this_site=name in document.text.split("\n")[0],
+                        business_type="installation_agency",
+                        services=["rooftop_installation"],
+                        services_excerpt=None,
+                        places=[],
+                    )
+                )
+            elif businesses and "solar" in line.lower():
+                businesses[-1].services_excerpt = line
+            elif businesses and ("office" in line or "serves" in line):
+                relation: Any = "has_office" if "office" in line else "serves"
+                place = "Hanamkonda" if "Hanamkonda" in line else "Warangal"
+                businesses[-1].places.append(PlaceOnPage(place=place, relation=relation, excerpt=line))
+    return PageReading(businesses=businesses)
+
+
+ORBIT = "NAME: Orbit Solar\nWe fit rooftop solar plants\nOur office: H.No 1-2-3, Main Road, Hanamkonda - 506001"
+PAGES: dict[str, str] = {
+    "https://orbitsolar.example/": f"Orbit Solar\n{ORBIT}\nCall 9000000001 or mail info@orbitsolar.example",
+    "https://list.example/solar": (
+        "Solar shops in Warangal\nNAME: Orbit Solar\nsolar panel dealer\nserves Warangal customers\n"
+        "NAME: Kazipet Sun Works\nsolar water heaters\nserves Warangal customers"
+    ),
+    "https://faraway.example/": "Faraway Solar\nNAME: Faraway Solar\nsolar plants\noffice in Karimnagar",
+    "https://broken.example/": "",
+}
+
+
+def register_list(_: bytes) -> RegisterList:
+    """Two suppliers. The first has the same address as Orbit Solar's website."""
+    address = address_key("1-2-3, Main Road - 506001")
+    rows = [
+        RegisterRow("Orbit Solar Energies", "TSRE990001", "Hanamkonda", "Hanamkonda", "506001", address),
+        RegisterRow("Zenith Pumps", "TSRE990002", "Warangal", "Warangal", "506002", None),
+    ]
+    return RegisterList(rows, 484, None, date(2026, 1, 1), "document_year")
+
+
+class FakeSearch:
+    """Every query finds the same pages."""
+
+    name = "tavily"
+
+    def __init__(self, pages: dict[str, str] | None = None, error: Exception | None = None) -> None:
+        self.pages = PAGES if pages is None else pages
+        self.error = error
+        self.queries: list[str] = []
+
+    async def search(self, query: str) -> SearchResults:
+        self.queries.append(query)
+        if self.error:
+            raise self.error
+        hits = [
+            redact_document(url=u, title=t.split("\n")[0], text="Solar work in Warangal") for u, t in self.pages.items()
+        ]
+        return SearchResults(hits=hits, credits=1)
+
+
+class FakeWeb:
+    """Serves the test pages. An empty page is a server error."""
+
+    def __init__(self, pages: dict[str, str] | None = None) -> None:
+        self.pages = PAGES if pages is None else pages
+        self.asked: list[str] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        url = str(request.url)
+        self.asked.append(url)
+        if request.url.path == "/robots.txt":
+            return httpx.Response(200, text="")
+        if url.endswith(".pdf"):
+            return httpx.Response(200, headers={"content-type": "application/pdf"}, content=b"register")
+        text = self.pages.get(url)
+        if text is None:
+            return httpx.Response(404)
+        if not text:
+            return httpx.Response(500)
+        title, *lines = text.split("\n")
+        padding = "".join(f"<p>Read more about our work, part {n}.</p>" for n in range(9))
+        body = f"<title>{title}</title>{''.join(f'<p>{x}</p>' for x in lines)}{padding}"
+        return httpx.Response(200, headers={"content-type": "text/html"}, text=body)
+
+    def fetcher(self) -> Fetcher:
+        return Fetcher(httpx.AsyncClient(transport=httpx.MockTransport(self)), pause=0)
+
+
+def dependencies(llm: FakeLLM, search: FakeSearch | None = None, web: FakeWeb | None = None) -> Dependencies:
+    return Dependencies(llm=llm, search=search or FakeSearch(), fetcher=(web or FakeWeb()).fetcher())

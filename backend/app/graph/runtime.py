@@ -1,7 +1,9 @@
 """What every workflow step shares: logging, model calls and error handling."""
 
+import asyncio
 import time
-from collections.abc import Awaitable, Callable, Sequence
+from collections.abc import AsyncIterator, Awaitable, Callable, Iterable, Sequence
+from contextlib import asynccontextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
 from typing import Any, Literal
@@ -10,7 +12,6 @@ from uuid import UUID
 from langgraph.errors import GraphInterrupt
 from pydantic import BaseModel
 from sqlalchemy import update
-from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import get_settings
 from app.db import transaction
@@ -19,6 +20,8 @@ from app.llm.base import Effort, LLMError, LLMProvider, Task, load_prompt
 from app.models import ResearchRun
 from app.services import costs, execution_log
 from app.services.redaction import RedactedDocument
+from app.sources.fetcher import Fetcher
+from app.sources.search import SearchProvider
 
 Agent = Literal["scout", "analyst", "campaign", "system"]
 
@@ -30,6 +33,18 @@ class RunError(Exception):
 @dataclass(frozen=True)
 class Dependencies:
     llm: LLMProvider
+    search: SearchProvider
+    fetcher: Fetcher
+
+
+@dataclass
+class ToolCall:
+    """How a tool call went. Written to the execution log when it ends."""
+
+    outcome: execution_log.Outcome = "succeeded"
+    summary: dict[str, Any] = field(default_factory=dict)
+    error: str | None = None
+    search_cost: Decimal | None = None
 
 
 @dataclass
@@ -42,6 +57,32 @@ class Step:
     node: str
     # Shown in the execution log when the step finishes.
     summary: dict[str, Any] = field(default_factory=dict)
+
+    @asynccontextmanager
+    async def tool(self, name: str, about: dict[str, Any]) -> AsyncIterator[ToolCall]:
+        """Log one call to something other than the model."""
+        async with transaction() as session:
+            log_id = await execution_log.start(
+                session, self.run_id, agent=self.agent, node=self.node, tool=name, summary=about
+            )
+        started, call = time.perf_counter(), ToolCall()
+        try:
+            yield call
+        except Exception as exc:
+            call.outcome, call.error = "failed", call.error or f"Unexpected error: {type(exc).__name__}"
+            raise
+        finally:
+            async with transaction() as session:
+                await execution_log.finish(
+                    session,
+                    log_id,
+                    call.outcome,
+                    duration_ms=_elapsed(started),
+                    summary=call.summary,
+                    error=call.error,
+                    cost=call.search_cost or Decimal(0),
+                    cost_category="none" if call.search_cost is None else "search",
+                )
 
     async def ask_model[T: BaseModel](
         self,
@@ -56,8 +97,8 @@ class Step:
     ) -> T:
         """Call the model, log it and record its cost. An unusable reply gets one more try."""
         for last_try in (False, True):
+            await self.check_spending()
             async with transaction() as session:
-                await self._check_spending(session)
                 log_id = await execution_log.start(
                     session, self.run_id, agent=self.agent, node=self.node, tool="claude", summary=about or {}
                 )
@@ -80,8 +121,10 @@ class Step:
             return result.data
         raise AssertionError("unreachable")
 
-    async def _check_spending(self, session: AsyncSession) -> None:
-        run = await session.get_one(ResearchRun, self.run_id)
+    async def check_spending(self) -> None:
+        """Call before anything that costs money."""
+        async with transaction() as session:
+            run = await session.get_one(ResearchRun, self.run_id)
         limit = get_settings().max_run_cost_usd
         if run.estimated_ai_cost + run.estimated_search_cost >= limit:
             raise RunError(f"This run reached its spending limit of ${limit}. Raise CLARO_MAX_RUN_COST_USD to go on.")
@@ -148,6 +191,23 @@ def as_node(
 
     run.__name__ = name
     return run
+
+
+async def in_parallel[T, R](items: Iterable[T], work: Callable[[T], Awaitable[R]], limit: int) -> list[R]:
+    """Run the work on every item, a few at a time. The first error stops the rest and is raised."""
+    gate = asyncio.Semaphore(limit)
+
+    async def one(item: T) -> R:
+        async with gate:
+            return await work(item)
+
+    tasks = [asyncio.create_task(one(item)) for item in items]
+    try:
+        return await asyncio.gather(*tasks)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
 
 
 def _elapsed(started: float) -> int:

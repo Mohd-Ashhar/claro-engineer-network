@@ -9,6 +9,10 @@ STAGES: dict[str, str] = {
     "goal_parser": "Read the goal",
     "research_planner": "Plan the research",
     "plan_confirmation": "Confirm the plan",
+    "web_search": "Search the web",
+    "source_extractor": "Read the sources",
+    "structured_extraction": "Pick out businesses",
+    "entity_resolution": "Remove duplicates",
 }
 
 

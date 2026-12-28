@@ -34,6 +34,320 @@
         "title": "BudgetStatus",
         "type": "object"
       },
+      "BusinessDetail": {
+        "properties": {
+          "area_match": {
+            "enum": [
+              "based_in",
+              "serves"
+            ],
+            "title": "Area Match",
+            "type": "string"
+          },
+          "business_type": {
+            "title": "Business Type",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "evidence_trust_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Trust Score"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "identifiers": {
+            "items": {
+              "$ref": "#/components/schemas/Identifier"
+            },
+            "title": "Identifiers",
+            "type": "array"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "locations": {
+            "items": {
+              "$ref": "#/components/schemas/Location"
+            },
+            "title": "Locations",
+            "type": "array"
+          },
+          "merged_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Merged Names",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partnership_fit_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partnership Fit Score"
+          },
+          "possible_duplicate": {
+            "title": "Possible Duplicate",
+            "type": "boolean"
+          },
+          "runs": {
+            "items": {
+              "$ref": "#/components/schemas/SeenInRun"
+            },
+            "title": "Runs",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "town": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Town"
+          },
+          "verification_status": {
+            "enum": [
+              "unverified",
+              "verified",
+              "partially_verified",
+              "needs_review",
+              "insufficient_evidence"
+            ],
+            "title": "Verification Status",
+            "type": "string"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "business_type",
+          "town",
+          "district",
+          "area_match",
+          "website_url",
+          "evidence_trust_score",
+          "partnership_fit_score",
+          "verification_status",
+          "sources",
+          "possible_duplicate",
+          "last_verified_at",
+          "state",
+          "services",
+          "locations",
+          "identifiers",
+          "merged_names",
+          "runs",
+          "created_at"
+        ],
+        "title": "BusinessDetail",
+        "type": "object"
+      },
+      "BusinessListItem": {
+        "properties": {
+          "area_match": {
+            "enum": [
+              "based_in",
+              "serves"
+            ],
+            "title": "Area Match",
+            "type": "string"
+          },
+          "business_type": {
+            "title": "Business Type",
+            "type": "string"
+          },
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "evidence_trust_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Trust Score"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_verified_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Verified At"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partnership_fit_score": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Partnership Fit Score"
+          },
+          "possible_duplicate": {
+            "title": "Possible Duplicate",
+            "type": "boolean"
+          },
+          "sources": {
+            "title": "Sources",
+            "type": "integer"
+          },
+          "town": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Town"
+          },
+          "verification_status": {
+            "enum": [
+              "unverified",
+              "verified",
+              "partially_verified",
+              "needs_review",
+              "insufficient_evidence"
+            ],
+            "title": "Verification Status",
+            "type": "string"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "business_type",
+          "town",
+          "district",
+          "area_match",
+          "website_url",
+          "evidence_trust_score",
+          "partnership_fit_score",
+          "verification_status",
+          "sources",
+          "possible_duplicate",
+          "last_verified_at"
+        ],
+        "title": "BusinessListItem",
+        "type": "object"
+      },
       "ConfirmedGoal": {
         "description": "The goal after the backend has checked it. Shown to the operator.",
         "properties": {
@@ -175,6 +489,121 @@
         "title": "DashboardSummary",
         "type": "object"
       },
+      "DuplicateDecision": {
+        "additionalProperties": false,
+        "properties": {
+          "same_business": {
+            "title": "Same Business",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "same_business"
+        ],
+        "title": "DuplicateDecision",
+        "type": "object"
+      },
+      "DuplicatePair": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "name_similarity": {
+            "title": "Name Similarity",
+            "type": "string"
+          },
+          "right": {
+            "$ref": "#/components/schemas/DuplicateSide"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          },
+          "signals": {
+            "additionalProperties": true,
+            "title": "Signals",
+            "type": "object"
+          }
+        },
+        "required": [
+          "id",
+          "rule",
+          "name_similarity",
+          "signals",
+          "left",
+          "right"
+        ],
+        "title": "DuplicatePair",
+        "type": "object"
+      },
+      "DuplicateSide": {
+        "properties": {
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "source_names": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Source Names",
+            "type": "array"
+          },
+          "town": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Town"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "town",
+          "district",
+          "website_url",
+          "source_names"
+        ],
+        "title": "DuplicateSide",
+        "type": "object"
+      },
       "Envelope_BudgetStatus_": {
         "properties": {
           "data": {
@@ -201,6 +630,34 @@
           "data"
         ],
         "title": "Envelope[BudgetStatus]",
+        "type": "object"
+      },
+      "Envelope_BusinessDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/BusinessDetail"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[BusinessDetail]",
         "type": "object"
       },
       "Envelope_DashboardSummary_": {
@@ -400,6 +857,102 @@
         "title": "Envelope[RunStarted]",
         "type": "object"
       },
+      "Envelope_list_BusinessListItem__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/BusinessListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[BusinessListItem]]",
+        "type": "object"
+      },
+      "Envelope_list_DuplicatePair__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/DuplicatePair"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[DuplicatePair]]",
+        "type": "object"
+      },
+      "Envelope_list_Evidence__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Evidence"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[Evidence]]",
+        "type": "object"
+      },
       "Envelope_list_ExecutionLog__": {
         "properties": {
           "data": {
@@ -494,6 +1047,142 @@
           "data"
         ],
         "title": "Envelope[list[RunListItem]]",
+        "type": "object"
+      },
+      "Envelope_list_Source__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/Source"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[Source]]",
+        "type": "object"
+      },
+      "Evidence": {
+        "properties": {
+          "access_mode": {
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "authenticity": {
+            "title": "Authenticity",
+            "type": "string"
+          },
+          "authenticity_basis": {
+            "title": "Authenticity Basis",
+            "type": "string"
+          },
+          "claim_type": {
+            "title": "Claim Type",
+            "type": "string"
+          },
+          "claim_value": {
+            "additionalProperties": true,
+            "title": "Claim Value",
+            "type": "object"
+          },
+          "date_basis": {
+            "title": "Date Basis",
+            "type": "string"
+          },
+          "evidence_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Date"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "freshness": {
+            "title": "Freshness",
+            "type": "string"
+          },
+          "grounding": {
+            "title": "Grounding",
+            "type": "string"
+          },
+          "grounding_basis": {
+            "title": "Grounding Basis",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "claim_type",
+          "claim_value",
+          "excerpt",
+          "status",
+          "source_name",
+          "source_type",
+          "source_url",
+          "access_mode",
+          "authenticity",
+          "authenticity_basis",
+          "grounding",
+          "grounding_basis",
+          "freshness",
+          "evidence_date",
+          "date_basis",
+          "retrieved_at"
+        ],
+        "title": "Evidence",
         "type": "object"
       },
       "ExecutionLog": {
@@ -790,6 +1479,90 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "Identifier": {
+        "properties": {
+          "identifier_type": {
+            "title": "Identifier Type",
+            "type": "string"
+          },
+          "issuer": {
+            "title": "Issuer",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "issuer",
+          "identifier_type",
+          "value"
+        ],
+        "title": "Identifier",
+        "type": "object"
+      },
+      "Location": {
+        "properties": {
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "location_type": {
+            "title": "Location Type",
+            "type": "string"
+          },
+          "pin_code": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pin Code"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "town": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Town"
+          }
+        },
+        "required": [
+          "location_type",
+          "town",
+          "district",
+          "state",
+          "pin_code"
+        ],
+        "title": "Location",
         "type": "object"
       },
       "Me": {
@@ -1358,12 +2131,24 @@
             "title": "Businesses",
             "type": "integer"
           },
+          "businesses_at_least": {
+            "title": "Businesses At Least",
+            "type": "integer"
+          },
+          "businesses_target": {
+            "title": "Businesses Target",
+            "type": "integer"
+          },
           "businesses_verified": {
             "title": "Businesses Verified",
             "type": "integer"
           },
-          "duplicates_found": {
-            "title": "Duplicates Found",
+          "duplicates_merged": {
+            "title": "Duplicates Merged",
+            "type": "integer"
+          },
+          "duplicates_undecided": {
+            "title": "Duplicates Undecided",
             "type": "integer"
           },
           "errors": {
@@ -1394,6 +2179,10 @@
             "title": "Sources Failed",
             "type": "integer"
           },
+          "sources_read": {
+            "title": "Sources Read",
+            "type": "integer"
+          },
           "total_tokens": {
             "title": "Total Tokens",
             "type": "integer"
@@ -1403,8 +2192,12 @@
           "queries",
           "sources",
           "sources_failed",
+          "sources_read",
           "businesses",
-          "duplicates_found",
+          "businesses_at_least",
+          "businesses_target",
+          "duplicates_merged",
+          "duplicates_undecided",
           "evidence",
           "businesses_verified",
           "errors",
@@ -1497,6 +2290,116 @@
           "goal"
         ],
         "title": "SearchPlan",
+        "type": "object"
+      },
+      "SeenInRun": {
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "discovered_via": {
+            "title": "Discovered Via",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "is_new": {
+            "title": "Is New",
+            "type": "boolean"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "goal",
+          "discovered_via",
+          "is_new",
+          "created_at"
+        ],
+        "title": "SeenInRun",
+        "type": "object"
+      },
+      "Source": {
+        "properties": {
+          "access_mode": {
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "extraction_status": {
+            "title": "Extraction Status",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "published_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Published At"
+          },
+          "retrieved_at": {
+            "format": "date-time",
+            "title": "Retrieved At",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_type": {
+            "title": "Source Type",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "source_name",
+          "source_type",
+          "source_url",
+          "title",
+          "access_mode",
+          "extraction_status",
+          "note",
+          "published_at",
+          "retrieved_at"
+        ],
+        "title": "Source",
         "type": "object"
       },
       "Stage": {
@@ -1657,6 +2560,333 @@
         ]
       }
     },
+    "/api/v1/businesses": {
+      "get": {
+        "operationId": "list_businesses_api_v1_businesses_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "district",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "District"
+            }
+          },
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 60,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "area_match",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "based_in",
+                    "serves"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Area Match"
+            }
+          },
+          {
+            "in": "query",
+            "name": "verification_status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "unverified",
+                    "verified",
+                    "partially_verified",
+                    "needs_review",
+                    "insufficient_evidence"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Verification Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_trust_score",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Trust Score"
+            }
+          },
+          {
+            "in": "query",
+            "name": "min_fit_score",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maximum": 100.0,
+                  "minimum": 0.0,
+                  "type": "number"
+                },
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Min Fit Score"
+            }
+          },
+          {
+            "in": "query",
+            "name": "search",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 100,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Search"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sort",
+            "required": false,
+            "schema": {
+              "default": "trust_score",
+              "enum": [
+                "trust_score",
+                "fit_score",
+                "name",
+                "sources",
+                "newest"
+              ],
+              "title": "Sort",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_BusinessListItem__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Businesses",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/api/v1/businesses/{business_id}": {
+      "get": {
+        "operationId": "get_business_api_v1_businesses__business_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "business_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Business Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_BusinessDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Business",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
+    "/api/v1/businesses/{business_id}/evidence": {
+      "get": {
+        "operationId": "get_evidence_api_v1_businesses__business_id__evidence_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "business_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Business Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_Evidence__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Evidence",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
     "/api/v1/dashboard/summary": {
       "get": {
         "operationId": "summary_api_v1_dashboard_summary_get",
@@ -1680,6 +2910,64 @@
         "summary": "Summary",
         "tags": [
           "dashboard"
+        ]
+      }
+    },
+    "/api/v1/duplicates/{candidate_id}/resolve": {
+      "post": {
+        "operationId": "resolve_duplicate_api_v1_duplicates__candidate_id__resolve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "candidate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Candidate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DuplicateDecision"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_NoneType_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Resolve Duplicate",
+        "tags": [
+          "businesses"
         ]
       }
     },
@@ -2044,6 +3332,54 @@
         ]
       }
     },
+    "/api/v1/runs/{run_id}/duplicates": {
+      "get": {
+        "operationId": "run_duplicates_api_v1_runs__run_id__duplicates_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_DuplicatePair__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Duplicates",
+        "tags": [
+          "businesses"
+        ]
+      }
+    },
     "/api/v1/runs/{run_id}/logs": {
       "get": {
         "operationId": "run_logs_api_v1_runs__run_id__logs_get",
@@ -2158,6 +3494,100 @@
           }
         ],
         "summary": "Resume",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/sources": {
+      "get": {
+        "operationId": "run_sources_api_v1_runs__run_id__sources_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pending",
+                    "extracted",
+                    "no_business",
+                    "failed",
+                    "blocked"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_Source__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Run Sources",
         "tags": [
           "runs"
         ]
