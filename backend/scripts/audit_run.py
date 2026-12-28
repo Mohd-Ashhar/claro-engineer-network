@@ -14,7 +14,7 @@ from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_engine, transaction
-from app.services.redaction import clean, safe_url
+from app.services.redaction import redact_text, safe_url
 
 # Each query returns the rows that break the promise.
 CHECKS = {
@@ -74,7 +74,7 @@ async def audit(session: AsyncSession, run_id: UUID) -> list[tuple[str, list[str
     dirty = [
         f"{kind}: {len(body)} characters"
         for kind, body in await session.execute(text(STORED_TEXT), run)
-        if clean(body) != body
+        if redact_text(body)[1]
     ]
     urls = await session.scalars(text("select source_url from source_documents where research_run_id = :run"), run)
     dirty += [f"address of a source: {len(url)} characters" for url in urls if safe_url(url) != url]
