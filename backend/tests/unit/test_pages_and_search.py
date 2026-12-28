@@ -67,6 +67,7 @@ def test_publishers() -> None:
     assert publisher_of("https://telanganatoday.com/a").source_type == "news"
     # Each customer of a shared host is its own publisher.
     assert publisher_of("https://orbit.wixsite.com/home").family == "orbit.wixsite.com"
+    assert is_ignored("https://staging-orbit.kinsta.cloud/")
     assert is_ignored("https://in.linkedin.com/in/somebody") and not is_ignored("https://notlinkedin.example/")
 
 

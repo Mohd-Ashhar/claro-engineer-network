@@ -56,10 +56,12 @@ ignored: [facebook.com, instagram.com, linkedin.com, x.com, twitter.com, threads
           bebee.com, naukri.com, indeed.com, glassdoor.co.in, glassdoor.com, apna.co, workindia.in, shine.com, jobsora.com, evaniosjobs.com,
           foundit.in, urbancompany.com, urbanpro.com, freelancer.com, upwork.com, truelancer.com, contactout.com,
           rocketreach.co, zoominfo.com, signalhire.com, apollo.io, lusha.com, scribd.com, slideshare.net,
+          # Test copies of sites that also exist under their real address.
+          kinsta.cloud, wpengine.com, wpenginepowered.com, cloudwaysapps.com,
           amazon.in, flipkart.com, olx.in, play.google.com, apps.apple.com, wikipedia.org]
 
 # Many unrelated businesses share these, so the address says nothing about who owns the page.
 shared_hosts: [wixsite.com, business.site, sites.google.com, blogspot.com, wordpress.com, weebly.com, godaddysites.com,
-               webflow.io, netlify.app, vercel.app, github.io, pages.dev, web.app, firebaseapp.com, kinsta.cloud,
+               webflow.io, netlify.app, vercel.app, github.io, pages.dev, web.app, firebaseapp.com,
                myshopify.com, ueniweb.com, jimdosite.com, webnode.in, webnode.com, square.site, hostingersite.com,
                lovable.app, framer.website, framer.app, notion.site, linktr.ee]

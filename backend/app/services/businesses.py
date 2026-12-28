@@ -116,8 +116,9 @@ async def save_found(session: AsyncSession, run_id: UUID, found: FoundBusiness) 
             )
             .on_conflict_do_nothing()
         )
+    owner = found.name if found.owns_source else None
     for claim, source in found.claims:
-        await _save_claim(session, run_id, business_id, original_id, claim, source, is_owner=found.owns_source)
+        await _save_claim(session, run_id, business_id, original_id, claim, source, owner)
     link = insert(RunBusiness).values(
         research_run_id=run_id,
         business_id=business_id,
@@ -145,10 +146,9 @@ async def _save_claim(
     original_id: UUID,
     claim: evidence.Claim,
     source: SourceDocument,
-    *,
-    is_owner: bool,
+    owner: str | None,
 ) -> None:
-    level, basis = evidence.authenticity(source, is_owner=is_owner)
+    level, basis = evidence.authenticity(source, owner=owner)
     await session.execute(
         insert(BusinessEvidence)
         .values(

@@ -44,6 +44,11 @@ def core_name(name: str) -> str:
     return " ".join(_INDUSTRY.sub(" ", normalise_name(name)).split())
 
 
+def address_carries_name(name: str, host: str) -> bool:
+    plain = re.sub(r"[^a-z0-9]", "", core_name(name) or normalise_name(name))
+    return bool(plain) and plain in re.sub(r"[^a-z0-9]", "", host.lower())
+
+
 def name_similarity(a: str, b: str) -> float:
     left, right = core_name(a), core_name(b)
     if not left or not right:

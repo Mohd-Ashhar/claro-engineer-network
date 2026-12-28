@@ -204,7 +204,22 @@ def test_excerpts_must_match_word_for_word() -> None:
     ],
 )
 def test_authenticity(changes: Any, is_owner: bool, level: str) -> None:
-    assert evidence.authenticity(source(**changes), is_owner=is_owner)[0] == level
+    assert evidence.authenticity(source(**changes), owner="Orbit Solar" if is_owner else None)[0] == level
+
+
+def test_solar_in_the_name_alone_is_not_proof_of_solar_work() -> None:
+    page = source(content_text="Orbit Solar, Main Road, Hanamkonda 506001\nWe fit rooftop solar plants")
+    for quote, grounding in (("Orbit Solar, Main Road", "partial"), ("We fit rooftop solar plants", "grounded")):
+        office = PlaceOnPage(place="Hanamkonda", relation="has_office", excerpt="Main Road, Hanamkonda 506001")
+        (found,) = check(business(services_excerpt=quote, places=[office]), sources=[page]).businesses
+        assert [c.grounding for c, _ in found.claims if c.type == "solar_services"] == [grounding]
+
+
+def test_a_site_whose_address_lacks_the_name_says_so() -> None:
+    website = source(source_type="company_website", source_url="https://m-o-s.example/")
+    assert "does not carry the name" in evidence.authenticity(website, owner="Mango Orchard Solar")[1]
+    website.source_url = "https://www.mangoorchard.example/"
+    assert "carries its name" in evidence.authenticity(website, owner="Mango Orchard Solar")[1]
 
 
 @pytest.mark.parametrize(

@@ -11,6 +11,7 @@ from datetime import date, datetime
 from typing import Literal
 
 from app.models import SourceDocument
+from app.services.entity_resolution import address_carries_name
 from app.sources.publishers import host_of, is_shared_host
 
 ClaimType = Literal["business_identity", "solar_services", "geographic_presence", "vendor_empanelment"]
@@ -59,16 +60,20 @@ def passage_around(needle: str, text: str, reach: int = 80) -> str | None:
     return " ".join(text[min(start, found.start()) : end].split())
 
 
-def authenticity(source: SourceDocument, *, is_owner: bool) -> tuple[str, str]:
+def authenticity(source: SourceDocument, *, owner: str | None) -> tuple[str, str]:
     """Judged from how we got the text and who runs the site, never from what the text says about itself."""
     if source.access_mode != "fetched":
         return "unverified", "Only the search engine's summary was available. The page itself was not read."
     if source.source_type == "official_register":
         return "official", f"Read directly from {source.source_name}."
-    if source.source_type == "company_website" and is_owner:
-        if is_shared_host(host_of(source.source_url)):
+    if source.source_type == "company_website" and owner:
+        host = host_of(source.source_url)
+        if is_shared_host(host):
             return "unverified", "The page carries the business's name, but anyone can publish on this hosting service."
-        return "first_party", "Read directly from the business's own website, which carries its name."
+        if address_carries_name(owner, host):
+            return "first_party", "Read directly from the business's own website, whose address carries its name."
+        # Often a short form of the name, but a copied site would look the same.
+        return "first_party", "The site presents itself as this business, but its web address does not carry the name."
     if source.source_type == "news":
         return "independent_media", f"Read directly from {source.source_name}."
     if source.source_type == "directory":

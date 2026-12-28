@@ -11,7 +11,7 @@ from dataclasses import dataclass
 from app.graph.contracts import BusinessOnPage, PageReading
 from app.models import SourceDocument
 from app.services.businesses import FoundBusiness, FoundPlace
-from app.services.entity_resolution import address_key, core_name, normalise_name, pin_code
+from app.services.entity_resolution import address_carries_name, address_key, core_name, normalise_name, pin_code
 from app.services.evidence import Claim, Grounding, find_excerpt, passage_around
 from app.services.geography import geography
 from app.services.redaction import clean
@@ -133,7 +133,8 @@ def _check(item: BusinessOnPage, sources: Sequence[SourceDocument], *, is_owner:
     if item.services_excerpt:
         for source in sources:
             if excerpt := find_excerpt(item.services_excerpt, source.content_text or ""):
-                services_shown = mentions_solar(excerpt)
+                # "Orbit Solar, Main Road" says what the firm is called, not what it does.
+                services_shown = mentions_solar(re.sub(re.escape(name), " ", excerpt, flags=re.IGNORECASE))
                 claims.append((_services_claim(item, excerpt, services_shown), source))
                 break
     listed_as_solar = any(mentions_solar(str(s.extracted_content.get("title", ""))) for s, _ in named_in)
@@ -204,10 +205,10 @@ def _runs_site(name: str, sources: Sequence[SourceDocument]) -> bool:
     """The site's address or a page title has to carry the name. The model's word is not enough."""
     if publisher_known(sources):
         return False
-    plain = re.sub(r"[^a-z0-9]", "", (core_name(name) or normalise_name(name)).lower())
-    host = re.sub(r"[^a-z0-9]", "", host_of(sources[0].source_url))
+    if address_carries_name(name, host_of(sources[0].source_url)):
+        return True
     titles = " ".join(str(s.extracted_content.get("title", "")) for s in sources)
-    return bool(plain) and (plain in host or find_excerpt(core_name(name) or name, titles) is not None)
+    return find_excerpt(core_name(name) or name, titles) is not None
 
 
 def publisher_known(sources: Sequence[SourceDocument]) -> bool:
