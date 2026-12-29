@@ -1,6 +1,9 @@
+import subprocess
+from typing import Any
+
 import pytest
 
-from scripts.prod_env import ASKED, PLAIN, SECRET, Mistake, complete, derive, parameter, text
+from scripts.prod_env import ASKED, PLAIN, SECRET, Mistake, complete, derive, parameter, store, text
 
 REF = "abcdefghijklmnopqrst"
 POOLER = f"postgresql://postgres.{REF}:secret@aws-1-ap-south-1.pooler.supabase.com:5432/postgres"
@@ -81,3 +84,24 @@ def test_the_server_gets_only_what_the_app_needs() -> None:
 def test_a_value_that_the_server_would_misread_is_refused(value: str) -> None:
     with pytest.raises(SystemExit, match="TAVILY_API_KEY"):
         parameter("claro", "TAVILY_API_KEY", value)
+
+
+@pytest.mark.parametrize("right_account", [True, False])
+def test_secrets_go_only_to_the_account_with_the_stack(monkeypatch: pytest.MonkeyPatch, right_account: bool) -> None:
+    stored: list[str] = []
+
+    def aws(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+        assert not any(value in " ".join(command) for value in FILLED_IN.values() if len(value) > 5)
+        if "put-parameter" in command:
+            stored.append(options["input"])
+        return subprocess.CompletedProcess(command, 0 if right_account else 254)
+
+    monkeypatch.setattr(subprocess, "run", aws)
+    values, _ = complete(FILLED_IN, {})
+    if right_account:
+        store("claro", values)
+        assert len(stored) == len(SECRET) + len(PLAIN)
+    else:
+        with pytest.raises(SystemExit, match="Nothing was stored"):
+            store("claro", values)
+        assert stored == []

@@ -129,6 +129,15 @@ def parameter(stack: str, key: str, value: str) -> dict[str, object]:
 
 
 def store(stack: str, values: Mapping[str, str]) -> None:
+    # A computer can be signed in to several AWS accounts. Only the right one has this stack.
+    found = subprocess.run(
+        ["aws", "cloudformation", "describe-stacks", "--region", REGION, "--stack-name", stack], capture_output=True
+    )
+    if found.returncode != 0:
+        raise SystemExit(
+            f"This AWS sign-in is not valid or its account has no stack named {stack}. Nothing was stored.\n"
+            "Choose the sign-in with AWS_PROFILE, for example: export AWS_PROFILE=name"
+        )
     for key in (*SECRET, *PLAIN):
         # Through standard input, so that no secret shows up in the list of running programs.
         subprocess.run(
