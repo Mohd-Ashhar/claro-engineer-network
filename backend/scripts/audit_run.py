@@ -14,15 +14,17 @@ from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_engine, transaction
-from app.models import Campaign
+from app.models import Campaign, LeaderboardPoint, Registration
 from app.services import campaigns
 from app.services.redaction import redact_text, safe_url
+from app.services.registration_rules import registration_rules
 
 # Each query returns the rows that break the promise.
 CHECKS = {
-    "The run finished and found businesses": """
-        select status from research_runs where id = :run and (status <> 'completed' or not exists (
-          select 1 from research_run_businesses where research_run_id = :run))""",
+    "The research finished and found businesses": """
+        select status from research_runs where id = :run and (
+          not (status = 'completed' or (status = 'paused' and current_node = 'human_approval'))
+          or not exists (select 1 from research_run_businesses where research_run_id = :run))""",
     "Every business has a source that places it in the area": """
         select b.canonical_name from research_run_businesses r join businesses b on b.id = r.business_id
         where r.research_run_id = :run and not exists (
@@ -76,6 +78,14 @@ CHECKS = {
         select c.campaign_name from campaigns c
         where c.research_run_id = :run and c.campaign_status in ('approved', 'paused', 'completed')
           and not exists (select 1 from approvals a where a.campaign_id = c.id and a.action = 'approved')""",
+    "Registration is open only for campaigns that a person approved": """
+        select c.campaign_name from campaigns c where c.research_run_id = :run
+          and (exists (select 1 from campaign_invitations i where i.campaign_id = c.id)
+               or exists (select 1 from registrations r where r.campaign_id = c.id))
+          and not exists (select 1 from approvals a where a.campaign_id = c.id and a.action = 'approved')""",
+    "Every recommendation shows the outcomes it rests on": """
+        select left(l.recommendation, 80) from learning_recommendations l join campaigns c on c.id = l.campaign_id
+        where c.research_run_id = :run and coalesce(l.supporting_metrics -> 'figures', '{}') = '{}'""",
 }
 # Everything a run keeps that came from outside.
 STORED_TEXT = """
@@ -89,6 +99,13 @@ STORED_TEXT = """
       from campaigns where research_run_id = :run
     union all select 'message', concat_ws(' ', m.subject, m.message_body, m.follow_up_body)
       from campaign_messages m join campaigns c on c.id = m.campaign_id where c.research_run_id = :run
+    union all select 'decision', a.comments
+      from approvals a join campaigns c on c.id = a.campaign_id
+      where c.research_run_id = :run and a.comments is not null
+    union all select 'outcome', e.event_metadata::text
+      from campaign_events e join campaigns c on c.id = e.campaign_id where c.research_run_id = :run
+    union all select 'recommendation', concat_ws(' ', l.recommendation, l.supporting_metrics::text)
+      from learning_recommendations l join campaigns c on c.id = l.campaign_id where c.research_run_id = :run
     union all select 'business', b.canonical_name
       from businesses b join research_run_businesses r on r.business_id = b.id where r.research_run_id = :run"""
 
@@ -111,8 +128,26 @@ async def audit(session: AsyncSession, run_id: UUID) -> list[tuple[str, list[str
         )
         for problem in campaigns.check_texts(await campaigns.load_content(session, campaign), ())
     ]
+    # What was earned, worked out again from the registration.
+    points: dict[UUID, int] = {}
+    for registration_id, value in await session.execute(
+        select(LeaderboardPoint.registration_id, LeaderboardPoint.points)
+    ):
+        points[registration_id] = points.get(registration_id, 0) + value
+    wrong_points = [
+        r.display_name
+        for r in await session.scalars(
+            select(Registration)
+            .join(Campaign, Campaign.id == Registration.campaign_id)
+            .where(Campaign.research_run_id == run_id)
+        )
+        if not r.consent_given
+        or points.get(r.id, 0)
+        != sum(registration_rules().points_for(solar_experience=r.solar_experience, services=len(r.services)).values())
+    ]
     return [
         *results,
+        ("Every registration has consent and exactly the points it earned", wrong_points),
         ("No contact details are stored", dirty),
         ("Campaigns that wait for approval promise nothing and quote the right amounts", faults),
     ]

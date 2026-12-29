@@ -3,6 +3,7 @@
 import hashlib
 import time
 from collections.abc import AsyncIterator, Callable, Iterator
+from decimal import Decimal
 from pathlib import Path
 from typing import Any
 from uuid import UUID, uuid4
@@ -15,13 +16,16 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from psycopg.rows import dict_row
 
 from app import security
-from app.graph.build import build_graph
+from app.db import transaction
+from app.graph.build import build_workflows
 from app.graph.nodes import source_extractor
 from app.main import app
+from app.models import BusinessSegment
+from app.services import campaigns, rate_limit
 from app.worker import Worker, checkpointer
 from scripts.migrate import MIGRATIONS, apply_migrations, setup_checkpoints
 from tests.conftest import DATABASE_HOST, TEST_DATABASE
-from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb, dependencies, read_evidence, register_list
+from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb, campaign_draft, dependencies, read_evidence, register_list
 from tests.integration.workflow import GOAL, MORE, Search, confirm_plan, drain
 
 ADMIN = f"postgresql://postgres:postgres@{DATABASE_HOST}"
@@ -135,6 +139,37 @@ def make_campaign(admin: psycopg.Connection[dict[str, Any]], make_run: Callable[
     return create
 
 
+@pytest.fixture
+def make_ready(make_run: Callable[..., UUID], admin: psycopg.Connection[dict[str, Any]]) -> Callable[..., Any]:
+    """Sound campaigns that wait for approval, without the research that leads to them."""
+    groups = ("established_epc", "small_contractors", "independent_engineering")
+
+    async def create(*drafts: Any, run_status: str = "completed") -> list[str]:
+        run_id = make_run(run_status)
+        async with transaction() as session:
+            for draft, key in zip(drafts or (campaign_draft(),), groups, strict=False):
+                segment = BusinessSegment(
+                    id=uuid4(), research_run_id=run_id, segment_key=key, segment_name=key, segment_description="Test"
+                )
+                session.add(segment)
+                await session.flush()
+                await campaigns.create(session, run_id, segment.id, campaigns.from_draft(draft), Decimal(50000))
+            await campaigns.finish_drafts(session, run_id)
+        found = admin.execute(
+            "select c.id from campaigns c join business_segments s on s.id = c.segment_id where c.research_run_id = %s"
+            " and c.campaign_status = 'pending_approval' order by s.segment_key",
+            (run_id,),
+        ).fetchall()
+        return [str(c["id"]) for c in found]
+
+    return create
+
+
+@pytest.fixture(autouse=True)
+def fresh_rate_limits() -> None:
+    rate_limit.reset()
+
+
 def add_offer(conn: psycopg.Connection[Any], campaign: UUID, offer_type: str, reward: int, participants: int) -> None:
     conn.execute(
         "insert into campaign_offers (campaign_id, offer_type, offer_description, reward_per_engineer,"
@@ -195,7 +230,7 @@ async def make_worker(admin: Any, monkeypatch: pytest.MonkeyPatch) -> AsyncItera
         def create(
             llm: FakeLLM, name: str = "worker-1", search: FakeSearch | None = None, web: FakeWeb | None = None
         ) -> Worker:
-            return Worker(build_graph(dependencies(llm, search, web), saver), name)
+            return Worker(build_workflows(dependencies(llm, search, web), saver), name)
 
         yield create
 

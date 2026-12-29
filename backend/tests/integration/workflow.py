@@ -63,3 +63,13 @@ class Search(FakeSearch):
         summary = "Zenith Pumps. Solar work in Warangal"
         extra = [redact_document(url=u, title=t.split("\n")[0], text=summary) for u, t in self.extra.items()]
         return SearchResults([*found.hits, *extra], credits=1)
+
+
+async def decide(
+    client: httpx.AsyncClient, headers: Any, campaign: str, action: str = "approve", version: int = 1, **body: Any
+) -> httpx.Response:
+    if action != "approve":
+        body = {"comments": "Too expensive", **body}
+    return await client.post(
+        f"/api/v1/campaigns/{campaign}/{action}", json={"version": version, **body}, headers=headers
+    )

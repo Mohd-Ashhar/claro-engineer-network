@@ -79,7 +79,7 @@ async def test_two_groups_get_campaigns_in_both_languages(
 ) -> None:
     run_id, headers = await check(), auth("reviewer")
     run = await read(client, headers, run_id)
-    assert (run["status"], run["error_message"]) == ("completed", None)
+    assert (run["status"], run["awaiting"], run["error_message"]) == ("paused", "campaign_approval", None)
     listed = await get(client, headers, f"/campaigns?run_id={run_id}")
     assert {(c["segment_key"], c["audience_size"], c["status"], c["open_problems"]) for c in listed} == {
         ("small_contractors", 1, "pending_approval", 0),
@@ -209,7 +209,7 @@ async def test_only_the_missing_campaign_is_written_after_a_failure(
     )
     await client.post(f"/api/v1/runs/{run_id}/resume", headers=headers)
     await drain(worker)
-    assert (await read(client, headers, run_id))["status"] == "completed"
+    assert (await read(client, headers, run_id))["status"] == "paused"
     names = [c["campaign_name"] for c in await get(client, headers, f"/campaigns?run_id={run_id}")]
     assert sorted(names) == ["First", "Second"]
     assert llm.calls.count("CampaignDraft") == 3

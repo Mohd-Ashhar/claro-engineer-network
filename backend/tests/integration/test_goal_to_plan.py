@@ -45,7 +45,7 @@ async def test_goal_becomes_a_confirmed_plan(
 
     await drain(worker)
     run = await read(client, headers, run_id)
-    assert (run["status"], run["plan"]["edited"], run["metrics"]["queries"]) == ("completed", True, 7 + 3)
+    assert (run["status"], run["plan"]["edited"], run["metrics"]["queries"]) == ("paused", True, 7 + 3)
     assert llm.calls[:2] == ["ParsedGoal", "QueryDraft"]
     # Resuming repeated neither of the first two.
     assert set(llm.calls[2:]) == {"PageReading", "EvidenceReading", "CampaignDraft"}
@@ -83,7 +83,7 @@ async def test_repeated_and_stray_events_change_nothing(
     await drain(worker)
     run = await read(client, headers, run_id)
     # The plan's searches and one for each business checked in depth.
-    assert (run["status"], run["metrics"]["queries"]) == ("completed", 12 + 3)
+    assert (run["status"], run["metrics"]["queries"]) == ("paused", 12 + 3)
     states = admin.execute("select status from workflow_outbox where research_run_id = %s", (run_id,)).fetchall()
     assert [s["status"] for s in states] == ["done"] * 3
 
@@ -215,7 +215,7 @@ async def test_undeliverable_event_dies_and_can_be_retried(
     assert (await client.post(retry, headers=auth("reviewer"))).status_code == 403
     assert (await client.post(retry, headers=headers)).status_code == 202
     await drain(worker)
-    assert (await read(client, headers, run_id))["status"] == "completed"
+    assert (await read(client, headers, run_id))["status"] == "paused"
 
 
 async def test_a_busy_run_defers_the_event_without_a_failure(admin: Any, start: Any, make_worker: Any) -> None:

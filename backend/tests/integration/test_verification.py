@@ -57,7 +57,7 @@ def points(checked: dict[str, Any]) -> dict[str, int]:
 async def test_the_pages_found_for_a_business_can_verify_it(client: httpx.AsyncClient, auth: Any, check: Any) -> None:
     run_id, headers = await check(), auth("reviewer")
     run = await read(client, headers, run_id)
-    assert (run["status"], run["error_message"]) == ("completed", None)
+    assert (run["status"], run["error_message"]) == ("paused", None)
     assert (run["metrics"]["chosen_for_check"], run["metrics"]["businesses_verified"]) == (3, 3)
     assert run["metrics"]["verification_statuses"] == {
         "verified": 1,
@@ -222,7 +222,7 @@ async def test_a_failed_search_or_model_reply_does_not_stop_the_others(
     run_id, headers = await check(only_for("Zenith", fails), broken_for="Kazipet Sun"), auth("reviewer")
     run = await read(client, headers, run_id)
     summary = next(s["summary"] for s in run["stages"] if s["key"] == "evidence_verification")
-    assert (run["status"], run["metrics"]["businesses_verified"]) == ("completed", 3)
+    assert (run["status"], run["metrics"]["businesses_verified"]) == ("paused", 3)
     assert (summary["not_checked_by_model"], summary["searches_failed"], summary["businesses_checked"]) == (1, 1, 2)
     # Scored on what discovery found.
     assert (await result(client, headers, "Zenith Pumps"))["status"] == "partially_verified"
@@ -243,7 +243,7 @@ async def test_the_check_can_continue_once_the_model_is_back(
     await client.post(f"/api/v1/runs/{run_id}/resume", headers=headers)
     await drain(worker)
     run = await read(client, headers, run_id)
-    assert (run["status"], run["metrics"]["businesses_verified"]) == ("completed", 3)
+    assert (run["status"], run["metrics"]["businesses_verified"]) == ("paused", 3)
     assert llm.calls.count("PageReading") == pages_read
 
 
@@ -276,7 +276,7 @@ async def test_a_crash_does_not_repeat_finished_checks(
     admin.execute("update workflow_outbox set locked_until = now(), available_at = now()")
     await drain(make_worker(healthy, "worker-2"))
     run = await read(client, headers, run_id)
-    assert (run["status"], run["metrics"]["businesses_verified"]) == ("completed", 3)
+    assert (run["status"], run["metrics"]["businesses_verified"]) == ("paused", 3)
     assert (dying.calls.count("EvidenceReading"), healthy.calls.count("EvidenceReading")) == (1, 2)
 
 

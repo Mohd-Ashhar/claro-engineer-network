@@ -168,13 +168,29 @@ def test_draft_can_only_be_submitted(admin: Conn, make_campaign: Any, target: st
 
 def test_approval_history_is_append_only(admin: Conn, make_user: Any, make_campaign: Any) -> None:
     admin.execute(
-        "insert into approvals (campaign_id, reviewer_id, action, campaign_version, previous_status, new_status)"
-        " values (%s, %s, 'rejected', 1, 'pending_approval', 'rejected')",
+        "insert into approvals (campaign_id, reviewer_id, action, comments, campaign_version, previous_status,"
+        " new_status) values (%s, %s, 'rejected', 'Too expensive', 1, 'pending_approval', 'rejected')",
         (make_campaign(("joining_kit", 1, 1)), make_user()),
     )
     for statement in ("update approvals set comments = 'x'", "delete from approvals", "truncate approvals"):
         with pytest.raises(psycopg.errors.InsufficientPrivilege, match="append_only"):
             admin.execute(statement)
+
+
+def test_whoever_turns_a_campaign_down_says_why(admin: Conn, make_user: Any, make_campaign: Any) -> None:
+    decide = (
+        "insert into approvals (campaign_id, reviewer_id, action, comments, campaign_version, previous_status,"
+        " new_status) values (%s, %s, %s, %s, 1, 'pending_approval', 'x')"
+    )
+    campaign, reviewer = make_campaign(("joining_kit", 1, 1)), make_user()
+    for action, comment in (("rejected", None), ("requested_revision", "  ")):
+        with pytest.raises(psycopg.errors.CheckViolation, match="approvals_reason_given"):
+            admin.execute(decide, (campaign, reviewer, action, comment))
+    with pytest.raises(psycopg.errors.CheckViolation, match="contact_info_rejected"):
+        admin.execute(decide, (campaign, reviewer, "rejected", "Call 9000000001"))
+    admin.execute(decide, (campaign, reviewer, "approved", None))
+    with pytest.raises(psycopg.errors.UniqueViolation):
+        admin.execute(decide, (campaign, reviewer, "approved", None))
 
 
 def add_message(conn: psycopg.Connection[Any], campaign: UUID, body: str = "Join the network") -> None:
@@ -314,6 +330,8 @@ def test_application_role_cannot_bypass_the_rules(make_campaign: Any) -> None:
             f"update campaigns set committed_budget = 0 where id = '{campaign}'",
             f"update campaigns set approved_at = now() where id = '{campaign}'",
             "update users set role = 'admin'",
+            "update leaderboard_points set points = 100",
+            "update registrations set consent_version = 'v2'",
             "delete from approvals",
         ):
             with pytest.raises(psycopg.errors.InsufficientPrivilege):

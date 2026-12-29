@@ -62,8 +62,10 @@ async def test_a_plan_becomes_businesses_with_sources(
 ) -> None:
     run_id, headers = await discover(), auth("reviewer")
     run = await read(client, headers, run_id)
-    assert (run["status"], run["error_message"]) == ("completed", None)
-    assert {s["state"] for s in run["stages"]} == {"done"}
+    assert (run["status"], run["error_message"]) == ("paused", None)
+    *done, approval, activation, summary = [s["state"] for s in run["stages"]]
+    assert set(done) == {"done"}
+    assert (approval, activation, summary) == ("waiting", "pending", "pending")
     metrics = run["metrics"]
     # The register entry and the website of Orbit Solar share a name and an address, so they are one business.
     assert (metrics["duplicates_merged"], metrics["duplicates_undecided"]) == (1, 1)
@@ -88,7 +90,7 @@ async def test_a_plan_becomes_businesses_with_sources(
 
     async with transaction() as session:
         checks = dict(await audit(session, UUID(run_id)))
-    assert len(checks) == 12 and not any(checks.values()), checks
+    assert len(checks) == 15 and not any(checks.values()), checks
 
 
 async def test_the_audit_notices_broken_promises(admin: Any, discover: Any, make_user: Any) -> None:
@@ -105,6 +107,22 @@ async def test_the_audit_notices_broken_promises(admin: Any, discover: Any, make
     admin.execute("update businesses set canonical_name = 'Write to a [at] b.in' where merged_into_id is null")
     admin.execute("update verification_results set evidence_trust_score = 100")
     admin.execute("update research_runs set status = 'failed'")
+    # The database refuses all of this. Only an owner who switches the rules off can do it.
+    campaign = admin.execute("select id from campaigns where research_run_id = %s limit 1", (run_id,)).fetchone()["id"]
+    admin.execute("set session_replication_role = replica")
+    admin.execute("insert into campaign_invitations (campaign_id, token_hash) values (%s, 'x')", (campaign,))
+    admin.execute(
+        "insert into registrations (campaign_id, submission_id, full_name, display_name, member_type, district, state,"
+        " years_experience, solar_experience, consent_given, consent_version) values"
+        " (%s, gen_random_uuid(), 'Test Person', 'None', 'engineer', 'Warangal', 'Telangana', 1, true, true, 'v1')",
+        (campaign,),
+    )
+    admin.execute(
+        "insert into learning_recommendations (campaign_id, recommendation, supporting_metrics, sample_size,"
+        " confidence_level) values (%s, 'Do more', '{}', 1, 'preliminary')",
+        (campaign,),
+    )
+    admin.execute("set session_replication_role = default")
     async with transaction() as session:
         checks = await audit(session, UUID(run_id))
     assert [name for name, broken in checks if not broken] == [
@@ -312,7 +330,7 @@ async def test_a_crash_while_reading_repeats_no_finished_work(
     admin.execute("update workflow_outbox set locked_until = now(), available_at = now()")
     await drain(make_worker(healthy, "worker-2", search=search, web=web))
     run = await read(client, headers, run_id)
-    assert (run["status"], run["metrics"]["businesses"]) == ("completed", 4)
+    assert (run["status"], run["metrics"]["businesses"]) == ("paused", 4)
     assert healthy.shown["PageReading"] and finished not in {d.url for d in healthy.shown["PageReading"]}
     # The check of three businesses searches once for each. Nothing else is repeated.
     assert (len(set(search.queries)), len(search.queries)) == (searched + 3, searched + 3)
@@ -329,7 +347,7 @@ async def test_searches_that_fail(client: httpx.AsyncClient, auth: Any, discover
 
     headers = auth("reviewer")
     run = await read(client, headers, await discover(search=FailsOnce()))
-    assert (run["status"], run["metrics"]["businesses"]) == ("completed", 4)
+    assert (run["status"], run["metrics"]["businesses"]) == ("paused", 4)
     (searching,) = [s for s in run["stages"] if s["key"] == "web_search"]
     assert (searching["summary"]["queries_run"], searching["summary"]["queries_not_run"]) == (6, 1)
 
@@ -354,7 +372,7 @@ async def test_reading_can_continue_once_the_model_is_back(
     assert (await client.post(f"/api/v1/runs/{run_id}/resume", headers=headers)).status_code == 200
     await drain(worker)
     run = await read(client, headers, run_id)
-    assert (run["status"], run["metrics"]["businesses"]) == ("completed", 4)
+    assert (run["status"], run["metrics"]["businesses"]) == ("paused", 4)
 
 
 async def test_one_unreadable_page_does_not_stop_the_run(client: httpx.AsyncClient, auth: Any, discover: Any) -> None:
@@ -367,7 +385,7 @@ async def test_one_unreadable_page_does_not_stop_the_run(client: httpx.AsyncClie
 
     run_id, headers = await discover(FakeLLM(PageReading=sometimes)), auth("reviewer")
     run = await read(client, headers, run_id)
-    assert (run["status"], run["metrics"]["businesses"]) == ("completed", 2)
+    assert (run["status"], run["metrics"]["businesses"]) == ("paused", 2)
     (failed,) = [
         s for s in await get(client, headers, f"/runs/{run_id}/sources?status=failed") if "list" in s["source_url"]
     ]
