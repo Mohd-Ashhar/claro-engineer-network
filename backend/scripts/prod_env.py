@@ -12,6 +12,7 @@ import re
 import secrets
 import subprocess
 import sys
+import tempfile
 from collections.abc import Mapping
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -139,14 +140,17 @@ def store(stack: str, values: Mapping[str, str]) -> None:
             "Choose the sign-in with AWS_PROFILE, for example: export AWS_PROFILE=name"
         )
     for key in (*SECRET, *PLAIN):
-        # Through standard input, so that no secret shows up in the list of running programs.
-        subprocess.run(
-            ["aws", "ssm", "put-parameter", "--region", REGION, "--cli-input-json", "file:///dev/stdin"],
-            input=json.dumps(parameter(stack, key, values[key])),
-            text=True,
-            check=True,
-            stdout=subprocess.DEVNULL,
-        )
+        # Through a file only this user can read, so that no secret shows up in the list of running programs.
+        # The AWS CLI does not accept piped input here.
+        with tempfile.NamedTemporaryFile("w", suffix=".json") as request:
+            json.dump(parameter(stack, key, values[key]), request)
+            request.flush()
+            done = subprocess.run(
+                ["aws", "ssm", "put-parameter", "--region", REGION, "--cli-input-json", f"file://{request.name}"],
+                stdout=subprocess.DEVNULL,
+            )
+        if done.returncode != 0:
+            raise SystemExit(f"AWS did not store /{stack}/env/{key}. See its message above. The rest was not stored.")
         print(f"stored /{stack}/env/{key}")
 
 

@@ -1,4 +1,6 @@
+import json
 import subprocess
+from pathlib import Path
 from typing import Any
 
 import pytest
@@ -86,22 +88,48 @@ def test_a_value_that_the_server_would_misread_is_refused(value: str) -> None:
         parameter("claro", "TAVILY_API_KEY", value)
 
 
-@pytest.mark.parametrize("right_account", [True, False])
-def test_secrets_go_only_to_the_account_with_the_stack(monkeypatch: pytest.MonkeyPatch, right_account: bool) -> None:
-    stored: list[str] = []
+class FakeAws:
+    """Stands in for the AWS CLI and reads the request files the way it does."""
 
-    def aws(command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
+    def __init__(self, account_has_stack: bool = True, accepts: int = 99) -> None:
+        self.account_has_stack = account_has_stack
+        self.accepts = accepts
+        self.stored: list[str] = []
+        self.files: list[Path] = []
+
+    def __call__(self, command: list[str], **options: Any) -> subprocess.CompletedProcess[str]:
         assert not any(value in " ".join(command) for value in FILLED_IN.values() if len(value) > 5)
-        if "put-parameter" in command:
-            stored.append(options["input"])
-        return subprocess.CompletedProcess(command, 0 if right_account else 254)
+        if "put-parameter" not in command:
+            return subprocess.CompletedProcess(command, 0 if self.account_has_stack else 254)
+        file = Path(command[command.index("--cli-input-json") + 1].removeprefix("file://"))
+        assert file.stat().st_mode & 0o077 == 0
+        self.files.append(file)
+        if len(self.stored) == self.accepts:
+            return subprocess.CompletedProcess(command, 252)
+        self.stored.append(json.loads(file.read_text())["Name"])
+        return subprocess.CompletedProcess(command, 0)
 
+
+def test_settings_are_stored_and_no_request_file_stays(monkeypatch: pytest.MonkeyPatch) -> None:
+    aws = FakeAws()
     monkeypatch.setattr(subprocess, "run", aws)
-    values, _ = complete(FILLED_IN, {})
-    if right_account:
-        store("claro", values)
-        assert len(stored) == len(SECRET) + len(PLAIN)
-    else:
-        with pytest.raises(SystemExit, match="Nothing was stored"):
-            store("claro", values)
-        assert stored == []
+    store("claro", complete(FILLED_IN, {})[0])
+    assert aws.stored == [f"/claro/env/{key}" for key in (*SECRET, *PLAIN)]
+    assert not any(file.exists() for file in aws.files)
+
+
+def test_secrets_go_only_to_the_account_with_the_stack(monkeypatch: pytest.MonkeyPatch) -> None:
+    aws = FakeAws(account_has_stack=False)
+    monkeypatch.setattr(subprocess, "run", aws)
+    with pytest.raises(SystemExit, match="Nothing was stored"):
+        store("claro", complete(FILLED_IN, {})[0])
+    assert aws.files == []
+
+
+def test_a_refused_value_stops_the_upload_and_leaves_no_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    aws = FakeAws(accepts=2)
+    monkeypatch.setattr(subprocess, "run", aws)
+    with pytest.raises(SystemExit, match=SECRET[2]):
+        store("claro", complete(FILLED_IN, {})[0])
+    assert len(aws.stored) == 2
+    assert not any(file.exists() for file in aws.files)
