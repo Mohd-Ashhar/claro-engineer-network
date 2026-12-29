@@ -175,3 +175,17 @@ class CampaignDraft(BaseModel):
     offers: list[ProposedOffer]
     english: MessageDraft | None
     telugu: MessageDraft | None
+
+
+# --- What the model concludes from the outcomes of a campaign -----------------
+
+
+class LearningPoint(BaseModel):
+    observation: str
+    recommendation: str
+    # Names of figures it was given. The app shows their values, so the texts contain none.
+    based_on: list[str]
+
+
+class LearningDraft(BaseModel):
+    points: list[LearningPoint]

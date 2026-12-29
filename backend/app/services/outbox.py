@@ -17,7 +17,7 @@ from app.errors import AppError, not_found
 from app.models import WorkflowEvent
 from app.services.redaction import clean
 
-EventType = Literal["plan_confirmed", "campaign_decided"]
+EventType = Literal["plan_confirmed", "campaign_decided", "learning_requested"]
 _LOCK = timedelta(seconds=60)
 _MAX_DELAY_SECONDS = 300
 
@@ -97,6 +97,15 @@ async def mark_failed(session: AsyncSession, event_id: int, error: str) -> bool:
             .values(available_at=func.now() + timedelta(seconds=delay))
         )
     return event.status == "dead"
+
+
+async def give_up(session: AsyncSession, event_id: int, error: str) -> None:
+    """Trying again by itself would not help, or would cost money. A person decides."""
+    await session.execute(
+        update(WorkflowEvent)
+        .where(WorkflowEvent.id == event_id)
+        .values(status="dead", attempts=WorkflowEvent.attempts + 1, last_error=clean(error)[:500], locked_until=None)
+    )
 
 
 async def list_events(
