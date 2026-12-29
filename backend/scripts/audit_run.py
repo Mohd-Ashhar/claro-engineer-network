@@ -59,12 +59,14 @@ CHECKS = {
           or v.partnership_fit_score <> (select sum((x ->> 'points')::int) from jsonb_array_elements(v.fit_breakdown) x)
           or (v.verification_status <> 'needs_review'
               and v.mismatches @> cast('[{"material": true}]' as jsonb)))""",
-    "Campaigns address only businesses that are at least partially verified": """
+    "Campaigns address only partially verified or better businesses that work in the area": """
         select b.canonical_name from business_segments s join business_segment_members m on m.segment_id = s.id
           join businesses b on b.id = m.business_id
         where s.research_run_id = :run and not exists (
           select 1 from verification_results v where v.research_run_id = :run and v.business_id = b.id
-            and v.verification_status in ('verified', 'partially_verified'))""",
+            and v.verification_status in ('verified', 'partially_verified')
+            and v.fit_breakdown @> any (array['[{"dimension": "coverage", "band": "based_in"}]'::jsonb,
+              '[{"dimension": "coverage", "band": "serves"}]'::jsonb]))""",
     "Offers stay within ₹1,000 for one engineer and ₹50,000 in all": """
         select c.campaign_name from campaigns c join campaign_offers o on o.campaign_id = c.id
         where c.research_run_id = :run group by c.id

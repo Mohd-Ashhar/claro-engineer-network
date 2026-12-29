@@ -51,7 +51,7 @@ class AudienceMember(ApiModel):
     verification_status: VerificationStatus
     # From the score: what the sources say it does, and where.
     fit_reason: str
-    # False if a later decision, for example about a duplicate, changed its status.
+    # False if a later decision, for example about a duplicate, changed its result.
     still_qualifies: bool
 
 

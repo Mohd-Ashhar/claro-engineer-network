@@ -26,6 +26,7 @@ from app.schemas import campaigns as schemas
 from app.services.budget import MAX_REWARD_PER_ENGINEER
 from app.services.campaign_rules import campaign_rules
 from app.services.campaigns import EDITABLE
+from app.services.segmentation import segment_of
 
 _AUDIENCE_SIZE = (
     select(func.count())
@@ -161,7 +162,7 @@ async def _audience(session: AsyncSession, campaign: Campaign) -> list[schemas.A
             partnership_fit_score=result.partnership_fit_score,
             verification_status=result.verification_status,
             fit_reason=reason,
-            still_qualifies=result.verification_status in campaign_rules().audience.statuses,
+            still_qualifies=segment_of(result.verification_status, result.fit_breakdown) is not None,
         )
         for reason, business, area_match, result in rows
     ]

@@ -50,13 +50,15 @@ conditions:
   works_in_area: Works in Warangal or Hanamkonda district
   solar_experience: Has experience with solar installation or maintenance
   registration_confirmed: Claro has confirmed the registration
-  one_per_engineer: One reward for each engineer
+  one_per_engineer: Each engineer can receive this offer once
 
 # Which checked businesses a campaign may address, and which group each one belongs to. The group follows from
 # the solar work that the sources state. Nothing is assumed about the size of a firm, so no group is called
 # "small" or "established".
 audience:
   statuses: [verified, partially_verified]
+  # Bands of the "coverage" line of the fit score. A firm that sources only place in the state is left out.
+  coverage: [based_in, serves]
 segments:
   established_epc:
     name: Solar EPC companies
@@ -70,6 +72,10 @@ segments:
     name: Independent solar businesses
     solar_work: related
     description: Businesses that sources link to solar work, such as a listing by TGREDCO, without saying whether they install.
+
+# Names that models misspell in Telugu, with the right spelling.
+misspelt_names:
+  వారంగల్: వరంగల్
 
 # Added to every first message and invitation. A message without it cannot be submitted.
 standard_note:

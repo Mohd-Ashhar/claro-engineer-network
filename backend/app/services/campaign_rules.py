@@ -37,6 +37,8 @@ class SegmentRule(BaseModel):
 
 class Audience(BaseModel):
     statuses: list[str]
+    # Bands of the "coverage" line of the fit score.
+    coverage: list[str]
 
 
 class CampaignRules(BaseModel):
@@ -47,6 +49,7 @@ class CampaignRules(BaseModel):
     conditions: dict[Condition, str]
     audience: Audience
     segments: dict[SegmentKey, SegmentRule]
+    misspelt_names: dict[str, str]
     standard_note: dict[Language, str]
 
     def offer_name(self, offer_type: str) -> str:

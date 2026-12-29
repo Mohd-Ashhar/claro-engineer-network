@@ -1,7 +1,8 @@
 """Sorts the checked businesses of a run into groups for campaigns. No model is involved.
 
 The group follows from the solar work that the sources state, and the reason for it is taken from the
-score, so it rests on the same evidence. Businesses that are not at least partially verified are left out.
+score, so it rests on the same evidence. A business is left out if it is not at least partially verified or
+if nothing proves that it works in the area.
 """
 
 from collections.abc import Iterable, Mapping
@@ -17,10 +18,13 @@ from app.models import BusinessSegment, SegmentMember, VerificationResult
 from app.services.campaign_rules import campaign_rules
 
 
-def segment_of(fit_breakdown: Iterable[Mapping[str, Any]]) -> SegmentKey | None:
-    """The group a business belongs to, read from the solar work its sources state."""
-    work = next((line["band"] for line in fit_breakdown if line["dimension"] == "solar_services"), None)
-    return next((key for key, rule in campaign_rules().segments.items() if rule.solar_work == work), None)
+def segment_of(status: str, fit_breakdown: Iterable[Mapping[str, Any]]) -> SegmentKey | None:
+    """The group a business belongs to, or None if no campaign may address it."""
+    rules = campaign_rules()
+    bands = {line["dimension"]: line["band"] for line in fit_breakdown}
+    if status not in rules.audience.statuses or bands.get("coverage") not in rules.audience.coverage:
+        return None
+    return next((key for key, rule in rules.segments.items() if rule.solar_work == bands.get("solar_services")), None)
 
 
 def reason_for(trust_breakdown: Iterable[Mapping[str, Any]]) -> str:
@@ -34,13 +38,10 @@ async def build_segments(session: AsyncSession, run_id: UUID) -> dict[str, int]:
     groups: dict[SegmentKey, dict[UUID, str]] = {}
     for result in await session.scalars(
         select(VerificationResult)
-        .where(
-            VerificationResult.research_run_id == run_id,
-            VerificationResult.verification_status.in_(rules.audience.statuses),
-        )
+        .where(VerificationResult.research_run_id == run_id)
         .order_by(VerificationResult.evidence_trust_score.desc(), VerificationResult.business_id)
     ):
-        if key := segment_of(result.fit_breakdown):
+        if key := segment_of(result.verification_status, result.fit_breakdown):
             groups.setdefault(key, {})[result.business_id] = reason_for(result.trust_breakdown)
 
     in_run = select(BusinessSegment.id).where(BusinessSegment.research_run_id == run_id)
@@ -52,6 +53,7 @@ async def build_segments(session: AsyncSession, run_id: UUID) -> dict[str, int]:
             "segment_description": rule.description,
             "selection_criteria": {
                 "verification_status": rules.audience.statuses,
+                "coverage": rules.audience.coverage,
                 "solar_work": rule.solar_work,
                 "rules_version": rules.version,
             },
