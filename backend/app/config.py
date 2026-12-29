@@ -40,7 +40,7 @@ class Settings(BaseSettings):
     model_campaign: str | None = None
 
     # Model and search cost together. A run stops before its next paid call.
-    max_run_cost_usd: Decimal = Decimal("0.50")
+    max_run_cost_usd: Decimal = Decimal("1.00")
 
     # Development only: keep search results on disk so that a repeated query costs nothing.
     search_cache_dir: Path | None = None

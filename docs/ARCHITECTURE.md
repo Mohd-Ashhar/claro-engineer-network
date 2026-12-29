@@ -117,7 +117,7 @@ Repeat delivery is harmless. The event is only a wake-up, and each step re-reads
 
 **Model calls.** Replies must match a schema, and only complete replies are used. An unusable reply gets one more try. Every call is logged with its tokens and cost, including failed ones, using the prices in `provider_pricing`.
 
-**Spending limit.** A run stops before its next model call once model and search costs reach `CLARO_MAX_RUN_COST_USD` (default $0.50).
+**Spending limit.** A run stops before its next model call once model and search costs reach `CLARO_MAX_RUN_COST_USD` (default $1.00).
 
 **Merging duplicates** needs two independent signals and no conflict.
 

@@ -39,7 +39,7 @@ cd backend && .venv/bin/python -m app.worker   # runs the research
 cd frontend && npm ci && npm run dev           # http://localhost:3100
 ```
 
-Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. A run for 20 partners finds businesses, checks 40 of them and writes a campaign for each group. In the last test it took under 5 minutes, with 110 model calls ($0.16 at the time of writing) and 65 searches, each of which costs one Tavily credit. The app counts a credit as $0.008, so a run without earlier search results counts as about $0.68. That is above the default limit of $0.50 for one run: set `CLARO_MAX_RUN_COST_USD=1` for it. Set `CLARO_SEARCH_CACHE_DIR` while developing to reuse earlier search results instead of paying for them again. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
+Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. A run for 20 partners finds businesses, checks 40 of them and writes a campaign for each group. In the last test it took under 5 minutes, with 110 model calls ($0.16 at the time of writing) and 65 searches, each of which costs one Tavily credit. The app counts a credit as $0.008, so a run without earlier search results counts as about $0.68. A run stops at $1.00: change `CLARO_MAX_RUN_COST_USD` to move that limit. Set `CLARO_SEARCH_CACHE_DIR` while developing to reuse earlier search results instead of paying for them again. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
 
 ## Checks
 
