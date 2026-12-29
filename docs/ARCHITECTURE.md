@@ -89,7 +89,7 @@ Patterns cannot catch every personal name in free text. No table that holds extr
 
 ## Research workflow
 
-The steps up to `trust_scoring` are built. The rest are planned.
+The steps up to `offer_validator` are built, and a run ends there for now. The rest are planned.
 
 ```
 goal_parser → research_planner → ⏸ plan confirmation → web_search → source_extractor
@@ -184,6 +184,42 @@ When a person joins two records or keeps them apart, the affected businesses are
 - The weights are a starting assumption. They have not been tuned against real outcomes.
 - A low trust score means that little proof was found, not that the firm is bad.
 - A listing on the official register that names installation work is enough for "Verified" on its own. It proves that the firm is registered and active, not how good its work is.
+
+## Campaigns
+
+**Groups follow from the evidence, not from a model.** Only verified and partially verified businesses can be addressed, and only if a source clearly places their office or their work in Warangal or Hanamkonda. Each one belongs to a single group, which depends on the solar work that its sources state.
+
+| Group | What the sources state |
+|---|---|
+| Solar EPC companies | It designs and builds solar plants |
+| Solar contractors and installers | It installs solar systems, but nothing says that it builds whole plants |
+| Independent solar businesses | It is linked to solar work, without saying whether it installs |
+
+No group is called "small" or "established", because no source proves how large a firm is. A group without businesses gets no campaign.
+
+**What the model writes.** One call for each group produces the angle, one or two offers and the messages in each language the goal asks for. The model gets the goal, the offers it may choose from and figures about the group. It never sees a business name or text from a web page, so nothing on a page can influence a message. If its draft breaks a rule, it gets one more try with the list of faults, and the better draft is kept.
+
+**What code checks**, in this order:
+
+| Check | If it fails |
+|---|---|
+| Offers: known and switched on, ₹1,000 for each engineer in total, and within the free budget. Each campaign may use an equal share | The offers are not stored. The campaign stays a draft and shows why |
+| Promises of income, projects, employment, contractual benefits or official backing, in English and Telugu | The campaign is stored with the problem and cannot be approved |
+| Amounts in a message: only the exact amount of an offer that is paid in cash | Same |
+| Form: one place for the registration link, no other address or contact detail, nothing left to fill in, right language, right length | Same |
+| The standard sentence that joining guarantees no projects, income or employment. Code adds it | Same |
+
+A campaign without problems then waits for approval. The model cannot approve one, and the database refuses to approve a campaign with open problems.
+
+**Changes by people.** An operations manager can edit a campaign until it is decided. The same checks run on every save. Limits on money are never bent; a problem with the wording is saved and shown. If somebody else changed the campaign in the meantime, the second save is refused instead of overwriting the first. After approval, a trigger locks the texts and the offers.
+
+`config/campaigns.yaml` holds the offers, their usual costs, the conditions, the groups and the standard sentence. "Faster payment" is switched off until Claro agrees to it as a real benefit.
+
+**Limits of the campaigns**
+
+- The offers and their usual costs are assumptions. Claro has to confirm them before the first approval.
+- The checks for promises look for known phrases. An unusual wording can pass, so a person still has to read every message.
+- The Telugu text has to be read by somebody who speaks Telugu. Code can check its script and known phrases, not its style.
 
 ## Technology
 
