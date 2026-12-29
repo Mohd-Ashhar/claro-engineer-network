@@ -105,6 +105,11 @@ def tidy(text: str) -> str:
     return re.sub(r"\n{3,}", "\n\n", lines)
 
 
+def free_link(text: str) -> str:
+    """A new line after the link. A full stop right behind a web address can become part of it."""
+    return re.sub(r"\{link\}[.,;।]+[ ]*", f"{LINK}\n", text).strip()
+
+
 def with_note(body: str, language: Language) -> str:
     note = campaign_rules().standard_note[language]
     return body if _has_note(body, language) else f"{body}\n\n{note}"
@@ -183,6 +188,9 @@ def check_message(
             found.append(Problem("too_long", f"It is {len(text)} characters long. The limit is {limit}."))
         if not _in_language(own, language):
             found.append(Problem("wrong_language", f"It is not written in {name}."))
+        for wrong, right in campaign_rules().misspelt_names.items():
+            if _plain(wrong) in _plain(text):
+                found.append(Problem("misspelt_name", f"It says “{wrong}”. The right spelling is “{right}”."))
         if links and text.count(LINK) != links:
             found.append(Problem("link_missing", f"It must contain {LINK} once, where the registration link goes."))
         if not links and LINK in text:

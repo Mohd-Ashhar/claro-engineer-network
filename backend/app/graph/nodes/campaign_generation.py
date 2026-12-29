@@ -6,7 +6,7 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import and_, select
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import transaction
@@ -14,7 +14,7 @@ from app.graph.contracts import CampaignDraft, ConfirmedGoal
 from app.graph.runtime import RunError, Step, in_parallel
 from app.graph.state import AcquisitionState
 from app.llm.base import LLMError
-from app.models import BusinessSegment, Campaign, RunBusiness, SegmentMember, VerificationResult
+from app.models import BusinessSegment, Campaign, SegmentMember, VerificationResult
 from app.services import campaigns
 from app.services.budget import MAX_REWARD_PER_ENGINEER
 from app.services.campaign_rules import Problem, campaign_rules
@@ -64,26 +64,24 @@ async def campaign_generation(state: AcquisitionState, step: Step) -> dict[str, 
 async def _describe(session: AsyncSession, run_id: UUID, group: BusinessSegment) -> dict[str, Any]:
     """Counts only. Names and page texts are not needed to address a group, so the model does not get them."""
     found = await session.execute(
-        select(RunBusiness.area_match, VerificationResult.fit_breakdown)
-        .join(SegmentMember, SegmentMember.business_id == RunBusiness.business_id)
-        .join(
-            VerificationResult,
-            and_(
-                VerificationResult.business_id == RunBusiness.business_id,
-                VerificationResult.research_run_id == RunBusiness.research_run_id,
-            ),
-        )
-        .where(SegmentMember.segment_id == group.id, RunBusiness.research_run_id == run_id)
+        select(VerificationResult.fit_breakdown)
+        .join(SegmentMember, SegmentMember.business_id == VerificationResult.business_id)
+        .where(SegmentMember.segment_id == group.id, VerificationResult.research_run_id == run_id)
     )
-    rows = found.all()
-    bands = Counter((line["dimension"], line["band"]) for _, breakdown in rows for line in breakdown)
+    breakdowns = found.scalars().all()
+    bands = Counter((line["dimension"], line["band"]) for breakdown in breakdowns for line in breakdown)
     return {
         "name": group.segment_name,
         "how_it_was_chosen": group.segment_description,
-        "businesses": len(rows),
-        "with_an_office_in_the_area": sum(1 for area, _ in rows if area == "based_in"),
-        "known_only_to_serve_the_area": sum(1 for area, _ in rows if area == "serves"),
-        "sources_state_installation_and_maintenance": bands["capability", "both"],
+        "businesses": len(breakdowns),
+        "where": {
+            "office_in_the_area": bands["coverage", "based_in"],
+            "serve_the_area_without_a_known_office": bands["coverage", "serves"],
+        },
+        # In the words of the score, which say what was found and what was not.
+        "work_stated_by_sources": Counter(
+            line["reason"] for breakdown in breakdowns for line in breakdown if line["dimension"] == "capability"
+        ),
         "on_the_current_tgredco_supplier_list": bands["readiness", "empanelled"],
     }
 

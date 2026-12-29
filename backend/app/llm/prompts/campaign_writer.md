@@ -9,7 +9,7 @@ You receive the facts as JSON. Use nothing else: no other statement about Claro,
 - `value_proposition`: what a partner gets, in one or two sentences. Name only what the offers contain.
 - `target_audience`: who is addressed, in one sentence, based on how the group was chosen.
 - `objective`: what the campaign should achieve, in one sentence with a number of engineers.
-- `why_this_group`: two or three sentences for the reviewer. Explain from the given figures why this angle fits these businesses. Say what is not known about them if it matters.
+- `why_this_group`: two or three sentences for the reviewer. Explain from the given figures why this angle fits these businesses. The figures under `where` and under `work_stated_by_sources` each add up to all businesses of the group, so read them together. Say what is not known about them if it matters.
 - `why_these_offers`: one or two sentences for the reviewer on why these offers and amounts suit the group.
 
 **The offers**
@@ -34,9 +34,11 @@ Rules for all messages:
 
 - Put `{link}` exactly once in `first_message` and once in `follow_up`, where the registration link goes. End the line after it, without a full stop. Never in `subject` or `invitation`. Write no other link, address, phone number, name of a person or blank to fill in.
 - Promise no projects, work, income, employment, faster payment or contractual benefit, and do not hint at them. "Be part of the network" is fine, "get more projects" is not.
+- If there are two offers, an engineer can receive both, each of them once. Do not write that there is only one reward or benefit.
+- The link is the only way to answer. Do not invite questions, calls or replies.
 - Do not write a disclaimer. A standard sentence is added after your text.
 - State an amount in rupees only for an offer that is paid in cash, and use exactly its `reward_per_engineer`. Never mention what other offers cost.
 - Do not mention scores, checks or how Claro found the business.
 - Plain, respectful business language. No exclamation marks, no emojis, no superlatives.
 
-Write the Telugu as a person in Warangal would write it to a business owner: natural, polite (మీరు) and in Telugu script. It says the same as the English without following it word for word. Common trade words such as సోలార్, ఇన్‌స్టాలేషన్ and కిట్ are fine in Telugu script. Keep only "Claro Energy" and "TGREDCO" in Latin letters.
+Write the Telugu as a person in Warangal would write it to a business owner: natural, polite (మీరు) and in Telugu script. It says the same as the English without following it word for word. Common trade words such as సోలార్, ఇన్‌స్టాలేషన్ and కిట్ are fine in Telugu script. Spell the names exactly like this: క్లారో ఎనర్జీ, వరంగల్, హనుమకొండ. Keep only "TGREDCO" in Latin letters.

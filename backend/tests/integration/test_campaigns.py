@@ -1,6 +1,7 @@
 """From scored businesses to campaigns that wait for a person."""
 
 import asyncio
+import json
 from collections.abc import Callable
 from typing import Any
 from uuid import UUID
@@ -121,6 +122,10 @@ async def test_the_model_sees_counts_but_no_business(
     await drain(worker)
     asked = [p for p in llm.prompts if p.startswith("Write the campaign")]
     assert asked and not any(name in p for p in asked for name in ("Zenith", "Orbit", "http"))
+    # What was found about their work, in the words of the score, covers every business of the group.
+    for group in (json.loads(p.split("\n", 1)[1])["group"] for p in asked):
+        assert sum(group["work_stated_by_sources"].values()) == group["businesses"] > 0
+        assert all("Nothing was found" in k or "Sources state" in k for k in group["work_stated_by_sources"])
     # Not offered, because it is switched off.
     assert not any("faster_payment" in p for p in asked)
     assert '"budget_for_this_campaign": 25000' in asked[0] or len(asked) == 1
@@ -179,7 +184,7 @@ async def test_invented_contact_details_are_removed_before_saving(campaigns_of: 
 async def test_no_proven_business_means_no_campaign(
     client: httpx.AsyncClient, auth: Any, check: Any, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    strict = campaign_rules().model_copy(update={"audience": Audience(statuses=[])})
+    strict = campaign_rules().model_copy(update={"audience": Audience(statuses=[], coverage=[])})
     monkeypatch.setattr(segmentation, "campaign_rules", lambda: strict)
     run_id, headers = await check(), auth("admin")
     run = await read(client, headers, run_id)

@@ -10,7 +10,7 @@ from app.services.budget import Terms, check_offers, rupees
 from app.services.campaign_rules import campaign_rules
 from app.services.scoring import rules
 from app.services.segmentation import reason_for, segment_of
-from app.services.wording import check_amounts, check_message, check_statements, tidy, with_note
+from app.services.wording import check_amounts, check_message, check_statements, free_link, tidy, with_note
 
 POOL = Decimal(50000)
 
@@ -32,6 +32,7 @@ def test_the_rules_file_covers_every_kind() -> None:
     # Each kind of solar work that earns points leads to exactly one group.
     work = [s.solar_work for s in file.segments.values()]
     assert sorted(work) == sorted(band for band, points in rules().fit["solar_services"].items() if points)
+    assert set(file.audience.coverage) < set(rules().fit["coverage"])
 
 
 @pytest.mark.parametrize(
@@ -44,9 +45,25 @@ def test_the_rules_file_covers_every_kind() -> None:
     ],
 )
 def test_the_group_follows_from_the_proven_work(band: str, group: str | None) -> None:
-    assert (
-        segment_of([{"dimension": "coverage", "band": "epc"}, {"dimension": "solar_services", "band": band}]) == group
-    )
+    assert segment_of("verified", fit(band)) == group
+
+
+def fit(work: str, coverage: str = "based_in") -> list[dict[str, str]]:
+    return [{"dimension": "coverage", "band": coverage}, {"dimension": "solar_services", "band": work}]
+
+
+@pytest.mark.parametrize(
+    ("status", "coverage", "addressed"),
+    [
+        ("partially_verified", "serves", True),
+        ("needs_review", "based_in", False),
+        ("insufficient_evidence", "based_in", False),
+        ("verified", "state", False),  # Works in Telangana, but nothing proves that it works in the two districts.
+        ("verified", "none", False),
+    ],
+)
+def test_only_proven_businesses_of_the_area_are_addressed(status: str, coverage: str, addressed: bool) -> None:
+    assert (segment_of(status, fit("installation", coverage)) is not None) == addressed
 
 
 def test_the_reason_comes_from_the_score() -> None:
@@ -206,6 +223,7 @@ def test_a_complete_message_passes(language: Language) -> None:
         ({"body": "Dear {name}, join: {link}"}, "placeholder"),
         ({"body": "Call 9000000001 or use {link}"}, "contact_details"),
         ({"body": "చేరండి {link}"}, "wrong_language"),
+        ({"language": "te", "body": "వారంగల్\u200cలో చేరండి: {link}"}, "misspelt_name"),
         ({"language": "te", "body": "Join the network: {link}"}, "wrong_language"),
         ({"subject": "x" * 151}, "too_long"),
         ({"body": "Guaranteed income: {link}"}, "promise"),
@@ -213,6 +231,12 @@ def test_a_complete_message_passes(language: Language) -> None:
 )
 def test_a_message_with_a_fault_is_found(changes: dict[str, Any], expected: str) -> None:
     assert message(**changes) == [expected]
+
+
+def test_nothing_follows_the_link_directly() -> None:
+    assert free_link("Register: {link}. Thank you.") == "Register: {link}\nThank you."
+    assert free_link("Register: {link}.") == "Register: {link}"
+    assert free_link("Use {link} to register.") == "Use {link} to register."
 
 
 def test_an_invitation_has_no_link_because_it_is_on_the_page_itself() -> None:

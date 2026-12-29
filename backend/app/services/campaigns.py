@@ -26,7 +26,15 @@ from app.schemas.campaigns import CampaignProblem, CampaignUpdate, OfferCheck, O
 from app.services.budget import Terms, check_offers, combined_reward, required_budget, rupees
 from app.services.campaign_rules import Problem, campaign_rules
 from app.services.redaction import clean
-from app.services.wording import LANGUAGE_NAMES, check_amounts, check_message, check_statements, tidy, with_note
+from app.services.wording import (
+    LANGUAGE_NAMES,
+    check_amounts,
+    check_message,
+    check_statements,
+    free_link,
+    tidy,
+    with_note,
+)
 
 EDITABLE = ("draft", "pending_approval", "needs_revision")
 # The model's offers broke a limit and were not saved. Goes away once a person adds offers.
@@ -65,7 +73,7 @@ def from_draft(draft: CampaignDraft) -> Content:
     """The model's draft in the form in which it is stored: tidied, with the standard sentence added."""
 
     def text(value: str) -> str:
-        return tidy(clean(value))
+        return free_link(tidy(clean(value)))
 
     def message(language: Language, written: MessageDraft) -> Message:
         first, invitation = text(written.first_message), text(written.invitation)
