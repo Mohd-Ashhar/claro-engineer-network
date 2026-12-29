@@ -58,7 +58,9 @@ async def test_from_a_sentence_to_engineers_and_lessons(
     for business in checked:
         path = f"/businesses/{business['id']}"
         (verification,) = await get(client, operator, f"{path}/verification")
-        assert sum(line["points"] for line in verification["trust_breakdown"]) == float(business["evidence_trust_score"])
+        assert sum(line["points"] for line in verification["trust_breakdown"]) == float(
+            business["evidence_trust_score"]
+        )
         evidence = await get(client, operator, f"{path}/evidence")
         assert evidence
         assert all(e["source_url"].startswith("https://") and e["excerpt"] for e in evidence)
