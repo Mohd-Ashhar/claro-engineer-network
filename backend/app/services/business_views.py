@@ -9,7 +9,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, exists, func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.errors import AppError, not_found
+from app.errors import not_found, require_no_contact_details
 from app.models import (
     AcquisitionGoal,
     Business,
@@ -39,7 +39,6 @@ from app.schemas.businesses import (
     Verification,
 )
 from app.services.businesses import canonical_id, undecided_in_run
-from app.services.redaction import clean
 
 _SOURCES = (
     select(func.count(func.distinct(SourceDocument.canonical_url)))
@@ -196,8 +195,7 @@ async def add_note(session: AsyncSession, business_id: UUID, author_id: UUID, te
     business_id = await canonical_id(session, business_id)
     if await session.get(Business, business_id) is None:
         raise not_found("Business")
-    if clean(text) != text:
-        raise AppError(422, "contact_info_rejected", "Remove phone numbers, email addresses and personal names.")
+    require_no_contact_details(text)
     session.add(ReviewerNote(business_id=business_id, author_id=author_id, note=text))
     await session.flush()
 

@@ -177,6 +177,57 @@ def test_approval_history_is_append_only(admin: Conn, make_user: Any, make_campa
             admin.execute(statement)
 
 
+def add_message(conn: psycopg.Connection[Any], campaign: UUID, body: str = "Join the network") -> None:
+    conn.execute(
+        "insert into campaign_messages (campaign_id, language, message_type, message_body)"
+        " values (%s, 'en', 'initial_outreach', %s)",
+        (campaign, body),
+    )
+
+
+def test_texts_are_locked_after_approval(admin: Conn, make_user: Any, make_campaign: Any) -> None:
+    campaign = make_campaign(("joining_kit", 100, 10))
+    add_message(admin, campaign)
+    admin.execute("update campaigns set campaign_name = 'Changed in time', version = 2 where id = %s", (campaign,))
+    admin.execute("select commit_campaign_budget(%s, %s, 2)", (campaign, make_user()))
+    for statement in (
+        "update campaign_messages set message_body = 'changed' where campaign_id = %s",
+        "delete from campaign_messages where campaign_id = %s",
+        "insert into campaign_messages (campaign_id, language, message_type, message_body)"
+        " values (%s, 'te', 'invitation', 'x')",
+        "update campaigns set value_proposition = 'changed' where id = %s",
+        "update campaigns set version = 3 where id = %s",
+    ):
+        with pytest.raises(psycopg.errors.CheckViolation, match="campaign_locked"):
+            admin.execute(statement, (campaign,))
+    admin.execute("update campaigns set campaign_status = 'paused' where id = %s", (campaign,))
+
+
+def test_open_problems_block_every_step_forward(admin: Conn, make_user: Any, make_campaign: Any) -> None:
+    problem = """update campaigns set problems = '[{"code": "promise", "message": "x"}]' where id = %s"""
+    draft, waiting = make_campaign(("joining_kit", 1, 1), status="draft"), make_campaign(("joining_kit", 1, 1))
+    for campaign in (draft, waiting):
+        admin.execute(problem, (campaign,))
+    with pytest.raises(psycopg.errors.CheckViolation, match="campaign_has_problems"):
+        admin.execute("update campaigns set campaign_status = 'pending_approval' where id = %s", (draft,))
+    with pytest.raises(psycopg.errors.CheckViolation, match="campaign_has_problems"):
+        admin.execute("select commit_campaign_budget(%s, %s, 1)", (waiting, make_user()))
+    assert committed(admin) == 0
+    admin.execute("update campaigns set campaign_status = 'rejected' where id = %s", (waiting,))
+
+
+def test_campaigns_carry_no_contact_details(admin: Conn, make_campaign: Any) -> None:
+    campaign = make_campaign(("joining_kit", 1, 1))
+    with pytest.raises(psycopg.errors.CheckViolation, match="contact_info_rejected"):
+        add_message(admin, campaign, "Call 9000000001")
+    for statement in (
+        "update campaigns set campaign_angle = 'mail info@example.com' where id = %s",
+        "update campaign_offers set offer_description = 'Call 9000000001' where campaign_id = %s",
+    ):
+        with pytest.raises(psycopg.errors.CheckViolation, match="contact_info_rejected"):
+            admin.execute(statement, (campaign,))
+
+
 def test_unapproved_campaign_takes_no_registrations(admin: Conn, make_campaign: Any) -> None:
     campaign = make_campaign(("joining_kit", 100, 10))
     with pytest.raises(psycopg.errors.CheckViolation, match="campaign_not_approved"):

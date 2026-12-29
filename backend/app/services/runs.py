@@ -9,7 +9,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import joinedload
 
 from app.config import get_settings
-from app.errors import AppError, not_found
+from app.errors import AppError, not_found, require_no_contact_details
 from app.graph.contracts import PlannedQuery, SearchPlan
 from app.graph.state import STAGES
 from app.models import AcquisitionGoal, AgentExecutionLog, BusinessEvidence, ResearchRun, RunBusiness, SearchQuery
@@ -30,11 +30,6 @@ MAX_RECOVERIES = 5
 # --- Requests from people --------------------------------------------------
 
 
-def _reject_contact_details(*texts: str) -> None:
-    if any(redact_text(t)[1] for t in texts):
-        raise AppError(422, "contact_info_rejected", "Remove phone numbers and email addresses from this text.")
-
-
 async def create_goal(session: AsyncSession, user_id: UUID, body: GoalCreate) -> AcquisitionGoal:
     area = geography()
     if body.state.lower() != area.state.lower():
@@ -42,7 +37,7 @@ async def create_goal(session: AsyncSession, user_id: UUID, body: GoalCreate) ->
     district = area.district_of(body.district)
     if district is None:
         raise AppError(422, "outside_area", coverage_message([body.district]))
-    _reject_contact_details(body.goal)
+    require_no_contact_details(body.goal)
     goal = AcquisitionGoal(
         created_by=user_id,
         original_goal=body.goal,
@@ -92,7 +87,7 @@ async def confirm_plan(
     if plan is None or run.status != "paused" or run.current_node != "plan_confirmation":
         raise AppError(409, "not_waiting", "This run is not waiting for a plan to be confirmed.")
     if queries is not None:
-        _reject_contact_details(*(q.query for q in queries))
+        require_no_contact_details(*(q.query for q in queries))
         kept, removed = select_queries(queries)
         if removed.get("outside_area"):
             covered = " or ".join(geography().districts)

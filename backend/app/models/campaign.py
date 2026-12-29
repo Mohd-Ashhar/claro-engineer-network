@@ -39,7 +39,7 @@ class Campaign(Base):
     rationale: Mapped[str]
     campaign_status: Mapped[str] = mapped_column(server_default="draft")
     version: Mapped[int] = mapped_column(server_default="1")
-    offer_violations: Mapped[JsonList] = mapped_column(server_default="[]")
+    problems: Mapped[JsonList] = mapped_column(server_default="[]")
     proposed_budget: Mapped[Money]
     committed_budget: Mapped[Money]
     spent_budget: Mapped[Money]

@@ -10,6 +10,7 @@ from sqlalchemy.exc import DBAPIError
 from starlette.exceptions import HTTPException
 
 from app.logging_setup import request_id_var
+from app.services.redaction import redact_text
 
 logger = logging.getLogger(__name__)
 
@@ -24,7 +25,13 @@ def not_found(what: str) -> AppError:
     return AppError(404, "not_found", f"{what} not found")
 
 
-# Errors raised by the database rules in 0009_integrity.sql.
+def require_no_contact_details(*texts: str | None) -> None:
+    """For text that people type. It is refused rather than changed behind their back."""
+    if any(redact_text(t)[1] for t in texts if t):
+        raise AppError(422, "contact_info_rejected", "Remove phone numbers, email addresses and personal names.")
+
+
+# Errors raised by the database rules in 0009_integrity.sql and 0014_campaign_content.sql.
 _DATABASE_RULES: dict[str, tuple[int, str]] = {
     "reward_limit_exceeded": (422, "Combined reward per engineer cannot exceed ₹1,000."),
     "budget_exceeded": (409, "This campaign would exceed the shared ₹50,000 budget."),
@@ -33,6 +40,8 @@ _DATABASE_RULES: dict[str, tuple[int, str]] = {
     "invalid_transition": (409, "That action is not allowed in the campaign's current status."),
     "offer_missing": (422, "Add at least one offer before approval."),
     "offer_locked": (409, "Offers cannot change after a campaign has been decided."),
+    "campaign_locked": (409, "A campaign cannot change after it has been decided."),
+    "campaign_has_problems": (409, "Solve the open problems of this campaign first."),
     "campaign_not_found": (404, "Campaign not found."),
     "campaign_not_approved": (409, "This campaign is not open for registration."),
     "reviewer_not_permitted": (403, "Your role cannot approve campaigns."),
