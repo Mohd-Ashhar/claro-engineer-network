@@ -25,6 +25,7 @@ Three choices shape everything else:
 - The role comes from `public.users` on every request, not from the token, so removing access takes effect at once.
 - Supabase Auth creates an account first and records its role in a second step. Triggers on both steps keep `public.users` in line. An account with no role has no access.
 - Row-level security is on for every table and the browser roles have no grants. The API connects as `app_backend`, which cannot change users, pricing or the budget pool, and cannot edit or delete approvals.
+- Three endpoints work without signing in: the registration page, sending a registration, and the leaderboard. Each one is limited per address and minute. The counters live in the memory of the API process, which is enough for one server.
 
 ## Data model
 
@@ -89,14 +90,16 @@ Patterns cannot catch every personal name in free text. No table that holds extr
 
 ## Research workflow
 
-The steps up to `offer_validator` are built, and a run ends there for now. The rest are planned.
-
 ```
 goal_parser → research_planner → ⏸ plan confirmation → web_search → source_extractor
 → structured_extraction → entity_resolution → verification_planner → evidence_verification
 → trust_scoring → business_segmentation → campaign_generation → offer_validator
-→ ⏸ human approval → registration_activation → final_summary
+→ ⏸ human approval ⇄ registration_activation → final_summary
+
+learning_analysis: a workflow of its own, started from the analytics screen
 ```
+
+**Waiting for people.** The workflow waits while any campaign is undecided. Each approval opens that campaign's registration page at once, then the workflow waits for the next decision. When all are decided, the last step writes a report with its limitations. Drafts with open problems do not hold up the run. If somebody decides on a campaign after its run has ended, a short workflow opens the page and renews the report.
 
 **Resuming after an approval.** A crash between saving a decision and resuming the workflow must not lose either one:
 
@@ -220,6 +223,44 @@ A campaign without problems then waits for approval. The model cannot approve on
 - The offers and their usual costs are assumptions. Claro has to confirm them before the first approval.
 - The checks for promises look for known phrases. An unusual wording can pass, so a person still has to read every message.
 - The Telugu text has to be read by somebody who speaks Telugu. Code can check its script and known phrases, not its style.
+
+## Approval
+
+A reviewer or an administrator approves a campaign, rejects it or sends it back with a reason. The decision names the version that the reviewer saw, so a change made in the meantime is never approved unseen. All checks run again at that moment. One transaction then saves the decision, commits the budget and queues the event that opens the registration page. Decisions cannot be edited or deleted afterwards.
+
+Nothing is sent. The operations manager copies the texts and the link and shares them.
+
+**The link** contains a code derived from the campaign and a server secret. Only a hash of the code is stored, and it is kept out of the logs. A wrong code and a campaign that is not approved get the same answer.
+
+## Registration and leaderboard
+
+The registration page is in English and Telugu and works on a phone. It shows the approved invitation, the offers with their conditions and limits, the privacy notice and a separate consent, which is not ticked in advance.
+
+- **Collected:** name, leaderboard name, business name, kind of member, district, experience and services. Unknown fields are refused, and so are phone numbers, email addresses and ID numbers inside a field.
+- **Consent** is stored with the version of the notice. If the notice changes while somebody fills in the form, they have to agree again.
+- **A form that is sent twice** creates one registration.
+- **Points** come only from the server: 50 for joining, 30 for solar experience and 20 for two or more services. They rest on what the person states.
+
+The public leaderboard shows the chosen name, district, state, points and offers, and nothing else. Full names and business names are visible only to operations managers and administrators.
+
+## Outcomes and learning
+
+Outcomes come from people who agreed to test an invitation. An operations manager records whether tester T01 opened, joined or ignored it, and which offer mattered most. The app tracks nobody. Registrations are counted separately, because the app cannot know who else saw the link.
+
+| Testers | Label on every rate and suggestion |
+|---|---|
+| Under 10 | Small sample, first impression only |
+| 10 to 29 | Small sample, low confidence |
+| 30 or more | Moderate confidence |
+
+On request, one model call suggests what to try next. The model gets the figures and has to name the ones it relies on. It may not write any number itself: code copies the figures from the database and shows them next to the suggestion. A suggestion changes nothing on its own. A new analysis needs new outcomes, so the same data is not paid for twice.
+
+**Limits of this part**
+
+- The descriptions of the offers are in English on the Telugu page as well, because that is the text the reviewer approved.
+- Nobody checks what a person states when registering. Offers therefore apply only after Claro has confirmed the registration, which happens outside the app.
+- There is no button yet to pause or close an approved campaign, or to delete a registration. **(planned)**
+- One person can register for two campaigns, and would then appear twice on the leaderboard.
 
 ## Technology
 
