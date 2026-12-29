@@ -9,6 +9,7 @@ from uuid import UUID
 from sqlalchemy import case, delete, exists, func, or_, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from app.errors import AppError, not_found
 from app.models import (
@@ -16,10 +17,12 @@ from app.models import (
     BusinessEvidence,
     BusinessIdentifier,
     BusinessLocation,
+    BusinessSegment,
     DuplicateCandidate,
     ResearchRun,
     ReviewerNote,
     RunBusiness,
+    SegmentMember,
     SourceDocument,
     VerificationResult,
 )
@@ -346,10 +349,30 @@ async def merge(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
         )
         await session.delete(link)
 
+    await _move_to_segments(session, keep=keep, drop=drop)
     await _repoint_pairs(session, keep=keep, drop=drop)
     _fill_gaps(kept, dropped.business_type, dropped.service_categories, dropped.website_url)
     dropped.merged_into_id = keep
     await session.flush()
+
+
+async def _move_to_segments(session: AsyncSession, *, keep: UUID, drop: UUID) -> None:
+    """The kept record takes the place in a campaign group, unless it already has one in that run."""
+    member, group = aliased(SegmentMember), aliased(BusinessSegment)
+    has_place = (
+        select(member.id)
+        .join(group, group.id == member.segment_id)
+        .where(member.business_id == keep, group.research_run_id == BusinessSegment.research_run_id)
+        .exists()
+    )
+    free = select(BusinessSegment.id).where(~has_place)
+    await session.execute(
+        update(SegmentMember)
+        .where(SegmentMember.business_id == drop, SegmentMember.segment_id.in_(free))
+        .values(business_id=keep)
+        .execution_options(synchronize_session=False)
+    )
+    await session.execute(delete(SegmentMember).where(SegmentMember.business_id == drop))
 
 
 def _fill_gaps(business: Business, business_type: str, services: Sequence[str], website: str | None) -> None:
