@@ -10,10 +10,12 @@ import asyncio
 import sys
 from uuid import UUID
 
-from sqlalchemy import text
+from sqlalchemy import select, text
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.db import get_engine, transaction
+from app.models import Campaign
+from app.services import campaigns
 from app.services.redaction import redact_text, safe_url
 
 # Each query returns the rows that break the promise.
@@ -57,6 +59,21 @@ CHECKS = {
           or v.partnership_fit_score <> (select sum((x ->> 'points')::int) from jsonb_array_elements(v.fit_breakdown) x)
           or (v.verification_status <> 'needs_review'
               and v.mismatches @> cast('[{"material": true}]' as jsonb)))""",
+    "Campaigns address only businesses that are at least partially verified": """
+        select b.canonical_name from business_segments s join business_segment_members m on m.segment_id = s.id
+          join businesses b on b.id = m.business_id
+        where s.research_run_id = :run and not exists (
+          select 1 from verification_results v where v.research_run_id = :run and v.business_id = b.id
+            and v.verification_status in ('verified', 'partially_verified'))""",
+    "Offers stay within ₹1,000 for one engineer and ₹50,000 in all": """
+        select c.campaign_name from campaigns c join campaign_offers o on o.campaign_id = c.id
+        where c.research_run_id = :run group by c.id
+        having sum(o.reward_per_engineer) > 1000 or sum(o.total_allocated_budget) <> c.proposed_budget
+          or (select sum(proposed_budget) from campaigns where research_run_id = :run) > 50000""",
+    "No campaign was approved without a reviewer's decision": """
+        select c.campaign_name from campaigns c
+        where c.research_run_id = :run and c.campaign_status in ('approved', 'paused', 'completed')
+          and not exists (select 1 from approvals a where a.campaign_id = c.id and a.action = 'approved')""",
 }
 # Everything a run keeps that came from outside.
 STORED_TEXT = """
@@ -66,6 +83,10 @@ STORED_TEXT = """
       from business_evidence where research_run_id = :run
     union all select 'log', concat_ws(' ', input_summary::text, output_summary::text, error_message)
       from agent_execution_logs where research_run_id = :run
+    union all select 'campaign', concat_ws(' ', campaign_name, campaign_angle, value_proposition, rationale)
+      from campaigns where research_run_id = :run
+    union all select 'message', concat_ws(' ', m.subject, m.message_body, m.follow_up_body)
+      from campaign_messages m join campaigns c on c.id = m.campaign_id where c.research_run_id = :run
     union all select 'business', b.canonical_name
       from businesses b join research_run_businesses r on r.business_id = b.id where r.research_run_id = :run"""
 
@@ -81,7 +102,18 @@ async def audit(session: AsyncSession, run_id: UUID) -> list[tuple[str, list[str
     ]
     urls = await session.scalars(text("select source_url from source_documents where research_run_id = :run"), run)
     dirty += [f"address of a source: {len(url)} characters" for url in urls if safe_url(url) != url]
-    return [*results, ("No contact details are stored", dirty)]
+    faults = [
+        f"{campaign.campaign_name}: {problem.message}"
+        for campaign in await session.scalars(
+            select(Campaign).where(Campaign.research_run_id == run_id, Campaign.campaign_status != "draft")
+        )
+        for problem in campaigns.check_texts(await campaigns.load_content(session, campaign), ())
+    ]
+    return [
+        *results,
+        ("No contact details are stored", dirty),
+        ("Campaigns that wait for approval promise nothing and quote the right amounts", faults),
+    ]
 
 
 async def main() -> int:

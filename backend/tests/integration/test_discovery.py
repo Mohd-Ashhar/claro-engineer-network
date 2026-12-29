@@ -88,18 +88,30 @@ async def test_a_plan_becomes_businesses_with_sources(
 
     async with transaction() as session:
         checks = dict(await audit(session, UUID(run_id)))
-    assert len(checks) == 8 and not any(checks.values()), checks
+    assert len(checks) == 12 and not any(checks.values()), checks
 
 
-async def test_the_audit_notices_broken_promises(admin: Any, discover: Any) -> None:
+async def test_the_audit_notices_broken_promises(admin: Any, discover: Any, make_user: Any) -> None:
     run_id = await discover()
+    campaign = admin.execute("select id from campaigns where research_run_id = %s", (run_id,)).fetchone()["id"]
+    admin.execute("update campaigns set campaign_angle = 'Guaranteed projects' where id = %s", (campaign,))
+    # Approved behind the application's back: the budget is committed, but nobody's decision is recorded.
+    admin.execute("select commit_campaign_budget(%s, %s, 1)", (campaign, make_user("reviewer")))
+    admin.execute("alter table campaign_offers disable trigger campaign_offers_lock")
+    admin.execute("update campaign_offers set reward_per_engineer = 1, total_allocated_budget = target_participants")
+    admin.execute("alter table campaign_offers enable trigger campaign_offers_lock")
+    admin.execute("update verification_results set verification_status = 'insufficient_evidence'")
     admin.execute("update business_evidence set evidence_excerpt = 'made up', claim_value = '{}'")
     admin.execute("update businesses set canonical_name = 'Write to a [at] b.in' where merged_into_id is null")
     admin.execute("update verification_results set evidence_trust_score = 100")
     admin.execute("update research_runs set status = 'failed'")
     async with transaction() as session:
         checks = await audit(session, UUID(run_id))
-    assert [bool(broken) for _, broken in checks] == [True, True, True, False, False, False, True, True]
+    assert [name for name, broken in checks if not broken] == [
+        "Every quote links to a web page",
+        "No business was merged on one signal alone",
+        "Every point rests on proven evidence about that business",
+    ]
 
 
 async def test_a_later_source_can_say_more_about_a_known_business(
