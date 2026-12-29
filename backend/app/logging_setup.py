@@ -35,5 +35,5 @@ def configure_logging(level: str) -> None:
         logger.handlers.clear()
         logger.propagate = True
     # These log full request URLs at INFO. The address of a registration page contains its token.
-    for name in ("httpx", "httpcore", "anthropic", "uvicorn.access"):
+    for name in ("httpx", "httpcore", "httpx2", "httpcore2", "anthropic", "uvicorn.access"):
         logging.getLogger(name).setLevel(logging.WARNING)
