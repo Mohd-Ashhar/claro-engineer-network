@@ -1,0 +1,76 @@
+# Runs on the server. deploy/aws/release.sh sends this file there, together with the Caddyfile.
+name: claro
+
+x-common: &common
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-logs: &logs
+  awslogs-region: ${CLARO_REGION}
+  awslogs-group: ${CLARO_LOG_GROUP}
+  # If CloudWatch does not answer, log lines are lost instead of stopping the app.
+  mode: non-blocking
+  max-buffer-size: 4m
+
+services:
+  caddy:
+    <<: *common
+    logging: { driver: awslogs, options: { <<: *logs, awslogs-stream: caddy } }
+    image: caddy:2.11.9-alpine
+    environment:
+      CLARO_SITE: ${CLARO_SITE}
+      # A checksum. When the Caddyfile changes, so does this, and Compose starts Caddy again.
+      CLARO_CADDYFILE: ${CLARO_CADDYFILE}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      # Certificates. Without this volume every restart would request new ones.
+      - caddy_data:/data
+      - caddy_config:/config
+    ports: ["80:80", "443:443", "443:443/udp"]
+    cap_add: [NET_BIND_SERVICE]
+    depends_on:
+      api: { condition: service_healthy }
+      web: { condition: service_healthy }
+    mem_limit: 128m
+
+  api:
+    <<: *common
+    logging: { driver: awslogs, options: { <<: *logs, awslogs-stream: api } }
+    image: ${CLARO_REGISTRY}/backend:${CLARO_VERSION}
+    # Only Caddy can reach this port, and Caddy sets the visitor's address itself.
+    command:
+      ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log",
+       "--proxy-headers", "--forwarded-allow-ips", "*"]
+    env_file: ${CLARO_ENV_FILE}
+    mem_limit: 320m
+
+  worker:
+    <<: *common
+    logging: { driver: awslogs, options: { <<: *logs, awslogs-stream: worker } }
+    image: ${CLARO_REGISTRY}/backend:${CLARO_VERSION}
+    command: ["python", "-m", "app.worker"]
+    env_file: ${CLARO_ENV_FILE}
+    depends_on:
+      api: { condition: service_healthy }
+    # The worker answers no requests. It touches this file every 15 seconds.
+    healthcheck:
+      test: ["CMD-SHELL", 'test -n "$$(find /tmp/claro-worker-alive -mmin -1)"']
+      interval: 30s
+      timeout: 4s
+      start_period: 20s
+    # Long enough to hand an unfinished run back.
+    stop_grace_period: 15s
+    mem_limit: 700m
+
+  web:
+    <<: *common
+    logging: { driver: awslogs, options: { <<: *logs, awslogs-stream: web } }
+    image: ${CLARO_REGISTRY}/frontend:${CLARO_VERSION}
+    mem_limit: 256m
+
+volumes:
+  caddy_data:
+  caddy_config:
