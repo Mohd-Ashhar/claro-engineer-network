@@ -1,0 +1,51 @@
+# How people check the AI's work. The figures in the report come from their answers alone.
+
+# The same seed draws the same cases from the same run. Nobody picks them by hand.
+seed: 20261229
+cases:
+  extraction: 10
+  deduplication: 5
+  verification: 5
+  trust_scoring: 5
+  campaign_quality: 5
+# With fewer judged cases than this, the report says that it is too small.
+enough_cases: 25
+
+# A campaign counts as correct if no answer is below `lowest` and the average reaches `average`. Scale 1 to 5.
+campaign_passes:
+  lowest: 3
+  average: 4
+
+# The bands of scoring.yaml in plain words, for a person who scores a business without seeing the AI's score.
+trust_guide:
+  identity:
+    official: An official register lists the business
+    consistent: Two or more known, separate publishers give the same business
+    single: Only one known publisher names it
+    none: Only search summaries or unknown sites name it, or nobody does
+  solar:
+    epc: A source says that it designs and builds solar plants (EPC, turnkey)
+    installation: A source says that it installs solar systems
+    related: Solar work is mentioned, but not installation
+    none: No source shows solar work
+  location:
+    based_in: A source gives an address or office in Warangal or Hanamkonda district
+    serves: A source says that it works there, without an office
+    state: Sources only show that it works in Telangana
+    none: No source shows where it works
+  recency:
+    under_1_year: The newest dated source is less than a year old
+    1_to_2_years: The newest dated source is 1 to 2 years old
+    2_to_3_years: The newest dated source is 2 to 3 years old
+    older: The newest dated source is more than 3 years old
+    undated: No source has a date
+  corroboration:
+    two_or_more: Two or more other known publishers confirm the first one
+    one: One other publisher confirms the first one
+    single: Everything comes from one publisher
+    none: No source names the business
+  operations:
+    several: Several recent signs of activity, such as a current supplier list and a dated project
+    one: One recent sign of activity
+    historical: The only signs of activity are old or have no date
+    none: No sign of activity

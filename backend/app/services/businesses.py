@@ -207,9 +207,9 @@ async def resolve_duplicates(session: AsyncSession, run_id: UUID) -> list[UUID]:
     Pairs that need a person are stored as undecided.
     """
     await merge_one_at_a_time(session)
-    profiles = await _profiles(session)
+    known = await profiles(session)
     fresh = set(await session.scalars(select(RunBusiness.business_id).where(RunBusiness.research_run_id == run_id)))
-    result = resolve(profiles, fresh, await _settled_pairs(session))
+    result = resolve(known, fresh, await _settled_pairs(session))
     for item in result.merges:
         await _record(session, run_id, item.keep, item.drop, item.decision, "auto_merged")
         await merge(session, keep=item.keep, drop=item.drop)
@@ -223,7 +223,7 @@ async def merge_one_at_a_time(session: AsyncSession) -> None:
     await session.execute(select(func.pg_advisory_xact_lock(7272742)))
 
 
-async def _profiles(session: AsyncSession, only: Iterable[UUID] | None = None) -> list[Profile]:
+async def profiles(session: AsyncSession, only: Iterable[UUID] | None = None) -> list[Profile]:
     wanted = [Business.merged_into_id.is_(None)] + ([Business.id.in_(list(only))] if only is not None else [])
     rows = (
         await session.execute(select(Business.id, Business.canonical_name, Business.created_at).where(*wanted))
@@ -419,7 +419,7 @@ async def decide_duplicate(session: AsyncSession, candidate_id: UUID, user_id: U
     await session.flush()
     affected = [candidate.business_a_id, candidate.business_b_id]
     if same:
-        a, b = await _profiles(session, only=(candidate.business_a_id, candidate.business_b_id))
+        a, b = await profiles(session, only=(candidate.business_a_id, candidate.business_b_id))
         keep, drop = sorted((a, b), key=lambda p: (not p.registrations, p.created_at, p.id))
         await merge(session, keep=keep.id, drop=drop.id)
         for run_id in list(
