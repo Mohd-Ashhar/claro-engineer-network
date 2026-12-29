@@ -16,7 +16,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Textarea } from "@/components/ui/textarea";
 import { api, type Schemas } from "@/lib/api/client";
-import { formatRupees } from "@/lib/format";
+import { formatDate, formatRupees } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { usePermissions } from "@/lib/session";
 import {
@@ -144,7 +144,15 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
         </Alert>
       )}
       <ReasonGiven campaign={campaign} />
-      <RegistrationLink campaign={campaign} />
+      {campaign.data_deleted_at && (
+        <Alert>
+          <AlertTitle>The data behind this campaign was deleted on {formatDate(campaign.data_deleted_at)}</AlertTitle>
+          <AlertDescription>
+            Its businesses and registrations are gone. The texts, offers and decisions stay.
+          </AlertDescription>
+        </Alert>
+      )}
+      <RegistrationLink campaign={campaign} onChanged={changed} />
       <Tabs defaultValue="overview" className="gap-4">
         <div className="overflow-x-auto">
           <TabsList>
@@ -153,7 +161,7 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
                 {text}
               </TabsTrigger>
             ))}
-            {released && canOperate && (
+            {released && canOperate && !campaign.data_deleted_at && (
               <TabsTrigger value="registrations" className="px-2.5">
                 Registrations
               </TabsTrigger>
@@ -216,7 +224,7 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
         <TabsContent value="rationale">
           <Rationale campaign={campaign} />
         </TabsContent>
-        {released && canOperate && (
+        {released && canOperate && !campaign.data_deleted_at && (
           <TabsContent value="registrations">
             <Registrations campaign={campaign} />
           </TabsContent>

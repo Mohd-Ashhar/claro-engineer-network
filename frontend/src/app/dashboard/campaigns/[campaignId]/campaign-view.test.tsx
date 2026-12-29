@@ -257,3 +257,71 @@ it("keeps personal details from people who do not run campaigns", () => {
   show({ status: "approved", can_change: false, registration_link: link });
   expect(screen.queryByRole("tab", { name: "Registrations" })).not.toBeInTheDocument();
 });
+
+it("lets an operator close the registration page and open it again", async () => {
+  show({ status: "approved", can_change: false, registration_link: link });
+  press("Close registration");
+  await waitFor(() => expect(sent("/campaigns/c1/pause")).toEqual([{ method: "POST" }]));
+});
+
+it("shows a closed registration page without its link", async () => {
+  show({ status: "paused", can_change: false, registration_link: link });
+  expect(screen.getByText("The registration page is closed")).toBeInTheDocument();
+  expect(screen.queryByRole("link", { name: "Open page" })).not.toBeInTheDocument();
+  press("Open it again");
+  await waitFor(() => expect(sent("/campaigns/c1/reopen")).toEqual([{ method: "POST" }]));
+});
+
+it("lets nobody else open or close it", () => {
+  Object.assign(role, { canOperate: false, canReview: true });
+  show({ status: "approved", can_change: false, registration_link: link });
+  expect(screen.queryByRole("button", { name: "Close registration" })).not.toBeInTheDocument();
+});
+
+const registration = {
+  id: "p1",
+  full_name: "Test Person",
+  display_name: "Tester",
+  member_type: "engineer",
+  district: "Warangal",
+  years_experience: 4,
+  solar_experience: true,
+  services: [],
+  points: 10,
+  consent_version: "v2",
+  registered_at: "2026-12-29T00:00:00Z",
+};
+
+it("asks before it deletes a registration", async () => {
+  api.mockImplementation((path: string) =>
+    Promise.resolve(path.includes("/registrations?") ? { data: [registration], meta: { total: 1 } } : campaign),
+  );
+  show({ status: "approved", can_change: false, registration_link: link });
+  open("Registrations");
+  fireEvent.click(await screen.findByRole("button", { name: "Delete the registration of Test Person" }));
+  const dialog = await screen.findByRole("dialog");
+  expect(dialog).toHaveTextContent("This cannot be undone.");
+  expect(sent("/campaigns/c1/registrations/p1")).toHaveLength(0);
+  fireEvent.click(within(dialog).getByRole("button", { name: "Delete registration" }));
+  await waitFor(() => expect(sent("/campaigns/c1/registrations/p1")).toEqual([{ method: "DELETE" }]));
+});
+
+it("goes back a page after deleting the only person on it", async () => {
+  const people = (page: string | null) =>
+    page === "2" ? { data: [registration], meta: { page: 2, limit: 25, total: 26 } } : { data: [{ ...registration, id: "p0", full_name: "First Person" }], meta: { page: 1, limit: 25, total: 26 } };
+  api.mockImplementation((path: string) =>
+    Promise.resolve(path.includes("/registrations?") ? people(new URL(path, "http://x").searchParams.get("page")) : campaign),
+  );
+  show({ status: "approved", can_change: false, registration_link: link });
+  open("Registrations");
+  fireEvent.click(await screen.findByRole("button", { name: "Next" }));
+  fireEvent.click(await screen.findByRole("button", { name: "Delete the registration of Test Person" }));
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Delete registration" }));
+  expect(await screen.findByText("First Person")).toBeInTheDocument();
+});
+
+it("has no list of people after the data was deleted", () => {
+  show({ status: "completed", can_change: false, data_deleted_at: "2027-01-28T07:00:00Z" });
+  expect(screen.getByText(/The data behind this campaign was deleted on 28 Jan 2027/)).toBeInTheDocument();
+  expect(screen.queryByRole("tab", { name: "Registrations" })).not.toBeInTheDocument();
+});
