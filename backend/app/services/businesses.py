@@ -206,7 +206,7 @@ async def resolve_duplicates(session: AsyncSession, run_id: UUID) -> list[UUID]:
 
     Pairs that need a person are stored as undecided.
     """
-    await _merge_one_at_a_time(session)
+    await merge_one_at_a_time(session)
     profiles = await _profiles(session)
     fresh = set(await session.scalars(select(RunBusiness.business_id).where(RunBusiness.research_run_id == run_id)))
     result = resolve(profiles, fresh, await _settled_pairs(session))
@@ -218,7 +218,7 @@ async def resolve_duplicates(session: AsyncSession, run_id: UUID) -> list[UUID]:
     return [item.keep for item in result.merges]
 
 
-async def _merge_one_at_a_time(session: AsyncSession) -> None:
+async def merge_one_at_a_time(session: AsyncSession) -> None:
     """Two runs or two people must not join the same records in opposite directions. Held until commit."""
     await session.execute(select(func.pg_advisory_xact_lock(7272742)))
 
@@ -408,7 +408,7 @@ async def _repoint_pairs(session: AsyncSession, *, keep: UUID, drop: UUID) -> No
 
 async def decide_duplicate(session: AsyncSession, candidate_id: UUID, user_id: UUID, same: bool) -> list[UUID]:
     """A person says whether two records are the same business. Returns the records whose scores may change."""
-    await _merge_one_at_a_time(session)
+    await merge_one_at_a_time(session)
     candidate = await session.get(DuplicateCandidate, candidate_id)
     if candidate is None:
         raise not_found("Duplicate suggestion")

@@ -81,6 +81,18 @@ async def reject_campaign(
     return Envelope(data=await views.campaign_detail(session, campaign_id))
 
 
+@router.post("/{campaign_id}/pause")
+async def close_registration(campaign_id: UUID, _: Operator, session: Session) -> Envelope[CampaignDetail]:
+    await campaigns.set_registration_open(session, campaign_id, is_open=False)
+    return Envelope(data=await views.campaign_detail(session, campaign_id))
+
+
+@router.post("/{campaign_id}/reopen")
+async def reopen_registration(campaign_id: UUID, _: Operator, session: Session) -> Envelope[CampaignDetail]:
+    await campaigns.set_registration_open(session, campaign_id, is_open=True)
+    return Envelope(data=await views.campaign_detail(session, campaign_id))
+
+
 @router.post("/{campaign_id}/request-revision")
 async def request_revision(
     campaign_id: UUID, body: TurnDown, reviewer: Reviewer, session: Session

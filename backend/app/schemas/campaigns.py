@@ -137,6 +137,8 @@ class CampaignDetail(CampaignListItem):
     decisions: list[Decision]
     # Empty until a person has approved the campaign and the workflow has opened its page.
     registration_link: RegistrationLink | None
+    # Set once the businesses and registrations behind this campaign have been deleted.
+    data_deleted_at: datetime | None
 
 
 class MessageInput(RequestModel):

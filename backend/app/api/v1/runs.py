@@ -9,8 +9,8 @@ from app.models import ResearchRun
 from app.schemas.businesses import Source
 from app.schemas.common import Envelope, Page
 from app.schemas.runs import ExecutionLog, PlanConfirm, RunDetail, RunListItem
-from app.security import Authenticated, Operator
-from app.services import business_views, logs, runs
+from app.security import Admin, Authenticated, Operator
+from app.services import business_views, logs, retention, runs
 
 router = APIRouter(prefix="/runs", tags=["runs"])
 
@@ -68,4 +68,17 @@ async def cancel(run_id: UUID, _: Operator, session: Session) -> Envelope[RunDet
 @router.post("/{run_id}/resume")
 async def resume(run_id: UUID, _: Operator, session: Session) -> Envelope[RunDetail]:
     await runs.resume_failed(session, run_id)
+    return Envelope(data=await runs.run_detail(session, run_id))
+
+
+@router.post("/{run_id}/mark-reviewed")
+async def mark_reviewed(run_id: UUID, user: Admin, session: Session) -> Envelope[RunDetail]:
+    """Closes the research. What it collected is deleted 30 days later."""
+    await retention.mark_reviewed(session, run_id, user.id)
+    return Envelope(data=await runs.run_detail(session, run_id))
+
+
+@router.post("/{run_id}/undo-review")
+async def undo_review(run_id: UUID, _: Admin, session: Session) -> Envelope[RunDetail]:
+    await retention.undo_review(session, run_id)
     return Envelope(data=await runs.run_detail(session, run_id))

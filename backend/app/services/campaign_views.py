@@ -36,7 +36,7 @@ _AUDIENCE_SIZE = (
     .where(SegmentMember.segment_id == Campaign.segment_id)
     .correlate(Campaign)
     .scalar_subquery()
-)
+) + BusinessSegment.members_deleted
 
 
 async def list_campaigns(
@@ -80,7 +80,7 @@ def _item(campaign: Campaign, segment: BusinessSegment, audience_size: int) -> d
 async def campaign_detail(session: AsyncSession, campaign_id: UUID) -> schemas.CampaignDetail:
     row = (
         await session.execute(
-            select(Campaign, BusinessSegment, _AUDIENCE_SIZE, AcquisitionGoal.original_goal)
+            select(Campaign, BusinessSegment, _AUDIENCE_SIZE, AcquisitionGoal.original_goal, ResearchRun.purged_at)
             .join(BusinessSegment, BusinessSegment.id == Campaign.segment_id)
             .join(ResearchRun, ResearchRun.id == Campaign.research_run_id)
             .join(AcquisitionGoal, AcquisitionGoal.id == ResearchRun.goal_id)
@@ -89,7 +89,7 @@ async def campaign_detail(session: AsyncSession, campaign_id: UUID) -> schemas.C
     ).one_or_none()
     if row is None:
         raise not_found("Campaign")
-    campaign, segment, size, goal = row
+    campaign, segment, size, goal, deleted_at = row
     rules = campaign_rules()
     offers = list(
         await session.scalars(
@@ -135,6 +135,7 @@ async def campaign_detail(session: AsyncSession, campaign_id: UUID) -> schemas.C
         conditions=list(rules.conditions.values()),
         decisions=await approvals.history(session, campaign_id),
         registration_link=await _registration_link(session, campaign_id),
+        data_deleted_at=deleted_at,
     )
 
 

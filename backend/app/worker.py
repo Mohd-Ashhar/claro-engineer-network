@@ -6,12 +6,14 @@ import logging
 import os
 import signal
 import socket
+import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from typing import Any
 from uuid import UUID
 
 import psycopg
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 from langgraph.types import Command
 from psycopg.rows import dict_row
@@ -26,7 +28,7 @@ from app.llm.anthropic_provider import AnthropicProvider
 from app.llm.base import LLMError
 from app.logging_setup import configure_logging
 from app.models import AcquisitionGoal, ResearchRun, WorkflowEvent
-from app.services import outbox, runs
+from app.services import outbox, retention, runs
 from app.sources.fetcher import Fetcher
 from app.sources.search import search_provider
 
@@ -35,6 +37,7 @@ logger = logging.getLogger("claro.worker")
 # The database is unavailable, which says nothing about the run itself.
 _INFRASTRUCTURE = (OperationalError, InterfaceError, psycopg.OperationalError, psycopg.InterfaceError, PoolTimeout)
 _BUSY_RETRY_SECONDS = 2.0
+_CLEAN_UP_EVERY_SECONDS = 3600.0
 
 
 class Worker:
@@ -45,8 +48,12 @@ class Worker:
 
     async def run_forever(self, stop: asyncio.Event) -> None:
         logger.info("worker %s started", self.name)
+        clean_up_at = 0.0
         while not stop.is_set():
             try:
+                if time.monotonic() >= clean_up_at:
+                    await self.clean_up()
+                    clean_up_at = time.monotonic() + _CLEAN_UP_EVERY_SECONDS
                 worked = await self._until_stopped(stop)
             except _INFRASTRUCTURE as exc:
                 logger.error("database unavailable: %s", type(exc).__name__)
@@ -55,6 +62,30 @@ class Worker:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(stop.wait(), get_settings().worker_poll_seconds)
         logger.info("worker %s stopped", self.name)
+
+    async def clean_up(self) -> list[UUID]:
+        """Delete the data of every run whose 30 days are over. Returns the runs."""
+        retention.delete_old_searches(get_settings().search_cache_dir)
+        async with transaction() as session:
+            waiting = await retention.due(session)
+        done = []
+        for run_id in waiting:
+            try:
+                # The saved steps of the workflow first: if this stops halfway, the run is still due next time.
+                if isinstance(self.graph.checkpointer, BaseCheckpointSaver):
+                    await self.graph.checkpointer.adelete_thread(str(run_id))
+                async with transaction() as session:
+                    counts = await retention.purge(session, run_id)
+            except _INFRASTRUCTURE:
+                raise
+            except Exception:
+                # One run that cannot be deleted must not keep the others.
+                logger.exception("the data of run %s could not be deleted", run_id)
+                continue
+            if counts is not None:
+                logger.info("deleted the data of run %s: %s", run_id, counts)
+                done.append(run_id)
+        return done
 
     async def _until_stopped(self, stop: asyncio.Event) -> bool:
         """Do one piece of work, giving it up straight away if the process must stop."""

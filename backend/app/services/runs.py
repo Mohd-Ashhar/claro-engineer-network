@@ -20,10 +20,11 @@ from app.models import (
     ResearchRun,
     RunBusiness,
     SearchQuery,
+    User,
 )
 from app.models import DuplicateCandidate as Duplicate
 from app.models import SourceDocument as Source
-from app.schemas.runs import GoalCreate, RunDetail, RunListItem, RunMetrics, Stage
+from app.schemas.runs import GoalCreate, RunDetail, RunListItem, RunMetrics, RunReview, Stage
 from app.services import execution_log, outbox
 from app.services.businesses import at_least, undecided_in_run
 from app.services.geography import coverage_message, geography
@@ -140,6 +141,8 @@ async def resume_failed(session: AsyncSession, run_id: UUID) -> ResearchRun:
     run = await _locked_run(session, run_id)
     if run.status != "failed":
         raise AppError(409, "not_failed", "Only a failed run can be resumed.")
+    if run.reviewed_at is not None:
+        raise AppError(409, "run_reviewed", "This research is closed: it has been marked as reviewed.")
     run.status, run.error_message, run.completed_at = "pending", None, None
     run.execution_config = {**run.execution_config, "recoveries": 0}
     await _set_goal_status(session, run.goal_id, "running")
@@ -296,9 +299,22 @@ async def run_detail(session: AsyncSession, run_id: UUID) -> RunDetail:
         stages=await _stages(session, run),
         metrics=await metrics(session, run),
         report=(run.final_summary or {}).get("report"),
+        review=await _review(session, run),
         error_message=run.error_message,
         started_at=run.started_at,
         completed_at=run.completed_at,
+    )
+
+
+async def _review(session: AsyncSession, run: ResearchRun) -> RunReview | None:
+    if run.reviewed_at is None:
+        return None
+    reviewer = await session.get(User, run.reviewed_by)
+    return RunReview(
+        reviewed_at=run.reviewed_at,
+        reviewed_by=(reviewer.full_name or reviewer.email) if reviewer else None,
+        delete_after=run.purge_after,
+        deleted_at=run.purged_at,
     )
 
 
@@ -357,6 +373,9 @@ async def _stages(session: AsyncSession, run: ResearchRun) -> list[Stage]:
 
 
 async def metrics(session: AsyncSession, run: ResearchRun) -> RunMetrics:
+    if run.final_metrics is not None:
+        return RunMetrics.model_validate(run.final_metrics)
+
     async def count(model: Any, *where: ColumnElement[bool]) -> int:
         query = select(func.count()).select_from(model).where(model.research_run_id == run.id, *where)
         return await session.scalar(query) or 0

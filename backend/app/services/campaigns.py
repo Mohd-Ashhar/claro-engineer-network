@@ -26,6 +26,7 @@ from app.schemas.campaigns import CampaignProblem, CampaignUpdate, OfferCheck, O
 from app.services.budget import Terms, check_offers, combined_reward, required_budget, rupees
 from app.services.campaign_rules import Problem, campaign_rules
 from app.services.redaction import clean
+from app.services.retention import require_open
 from app.services.wording import (
     LANGUAGE_NAMES,
     check_amounts,
@@ -383,10 +384,24 @@ async def submit(session: AsyncSession, campaign_id: UUID, version: int) -> None
     campaign = await _locked(session, campaign_id, version)
     if campaign.campaign_status == "pending_approval":
         raise AppError(409, "invalid_transition", "This campaign is already waiting for approval.")
+    await require_open(session, campaign.research_run_id)
     if problems := await review(session, campaign, await uncommitted_budget(session)):
         details = [asdict(p) for p in problems]
         raise AppError(409, "campaign_has_problems", "Solve the open problems of this campaign first.", details)
     campaign.campaign_status = "pending_approval"
+    await session.flush()
+
+
+async def set_registration_open(session: AsyncSession, campaign_id: UUID, *, is_open: bool) -> None:
+    """Close the registration page of an approved campaign for a while, or open it again. The approval stands."""
+    campaign = await session.get(Campaign, campaign_id, with_for_update=True)
+    if campaign is None:
+        raise not_found("Campaign")
+    current, wanted = ("paused", "approved") if is_open else ("approved", "paused")
+    if campaign.campaign_status != current:
+        problem = "is not closed" if is_open else "is not open"
+        raise AppError(409, "invalid_transition", f"The registration page of this campaign {problem}.")
+    campaign.campaign_status = wanted
     await session.flush()
 
 

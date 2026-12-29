@@ -135,6 +135,15 @@ class RunReport(ApiModel):
     limitations: list[str]
 
 
+class RunReview(ApiModel):
+    """A person has closed the research, which sets the day its data is deleted."""
+
+    reviewed_at: datetime
+    reviewed_by: str | None
+    delete_after: datetime
+    deleted_at: datetime | None
+
+
 class RunDetail(RunListItem):
     goal_id: UUID
     target_count: int
@@ -144,6 +153,7 @@ class RunDetail(RunListItem):
     metrics: RunMetrics
     # Written when the last campaign has been decided.
     report: RunReport | None
+    review: RunReview | None
     error_message: str | None
     started_at: datetime | None
     completed_at: datetime | None
