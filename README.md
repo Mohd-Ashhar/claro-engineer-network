@@ -12,7 +12,7 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | 3 | Evidence checks and scoring | Done |
 | 4 | Campaigns in English and Telugu, budget limits | Done |
 | 5 | Approval, registration, leaderboard, learning | Done |
-| 6 | Retention, evaluation, end-to-end tests | Planned |
+| 6 | Retention, evaluation, end-to-end tests | Done |
 | 7 | AWS deployment and remaining documents | Planned |
 
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design and marks what is not built yet.
@@ -43,6 +43,14 @@ Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; log
 
 After a campaign is approved, its page shows the registration link. The link starts with `CLARO_PUBLIC_BASE_URL`, and nobody needs an account to open it. The leaderboard is at `/network/leaderboard`.
 
+### Evaluate a run
+
+Open **Evaluations**, choose a finished run and draw its cases. People then answer them one by one. The report appears when all cases have an answer, and `python -m scripts.evaluation report RUN_ID --write` saves it to `docs/EVAL_REPORT.md`.
+
+### Delete the data of a run
+
+An administrator marks a finished run as reviewed at the bottom of its page. The worker deletes its data 30 days later. `CLARO_RETENTION_DAYS` changes the number of days. The registration notice in `backend/config/registration.yaml` and the dialog on the run page name 30 days too, so change them together.
+
 ## Checks
 
 ```bash
@@ -55,6 +63,12 @@ npm run lint && npm run typecheck && npm test && npm run build
 
 Backend tests need the local Supabase stack. Each test worker uses its own temporary database, so your local data is not touched. To check a finished run against its sources, use `python -m scripts.audit_run RUN_ID`: every quote must be in its source word for word, every business must be tied to the area, every point must rest on evidence proven to be about that business, every campaign must keep the limits and promise nothing, registration may be open only for campaigns that a person approved, and no contact details may be stored.
 
+`tests/integration/test_end_to_end.py` tells the whole story in one test, from the goal to the deletion of its data. Everything outside the app is made up there. The tests in `tests/live` call Claude, Tavily and the official register for real. They are skipped unless you ask for them, and cost less than one US cent and one search credit:
+
+```bash
+CLARO_LIVE=1 .venv/bin/pytest tests/live
+```
+
 After changing an API response, run `python -m scripts.export_openapi` in `backend`, then `npm run types` in `frontend`.
 
 ## Layout
@@ -63,7 +77,7 @@ After changing an API response, run `python -m scripts.export_openapi` in `backe
 |---|---|
 | `backend/app` | FastAPI routes, business rules, models, research workflow and worker |
 | `backend/config` | Supported area, publishers, scoring rules, offers and campaign rules, registration texts and points |
-| `backend/scripts` | Migrations, local setup, user creation, run audit |
+| `backend/scripts` | Migrations, local setup, user creation, run audit, evaluation |
 | `frontend/src` | Next.js screens; API types are generated |
 | `supabase/migrations` | Schema, database-enforced rules, access control |
 | `deploy` | Docker Compose |

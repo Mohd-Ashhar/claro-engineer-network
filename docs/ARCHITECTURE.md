@@ -37,7 +37,7 @@ Three choices shape everything else:
 | Campaigns | `business_segments`, `business_segment_members`, `campaigns`, `campaign_messages`, `campaign_offers`, `budget_pools`, `approvals`, `campaign_invitations` |
 | Workflow | `workflow_outbox` |
 | Network | `registrations`, `leaderboard_points`, `campaign_events`, `learning_recommendations` |
-| Operations | `agent_execution_logs`, `ai_evaluations`, `provider_pricing`, `users` |
+| Operations | `agent_execution_logs`, `ai_evaluations`, `evaluation_conclusions`, `provider_pricing`, `users` |
 
 - **One business, many runs.** `businesses` holds one canonical record. `research_run_businesses` links it to each run that found it and says whether it is based in the area or only serves it.
 - **Identifiers are unique per business, not globally.** Two unmerged records may share a registration number while a person reviews them.
@@ -243,6 +243,8 @@ The registration page is in English and Telugu and works on a phone. It shows th
 
 The public leaderboard shows the chosen name, district, state, points and offers, and nothing else. Full names and business names are visible only to operations managers and administrators.
 
+**Closing a page.** An operations manager can close the registration page of an approved campaign and open it again. The approval and its budget stay as they are. Someone who asks to be removed can be deleted from the list of registrations, together with the points and the place on the leaderboard.
+
 ## Outcomes and learning
 
 Outcomes come from people who agreed to test an invitation. An operations manager records whether tester T01 opened, joined or ignored it, and which offer mattered most. The app tracks nobody. Registrations are counted separately, because the app cannot know who else saw the link.
@@ -259,8 +261,59 @@ On request, one model call suggests what to try next. The model gets the figures
 
 - The descriptions of the offers are in English on the Telugu page as well, because that is the text the reviewer approved.
 - Nobody checks what a person states when registering. Offers therefore apply only after Claro has confirmed the registration, which happens outside the app.
-- There is no button yet to pause or close an approved campaign, or to delete a registration. **(planned)**
 - One person can register for two campaigns, and would then appear twice on the leaderboard.
+
+## Retention
+
+An administrator marks a finished run as reviewed. Thirty days later the worker deletes what the run collected. It looks for due runs when it starts and then every hour. Until that day the administrator can take the review back.
+
+| Deleted | Kept |
+|---|---|
+| Sources, search queries, quotes, scores, duplicate decisions, workflow state | The goal, the plan, the figures and the closing report |
+| Businesses that no other run found | Businesses that another run found, with the scores of that run |
+| Registrations, their points and the outcomes that came from them | Campaign texts, offers, decisions and the committed budget |
+| Contents of the evaluation cases and the notes on them | The answers, the report, the costs, and outcomes recorded for anonymous testers |
+
+- **One transaction.** Either everything goes or nothing does. If one run cannot be deleted, the error is logged and the others continue.
+- **The figures are saved first,** because they are normally counted from the rows that disappear.
+- **Open registration pages close** on that day. Nothing new can be started from a run that is marked as reviewed.
+- **The notice on the registration page** states the deletion. Its version is stored with each consent.
+
+The assignment asks for deletion "30 days following review". This is one reading of it: the review of the whole run, not of each campaign. Backups of the hosted database are outside the app and follow the settings of Supabase.
+
+## Evaluation
+
+People check the AI's work, and the report contains only what they answered. Thirty cases are drawn from one finished run with a fixed seed, so nobody picks them by hand: 10 on reading businesses, 5 on duplicates, 5 on evidence, 5 on trust scores and 5 on campaign texts. Rare and weak results are included on purpose.
+
+- **Blind where it matters.** For duplicates and trust scores, the AI's result stays hidden until the person has answered. After that the answer is final. The API does not send the hidden result, so it cannot be found in the browser either.
+- **No default answers.** Nothing is selected in advance, and "I cannot judge this" needs a reason. Such a case counts neither as correct nor as wrong.
+- **No early report.** The API refuses it until every case has an answer and a person has written down the worst mistake and what to do about it.
+- **The cases are copies.** Later changes to a business do not change what was judged.
+
+`config/evaluation.yaml` holds the sample and the limits for a campaign to count as correct. `python -m scripts.evaluation report RUN_ID --write` saves the report as `docs/EVAL_REPORT.md`.
+
+**Limits of the evaluation**
+
+- Thirty cases from one run give an indication, not a proof. The percentages are not weighted by how often each result occurs.
+- It shows whether the businesses that were read are right, not which ones were overlooked.
+
+## Server size
+
+Measured on 29 December 2026 with the ARM64 images from `deploy/docker-compose.yml`: one real research run of just under five minutes, while three clients kept reading the API, and then ten clients loading pages without pause. The figures are the highest memory that could not be given back.
+
+| Container | Peak |
+|---|---|
+| Worker, while it reads the official registers | 409 MB |
+| Web | 120 MB |
+| API | 116 MB |
+| **All together, if they peak at the same moment** | **645 MB** |
+
+- Reading the registers four times in a row did not raise the worker's peak, and one worker handles one run at a time.
+- About 500 MB more is allowed for the operating system, Docker, Caddy, and the CloudWatch and Session Manager agents. That part is an estimate and will be checked on the server.
+- This adds up to about 1.15 GB, so a `t4g.small` with 2 GB is enough. The database runs at Supabase and needs no memory here.
+- Under that load the API answered in 34 ms in the median and 133 ms in 95 of 100 cases.
+
+Building the web image needs more memory than running it, so the images are built elsewhere and not on the server.
 
 ## Technology
 
