@@ -12,7 +12,15 @@ from app.config import get_settings
 from app.errors import AppError, not_found, require_no_contact_details
 from app.graph.contracts import PlannedQuery, SearchPlan
 from app.graph.state import STAGES
-from app.models import AcquisitionGoal, AgentExecutionLog, BusinessEvidence, ResearchRun, RunBusiness, SearchQuery
+from app.models import (
+    AcquisitionGoal,
+    AgentExecutionLog,
+    BusinessEvidence,
+    Campaign,
+    ResearchRun,
+    RunBusiness,
+    SearchQuery,
+)
 from app.models import DuplicateCandidate as Duplicate
 from app.models import SourceDocument as Source
 from app.schemas.runs import GoalCreate, RunDetail, RunListItem, RunMetrics, Stage
@@ -303,7 +311,10 @@ def _awaiting(run: ResearchRun, plan: SearchPlan | None) -> Literal["plan_confir
 
 
 async def _stages(session: AsyncSession, run: ResearchRun) -> list[Stage]:
-    """Built from logged events only. A stage with no event has not started."""
+    """Built from logged events. A stage with no event has not started.
+
+    The approval is read from the campaigns, because people can also decide after the run has ended.
+    """
     log = AgentExecutionLog
     rows = await session.scalars(
         select(log).where(log.research_run_id == run.id, log.tool_name.is_(None)).order_by(log.created_at)
@@ -313,6 +324,13 @@ async def _stages(session: AsyncSession, run: ResearchRun) -> list[Stage]:
     for row in rows:
         latest[row.node_name] = row
         failures[row.node_name] = failures.get(row.node_name, 0) + (row.execution_status == "failed")
+    campaigns = set(
+        await session.scalars(
+            select(Campaign.campaign_status).where(
+                Campaign.research_run_id == run.id, Campaign.campaign_status != "draft"
+            )
+        )
+    )
     stages = []
     for key, label in STAGES.items():
         entry = latest.get(key)
@@ -321,6 +339,8 @@ async def _stages(session: AsyncSession, run: ResearchRun) -> list[Stage]:
             state = {"started": "running", "succeeded": "done", "failed": "failed", "skipped": "waiting"}[
                 entry.execution_status
             ]
+        if key == "human_approval" and campaigns:
+            state = "waiting" if campaigns & {"pending_approval", "needs_revision"} else "done"
         stages.append(
             Stage(
                 key=key,

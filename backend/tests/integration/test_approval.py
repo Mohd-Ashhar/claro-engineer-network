@@ -208,6 +208,11 @@ async def test_the_same_event_twice_opens_one_page(
     assert (await read(client, reviewer, run_id))["awaiting"] == "campaign_approval"
 
 
+async def approval_stage(client: httpx.AsyncClient, headers: Any, run_id: str) -> str:
+    run = await read(client, headers, run_id)
+    return next(s["state"] for s in run["stages"] if s["key"] == "human_approval")
+
+
 @pytest.mark.parametrize("ended", ["completed", "failed", "cancelled"])
 async def test_a_decision_counts_after_the_run_has_ended(
     client: httpx.AsyncClient, auth: Any, make_worker: Any, make_ready: Any, admin: Any, ended: str
@@ -215,9 +220,12 @@ async def test_a_decision_counts_after_the_run_has_ended(
     worker, reviewer = make_worker(FakeLLM()), auth("reviewer")
     approved, rejected = await make_ready(campaign_draft(), campaign_draft(), run_status=ended)
     await decide(client, reviewer, approved)
-    await decide(client, reviewer, rejected, "reject")
     await drain(worker)
     data = await get(client, reviewer, f"/campaigns/{approved}")
+    assert await approval_stage(client, reviewer, data["run_id"]) == "waiting"
+    await decide(client, reviewer, rejected, "reject")
+    await drain(worker)
+    assert await approval_stage(client, reviewer, data["run_id"]) == "done"
     assert data["registration_link"] and invitations_of(admin, rejected) == 0
     run = await read(client, reviewer, data["run_id"])
     assert (run["status"], run["report"]["campaigns"]) == (ended, {"approved": 1, "rejected": 1})
