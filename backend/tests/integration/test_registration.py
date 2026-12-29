@@ -63,7 +63,7 @@ async def test_the_page_shows_what_was_approved_and_nothing_else(client: httpx.A
         ("referral_bonus", 10, True)
     ]
     assert data["offers"][0]["conditions"][0]["te"] != data["offers"][0]["conditions"][0]["en"]
-    assert (data["districts"], data["consent_version"]) == (["Warangal", "Hanamkonda"], "v1")
+    assert (data["districts"], data["consent_version"]) == (["Warangal", "Hanamkonda"], "v2")
     # Nothing about costs, the research or who was invited.
     for inside in ("budget", "3000", "rationale", "run_id", "campaign_id", "score"):
         assert inside not in reply.text
@@ -124,7 +124,7 @@ async def test_a_registration_reaches_the_leaderboard(
     ]
     operator = auth("operations_manager")
     (row,) = await get(client, operator, f"/campaigns/{campaign}/registrations")
-    assert (row["full_name"], row["points"], row["consent_version"]) == ("Test Person One", 100, "v1")
+    assert (row["full_name"], row["points"], row["consent_version"]) == ("Test Person One", 100, "v2")
     assert (await get(client, operator, f"/campaigns/{campaign}"))["registration_link"]["registrations"] == 1
     # The outcome comes from the registration itself.
     events = admin.execute(
@@ -233,3 +233,40 @@ async def test_the_public_pages_are_limited(client: httpx.AsyncClient, open_page
     replies = [(await send(client, page, full_name="")).status_code for _ in range(11)]
     assert replies == [422] * 10 + [429]
     assert (await client.get(page)).status_code == 200
+
+
+# --- Closing the page and deleting a registration ------------------------------
+
+
+async def test_a_page_can_be_closed_for_a_while(client: httpx.AsyncClient, auth: Any, open_page: Any) -> None:
+    (campaign, page), operator = await open_page(), auth("operations_manager")
+    path = f"/api/v1/campaigns/{campaign}"
+    assert error(await client.post(f"{path}/pause", headers=auth("reviewer"))) == (403, "forbidden")
+    assert error(await client.post(f"{path}/reopen", headers=operator)) == (409, "invalid_transition")
+    closed = (await client.post(f"{path}/pause", headers=operator)).json()["data"]
+    assert (closed["status"], float(closed["committed_budget"])) == ("paused", 3000)
+    assert error(await send(client, page)) == (404, "invitation_not_found")
+    assert (await client.post(f"{path}/reopen", headers=operator)).json()["data"]["status"] == "approved"
+    assert (await send(client, page)).status_code == 201
+
+
+async def test_a_person_can_be_deleted_on_request(
+    client: httpx.AsyncClient, auth: Any, open_page: Any, admin: Any
+) -> None:
+    admin.execute("truncate registrations cascade")
+    (campaign, page), operator = await open_page(), auth("operations_manager")
+    for name in ("SunnyOne", "SunnyTwo"):
+        assert (await send(client, page, display_name=name)).status_code == 201
+    listed = await get(client, operator, f"/campaigns/{campaign}/registrations")
+    leaving = next(r["id"] for r in listed if r["display_name"] == "SunnyOne")
+    path = f"/api/v1/campaigns/{campaign}/registrations/{leaving}"
+    assert error(await client.delete(path, headers=auth("reviewer"))) == (403, "forbidden")
+    wrong = f"/api/v1/campaigns/{uuid4()}/registrations/{leaving}"
+    assert error(await client.delete(wrong, headers=operator)) == (404, "not_found")
+    assert (await client.delete(path, headers=operator)).status_code == 204
+    assert error(await client.delete(path, headers=operator)) == (404, "not_found")
+    left = (await client.get("/api/v1/leaderboard")).json()["data"]
+    assert [row["display_name"] for row in left] == ["SunnyTwo"]
+    for table in ("leaderboard_points", "campaign_events"):
+        query = f"select count(distinct registration_id) n from {table} where registration_id is not null"
+        assert admin.execute(query).fetchone()["n"] == 1

@@ -1,7 +1,7 @@
 # What the registration page says and what a registration is worth. The Telugu texts still need a reader's check.
 
 # Raise the version whenever the notice or the consent text changes. A registration stores the version it agreed to.
-consent_version: v1
+consent_version: v2
 consent:
   en: >-
     I have read this notice. I agree that Claro Energy stores and uses these details as described, and that my
@@ -14,12 +14,12 @@ privacy:
     - We store what you enter here. We use it to build the partner network and to see which invitations work.
     - Everyone can see your leaderboard name, district, points and offers. Your full name and business name are visible only to Claro staff.
     - Do not enter phone numbers, addresses, Aadhaar, PAN or bank details. We do not need them.
-    - To have your details corrected or deleted, ask the person who sent you this invitation.
+    - We delete your details 30 days after Claro has finished reviewing this campaign. To have them corrected or deleted earlier, ask the person who sent you this invitation.
   te:
     - మీరు ఇక్కడ ఇచ్చే వివరాలను మేము భద్రపరుస్తాము. భాగస్వాముల నెట్‌వర్క్‌ను నిర్మించడానికి, ఏ ఆహ్వానాలు ఉపయోగపడుతున్నాయో తెలుసుకోవడానికి వాటిని ఉపయోగిస్తాము.
     - మీ లీడర్‌బోర్డ్ పేరు, జిల్లా, పాయింట్లు, ఆఫర్లు అందరికీ కనిపిస్తాయి. మీ పూర్తి పేరు, వ్యాపారం పేరు క్లారో సిబ్బందికి మాత్రమే కనిపిస్తాయి.
     - ఫోన్ నంబర్లు, చిరునామాలు, ఆధార్, పాన్ లేదా బ్యాంక్ వివరాలు ఇవ్వకండి. అవి మాకు అవసరం లేదు.
-    - మీ వివరాలను సరిచేయడానికి లేదా తొలగించడానికి, మీకు ఈ ఆహ్వానం పంపిన వ్యక్తిని అడగండి.
+    - క్లారో ఈ ప్రచారాన్ని సమీక్షించడం పూర్తి చేసిన 30 రోజుల తర్వాత మీ వివరాలను తొలగిస్తాము. వాటిని సరిచేయడానికి లేదా అంతకంటే ముందే తొలగించడానికి, మీకు ఈ ఆహ్వానం పంపిన వ్యక్తిని అడగండి.
 
 about:
   en: >-

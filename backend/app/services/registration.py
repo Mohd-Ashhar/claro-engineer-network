@@ -1,8 +1,9 @@
 """The public registration page of an approved campaign."""
 
+import logging
 from uuid import UUID, uuid4
 
-from sqlalchemy import func, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -14,6 +15,8 @@ from app.services.campaign_rules import campaign_rules
 from app.services.geography import coverage_message, geography
 from app.services.redaction import redact_text
 from app.services.registration_rules import registration_rules
+
+logger = logging.getLogger(__name__)
 
 
 async def _open_campaign(session: AsyncSession, token: str) -> Campaign:
@@ -171,3 +174,15 @@ async def list_registrations(
         for r, total in rows
     ]
     return items, await _count(session, campaign_id)
+
+
+async def delete_registration(session: AsyncSession, campaign_id: UUID, registration_id: UUID) -> None:
+    deleted = await session.scalar(
+        delete(Registration)
+        .where(Registration.id == registration_id, Registration.campaign_id == campaign_id)
+        .returning(Registration.id)
+    )
+    if deleted is None:
+        raise not_found("Registration")
+    # Only the ID: a log entry must not keep what was just deleted.
+    logger.info("registration %s of campaign %s deleted on request", registration_id, campaign_id)

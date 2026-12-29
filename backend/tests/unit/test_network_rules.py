@@ -8,6 +8,7 @@ from uuid import uuid4
 
 import pytest
 
+from app.config import get_settings
 from app.errors import AppError
 from app.models import CampaignEvent
 from app.schemas.runs import RunMetrics
@@ -145,3 +146,9 @@ def test_addresses_do_not_fill_the_memory(monkeypatch: pytest.MonkeyPatch) -> No
         check(SimpleNamespace(client=SimpleNamespace(host=str(n))))  # type: ignore[arg-type]
         clock.now += 61
     assert len(rate_limit._calls) <= 3
+
+
+def test_the_notice_names_the_real_retention_period() -> None:
+    days, privacy = str(get_settings().retention_days), registration_rules().privacy
+    for texts in (privacy.en, privacy.te):
+        assert any(days in sentence for sentence in texts)

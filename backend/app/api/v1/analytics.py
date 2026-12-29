@@ -60,3 +60,9 @@ async def list_registrations(
 ) -> Envelope[list[RegistrationListItem]]:
     items, total = await registration.list_registrations(session, campaign_id, offset=page.offset, limit=page.limit)
     return Envelope(data=items, meta=page.meta(total))
+
+
+@router.delete("/campaigns/{campaign_id}/registrations/{registration_id}", status_code=204)
+async def delete_registration(campaign_id: UUID, registration_id: UUID, _: Operator, session: Session) -> None:
+    """For a person who asks for it. Their points and their row on the leaderboard go too."""
+    await registration.delete_registration(session, campaign_id, registration_id)
