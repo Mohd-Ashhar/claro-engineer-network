@@ -11,11 +11,12 @@ export function RunCampaigns({ run }: { run: Schemas["RunDetail"] }) {
   const step = (key: string) => run.stages.find((s) => s.key === key)?.state;
   const grouped = step("business_segmentation") === "done";
   const written = step("campaign_generation") === "done";
+  const waiting = run.awaiting === "campaign_approval";
   const query = useQuery({
     queryKey: ["campaigns", "run", run.id, step("offer_validator")],
     queryFn: () => api<Schemas["CampaignListItem"][]>(`/campaigns?run_id=${run.id}`),
     enabled: grouped,
-    refetchInterval: grouped && !written ? 3_000 : false,
+    refetchInterval: grouped && !written ? 3_000 : waiting ? 15_000 : false,
   });
   if (!grouped || !query.data) return null;
   const campaigns = query.data;

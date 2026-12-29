@@ -12,7 +12,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button, buttonVariants } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { api, apiPage, type Schemas } from "@/lib/api/client";
-import { formatDateTime, formatUsd } from "@/lib/format";
+import { formatDateTime, formatRupees, formatUsd } from "@/lib/format";
 import { label } from "@/lib/labels";
 import { usePermissions } from "@/lib/session";
 import { DuplicateReview } from "./duplicate-review";
@@ -53,9 +53,10 @@ function RunView({ run }: { run: Run }) {
     },
     onError: (error) => toast.error(error.message),
   });
-  const active = moving || run.status === "paused";
-  const plan = run.plan && <PlanReview key={run.awaiting ?? "decided"} run={run} plan={run.plan} canEdit={canOperate} />;
   const planOpen = run.awaiting === "plan_confirmation";
+  // Once the campaigns wait for a person, the research is done and cannot be cancelled.
+  const canCancel = (moving || run.status === "paused") && run.awaiting !== "campaign_approval";
+  const plan = run.plan && <PlanReview key={planOpen ? "open" : "decided"} run={run} plan={run.plan} canEdit={canOperate} />;
 
   return (
     <>
@@ -70,7 +71,7 @@ function RunView({ run }: { run: Run }) {
         actions={
           canOperate && (
             <>
-              {active && (
+              {canCancel && (
                 <Button variant="outline" disabled={change.isPending} onClick={() => change.mutate("cancel")}>
                   Cancel research
                 </Button>
@@ -97,6 +98,7 @@ function RunView({ run }: { run: Run }) {
         </div>
         <div className="min-w-0 space-y-6">
           {planOpen && plan}
+          {run.report && <Report report={run.report} />}
           {run.metrics.businesses > 0 && <Found run={run} />}
           {run.metrics.businesses_verified > 0 && <Checked run={run} />}
           <RunCampaigns run={run} />
@@ -137,12 +139,40 @@ function Found({ run }: { run: Run }) {
           {atLeast < businesses && `${businesses} records, of which some may be the same business. `}
           {merged > 0 && `${merged} ${merged === 1 ? "duplicate was" : "duplicates were"} joined. `}
           {undecided > 0 && `${undecided} ${undecided === 1 ? "pair needs" : "pairs need"} a person to decide. `}
-          {run.status === "completed" && atLeast < target && "The searches found no more in this area."}
+          {(run.status === "completed" || run.awaiting === "campaign_approval") &&
+            atLeast < target && "The searches found no more in this area."}
         </p>
       </div>
       <Link href={`/dashboard/businesses?run_id=${run.id}`} className={buttonVariants()}>
         View businesses
       </Link>
+    </section>
+  );
+}
+
+/** Written by the last step of the run. Says what the result does not show before anyone relies on it. */
+function Report({ report }: { report: Schemas["RunReport"] }) {
+  const approved = report.campaigns.approved ?? 0;
+  return (
+    <section className="space-y-3 rounded-lg border bg-card p-4">
+      <div>
+        <h2 className="font-medium">Run finished</h2>
+        <p className="text-sm text-muted-foreground">
+          {approved} {approved === 1 ? "campaign" : "campaigns"} approved,{" "}
+          {formatRupees(report.budget_committed)} of the budget committed. AI cost {formatUsd(report.ai_cost)}, search
+          cost {formatUsd(report.search_cost)}.
+        </p>
+      </div>
+      {report.limitations.length > 0 && (
+        <div className="space-y-1 text-sm">
+          <h3 className="font-medium">Keep in mind</h3>
+          <ul className="list-disc space-y-0.5 pl-5 text-muted-foreground">
+            {report.limitations.map((text) => (
+              <li key={text}>{text}</li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   );
 }
