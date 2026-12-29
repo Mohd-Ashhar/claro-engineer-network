@@ -63,6 +63,7 @@ put compose file://deploy/docker-compose.prod.yml
 put caddyfile file://deploy/Caddyfile
 put site "$site"
 put version "$version"
+put update file://deploy/aws/update.sh
 command=$(aws ssm send-command --instance-ids "$server" --document-name AWS-RunShellScript \
   --parameters commands=/usr/local/bin/claro-update --query Command.CommandId --output text)
 state=Pending

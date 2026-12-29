@@ -161,7 +161,7 @@ Resources:
                 Resource: "*"
               - Sid: OwnSettings
                 Effect: Allow
-                Action: [ssm:GetParameter, ssm:GetParametersByPath]
+                Action: [ssm:GetParameter, ssm:GetParameters, ssm:GetParametersByPath]
                 Resource:
                   - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/*"
               - Sid: RegistrySignIn
@@ -187,8 +187,9 @@ Resources:
     Properties: { Roles: [!Ref ServerRole] }
 
   # --- The server --------------------------------------------------------------------------------------------
-  # Nothing on it is precious: the data is in Supabase and the images are in ECR. Changing UserData or the image
-  # replaces it. Certificates are then requested again, which works a few times per week.
+  # Nothing on it is precious: the data is in Supabase and the images are in ECR. A newer system image replaces it
+  # when the stack is updated. Certificates are then requested again, which works a few times per week.
+  # A change of UserData only restarts the server. The script does not run a second time.
   Server:
     Type: AWS::EC2::Instance
     DependsOn: [RouteOut, SubnetRoutes]
@@ -249,39 +250,15 @@ Resources:
           /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
             -c file:/opt/aws/amazon-cloudwatch-agent/etc/claro.json
 
-          # Loads the released version. release.sh calls it, and so does every start of the server.
+          # What it runs comes with each release (update.sh), so it can change without a new server.
           cat > /usr/local/bin/claro-update <<'UPDATE'
           #!/bin/bash
           set -euo pipefail
-          umask 077
-          export AWS_DEFAULT_REGION=${AWS::Region}
-          export HOME=/root
-          here=/etc/claro
-          mkdir -p $here
-          exec 9> /run/claro.lock && flock 9
-
-          param() { aws ssm get-parameter --name "/${AWS::StackName}/files/$1" --query Parameter.Value --output text; }
-          released=$(aws ssm get-parameters-by-path --path /${AWS::StackName}/files --query 'length(Parameters)' --output text)
-          if [ "$released" -lt 4 ]; then echo "Nothing has been released yet."; exit 0; fi
-
-          param compose > $here/docker-compose.yml
-          param caddyfile > $here/Caddyfile
-          chmod 644 $here/Caddyfile
-          # Only root can read this file. Values are quoted, because Compose would otherwise replace a $ in them.
-          aws ssm get-parameters-by-path --path /${AWS::StackName}/env --with-decryption --output json \
-            | jq -r '.Parameters[] | (.Name | split("/") | last) + "=\u0027" + .Value + "\u0027"' > $here/env
-
-          export CLARO_REGION=${AWS::Region} CLARO_LOG_GROUP=/${AWS::StackName}/containers CLARO_ENV_FILE=$here/env
+          export HOME=/root AWS_DEFAULT_REGION=${AWS::Region} CLARO_STACK=${AWS::StackName}
           export CLARO_REGISTRY=${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${AWS::StackName}
-          CLARO_VERSION=$(param version) CLARO_SITE=$(param site) CLARO_CADDYFILE=$(sha256sum < $here/Caddyfile)
-          export CLARO_VERSION CLARO_SITE CLARO_CADDYFILE
-
-          aws ecr get-login-password | docker login --username AWS --password-stdin "$CLARO_REGISTRY" 2>/dev/null
-          cd $here
-          docker compose pull --quiet
-          docker compose up -d --remove-orphans --wait --wait-timeout 180
-          docker image prune -af > /dev/null
-          echo "Running version $CLARO_VERSION at $CLARO_SITE"
+          script=$(aws ssm get-parameters --names /${AWS::StackName}/files/update --query 'Parameters[0].Value' --output text)
+          if [ "$script" = None ]; then echo "Nothing has been released yet."; exit 0; fi
+          bash -c "$script"
           UPDATE
           chmod 755 /usr/local/bin/claro-update
 
