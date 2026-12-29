@@ -1,0 +1,61 @@
+# What the registration page says and what a registration is worth. The Telugu texts still need a reader's check.
+
+# Raise the version whenever the notice or the consent text changes. A registration stores the version it agreed to.
+consent_version: v1
+consent:
+  en: >-
+    I have read this notice. I agree that Claro Energy stores and uses these details as described, and that my
+    leaderboard name, district, points and offers are shown publicly.
+  te: >-
+    నేను ఈ నోటీసును చదివాను. ఇక్కడ వివరించిన విధంగా క్లారో ఎనర్జీ ఈ వివరాలను భద్రపరచి ఉపయోగించడానికి, నా లీడర్‌బోర్డ్ పేరు,
+    జిల్లా, పాయింట్లు, ఆఫర్లు అందరికీ కనిపించడానికి నేను అంగీకరిస్తున్నాను.
+privacy:
+  en:
+    - We store what you enter here. We use it to build the partner network and to see which invitations work.
+    - Everyone can see your leaderboard name, district, points and offers. Your full name and business name are visible only to Claro staff.
+    - Do not enter phone numbers, addresses, Aadhaar, PAN or bank details. We do not need them.
+    - To have your details corrected or deleted, ask the person who sent you this invitation.
+  te:
+    - మీరు ఇక్కడ ఇచ్చే వివరాలను మేము భద్రపరుస్తాము. భాగస్వాముల నెట్‌వర్క్‌ను నిర్మించడానికి, ఏ ఆహ్వానాలు ఉపయోగపడుతున్నాయో తెలుసుకోవడానికి వాటిని ఉపయోగిస్తాము.
+    - మీ లీడర్‌బోర్డ్ పేరు, జిల్లా, పాయింట్లు, ఆఫర్లు అందరికీ కనిపిస్తాయి. మీ పూర్తి పేరు, వ్యాపారం పేరు క్లారో సిబ్బందికి మాత్రమే కనిపిస్తాయి.
+    - ఫోన్ నంబర్లు, చిరునామాలు, ఆధార్, పాన్ లేదా బ్యాంక్ వివరాలు ఇవ్వకండి. అవి మాకు అవసరం లేదు.
+    - మీ వివరాలను సరిచేయడానికి లేదా తొలగించడానికి, మీకు ఈ ఆహ్వానం పంపిన వ్యక్తిని అడగండి.
+
+about:
+  en: >-
+    Claro Energy is an Indian solar company. It is building a network of solar installation partners in Warangal and
+    Hanamkonda. Joining is free.
+  te: >-
+    క్లారో ఎనర్జీ ఒక భారతీయ సోలార్ కంపెనీ. వరంగల్, హనుమకొండ జిల్లాల్లో సోలార్ ఇన్‌స్టాలేషన్ భాగస్వాముల నెట్‌వర్క్‌ను
+    నిర్మిస్తోంది. చేరడం ఉచితం.
+
+services:
+  installation: { en: Solar panel installation, te: సోలార్ ప్యానెల్ ఇన్‌స్టాలేషన్ }
+  maintenance: { en: Maintenance and repair, te: "నిర్వహణ, మరమ్మతులు" }
+  solar_pumps: { en: Solar water pumps, te: సోలార్ నీటి పంపులు }
+  solar_water_heaters: { en: Solar water heaters, te: సోలార్ వాటర్ హీటర్లు }
+  batteries_and_inverters: { en: Batteries and inverters, te: "బ్యాటరీలు, ఇన్వర్టర్లు" }
+
+# Decided by the server from the registration. The page cannot send points.
+points:
+  joined: 50
+  solar_experience: 30
+  multiple_services: 20
+
+# Names and conditions of the offers in campaigns.yaml, for the Telugu page.
+offers_te:
+  joining_kit: జాయినింగ్ కిట్
+  training_support: శిక్షణ సహాయం
+  referral_bonus: రిఫరల్ బోనస్
+  onboarding_assistance: నమోదు సహాయం
+  faster_payment: వేగవంతమైన చెల్లింపు
+conditions_te:
+  works_in_area: వరంగల్ లేదా హనుమకొండ జిల్లాలో పని చేస్తూ ఉండాలి
+  solar_experience: సోలార్ ఇన్‌స్టాలేషన్ లేదా నిర్వహణలో అనుభవం ఉండాలి
+  registration_confirmed: క్లారో మీ నమోదును నిర్ధారించి ఉండాలి
+  one_per_engineer: ప్రతి ఇంజనీర్‌కు ఈ ఆఫర్ ఒక్కసారి మాత్రమే
+
+# How many consenting testers an observation needs before it is more than a first impression.
+sample_sizes:
+  low: 10
+  moderate: 30
