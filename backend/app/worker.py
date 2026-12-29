@@ -13,7 +13,6 @@ from uuid import UUID
 
 import psycopg
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from langgraph.graph.state import CompiledStateGraph
 from langgraph.types import Command
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
@@ -21,12 +20,12 @@ from sqlalchemy.exc import InterfaceError, OperationalError
 
 from app.config import get_settings
 from app.db import get_engine, transaction
-from app.graph.build import build_graph
+from app.graph.build import Workflows, build_workflows
 from app.graph.runtime import Dependencies, RunError
 from app.llm.anthropic_provider import AnthropicProvider
 from app.llm.base import LLMError
 from app.logging_setup import configure_logging
-from app.models import AcquisitionGoal, ResearchRun
+from app.models import AcquisitionGoal, ResearchRun, WorkflowEvent
 from app.services import outbox, runs
 from app.sources.fetcher import Fetcher
 from app.sources.search import search_provider
@@ -39,8 +38,9 @@ _BUSY_RETRY_SECONDS = 2.0
 
 
 class Worker:
-    def __init__(self, graph: CompiledStateGraph[Any, Any, Any, Any], name: str | None = None) -> None:
-        self.graph = graph
+    def __init__(self, workflows: Workflows, name: str | None = None) -> None:
+        self.workflows = workflows
+        self.graph = workflows.acquisition
         self.name = name or f"{socket.gethostname()}:{os.getpid()}"
 
     async def run_forever(self, stop: asyncio.Event) -> None:
@@ -73,7 +73,7 @@ class Worker:
         async with transaction() as session:
             event = await outbox.claim(session)
         if event is not None:
-            await self._handle_event(event.id, event.research_run_id)
+            await self._handle_event(event)
             return True
         async with transaction() as session:
             run_id = await runs.claim_next(session, self.name)
@@ -82,24 +82,51 @@ class Worker:
         await self._drive(run_id)
         return True
 
-    async def _handle_event(self, event_id: int, run_id: UUID) -> None:
+    async def _handle_event(self, event: WorkflowEvent) -> None:
         try:
+            if event.event_type == "learning_requested":
+                await self._learn(event)
+                return
             async with transaction() as session:
-                claimed = await runs.claim_for_event(session, run_id, self.name)
+                claimed = await runs.claim_for_event(session, event.research_run_id, self.name)
                 if claimed == "busy":
-                    await outbox.defer(session, event_id, _BUSY_RETRY_SECONDS)
+                    await outbox.defer(session, event.id, _BUSY_RETRY_SECONDS)
                     return
             if claimed == "claimed":
-                await self._drive(run_id, event_id)
+                await self._drive(event.research_run_id, event.id)
+            elif event.event_type == "campaign_decided":
+                await self.workflows.late_decision.ainvoke({"research_run_id": str(event.research_run_id)})
             async with transaction() as session:
-                await outbox.mark_done(session, event_id)
+                await outbox.mark_done(session, event.id)
         except Exception as exc:
             # A failed step is recorded on the run. Getting here means the event
             # itself was not delivered.
-            logger.exception("event %s was not delivered", event_id)
+            logger.exception("event %s was not delivered", event.id)
             async with transaction() as session:
-                if await outbox.mark_failed(session, event_id, f"{type(exc).__name__}: {exc}"):
-                    logger.error("event %s will not be retried", event_id)
+                if await outbox.mark_failed(session, event.id, f"{type(exc).__name__}: {exc}"):
+                    logger.error("event %s will not be retried", event.id)
+
+    async def _learn(self, event: WorkflowEvent) -> None:
+        """Paid for by the person's click, so a failed analysis is not repeated without another one."""
+        lock = asyncio.create_task(self._keep_event(event.id))
+        about = {"research_run_id": str(event.research_run_id), "campaign_id": event.payload["campaign_id"]}
+        try:
+            await self.workflows.learning.ainvoke(about)
+        except (RunError, LLMError) as exc:
+            async with transaction() as session:
+                await outbox.give_up(session, event.id, str(exc))
+        else:
+            async with transaction() as session:
+                await outbox.mark_done(session, event.id)
+        finally:
+            lock.cancel()
+            await asyncio.gather(lock, return_exceptions=True)
+
+    async def _keep_event(self, event_id: int) -> None:
+        while True:
+            await asyncio.sleep(get_settings().run_lease_seconds / 4)
+            async with transaction() as session:
+                await outbox.extend_lock(session, event_id)
 
     async def _drive(self, run_id: UUID, event_id: int | None = None) -> None:
         """Advance the run until it pauses, finishes or fails, while holding its lease."""
@@ -185,7 +212,7 @@ async def main() -> None:
     fetcher = Fetcher()
     dependencies = Dependencies(llm=AnthropicProvider(settings), search=search_provider(settings), fetcher=fetcher)
     async with checkpointer() as saver:
-        await Worker(build_graph(dependencies, saver)).run_forever(stop)
+        await Worker(build_workflows(dependencies, saver)).run_forever(stop)
     await fetcher.aclose()
     await get_engine().dispose()
 

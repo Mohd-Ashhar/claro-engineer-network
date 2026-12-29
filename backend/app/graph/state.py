@@ -19,6 +19,9 @@ STAGES: dict[str, str] = {
     "business_segmentation": "Group the businesses",
     "campaign_generation": "Write the campaigns",
     "offer_validator": "Check offers and wording",
+    "human_approval": "Approve the campaigns",
+    "registration_activation": "Open the registration pages",
+    "final_summary": "Sum up the run",
 }
 
 
@@ -28,4 +31,11 @@ class AcquisitionState(TypedDict, total=False):
     original_goal: str
     parsed_goal: dict[str, Any]
     search_queries: list[str]
+    # Approved, but without a registration page. Decides which step comes after the approval.
+    campaigns_to_open: list[str]
     execution_errors: Annotated[list[dict[str, str]], operator.add]
+
+
+class LearningState(TypedDict):
+    research_run_id: str
+    campaign_id: str

@@ -1,12 +1,12 @@
 """Goals and research runs: creation, plan confirmation, and which worker owns a run."""
 
 from datetime import UTC, datetime, timedelta
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID, uuid4
 
-from sqlalchemy import ColumnElement, and_, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, func, not_, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import aliased, joinedload
 
 from app.config import get_settings
 from app.errors import AppError, not_found, require_no_contact_details
@@ -23,6 +23,14 @@ from app.services.redaction import redact_text
 from app.services.search_plan import select_queries
 
 ACTIVE = ("pending", "running", "paused")
+
+
+def _awaits_approval() -> ColumnElement[bool]:
+    """The research is done and only the decisions on its campaigns are open."""
+    waiting = and_(ResearchRun.status == "paused", ResearchRun.current_node == "human_approval")
+    return func.coalesce(waiting, False)
+
+
 # A run that keeps bringing its worker down is stopped rather than retried forever.
 MAX_RECOVERIES = 5
 
@@ -59,7 +67,9 @@ async def start_run(session: AsyncSession, goal_id: UUID) -> ResearchRun:
     if goal is None:
         raise not_found("Goal")
     active = await session.scalar(
-        select(ResearchRun.id).where(ResearchRun.goal_id == goal_id, ResearchRun.status.in_(ACTIVE))
+        select(ResearchRun.id).where(
+            ResearchRun.goal_id == goal_id, ResearchRun.status.in_(ACTIVE), not_(_awaits_approval())
+        )
     )
     if active:
         raise AppError(409, "already_running", "Research for this goal is already under way.", {"run_id": str(active)})
@@ -109,6 +119,8 @@ async def cancel(session: AsyncSession, run_id: UUID) -> ResearchRun:
     run = await _locked_run(session, run_id)
     if run.status not in ACTIVE:
         raise AppError(409, "not_active", "Only research that is under way can be cancelled.")
+    if run.status == "paused" and run.current_node == "human_approval":
+        raise AppError(409, "research_done", "The research is done. Decide on its campaigns instead.")
     run.status, run.locked_by, run.completed_at = "cancelled", None, datetime.now(UTC)
     await execution_log.close_interrupted(session, run_id)
     await _set_goal_status(session, run.goal_id, "cancelled")
@@ -166,6 +178,7 @@ async def claim_for_event(session: AsyncSession, run_id: UUID, worker: str) -> s
     if run is not None:
         return "claimed" if await _take(session, run, worker) else "finished"
     status = await session.scalar(select(ResearchRun.status).where(ResearchRun.id == run_id))
+    # A run that has ended does not go on, but a decision on one of its campaigns still counts.
     return "busy" if status in ACTIVE else "finished"
 
 
@@ -271,15 +284,22 @@ async def run_detail(session: AsyncSession, run_id: UUID) -> RunDetail:
         goal_id=run.goal_id,
         target_count=run.goal.target_count,
         plan=plan,
-        awaiting="plan_confirmation"
-        if run.status == "paused" and run.current_node == "plan_confirmation" and plan and not plan.confirmed_at
-        else None,
+        awaiting=_awaiting(run, plan),
         stages=await _stages(session, run),
-        metrics=await _metrics(session, run),
+        metrics=await metrics(session, run),
+        report=(run.final_summary or {}).get("report"),
         error_message=run.error_message,
         started_at=run.started_at,
         completed_at=run.completed_at,
     )
+
+
+def _awaiting(run: ResearchRun, plan: SearchPlan | None) -> Literal["plan_confirmation", "campaign_approval"] | None:
+    if run.status != "paused":
+        return None
+    if run.current_node == "human_approval":
+        return "campaign_approval"
+    return "plan_confirmation" if plan and not plan.confirmed_at else None
 
 
 async def _stages(session: AsyncSession, run: ResearchRun) -> list[Stage]:
@@ -316,12 +336,23 @@ async def _stages(session: AsyncSession, run: ResearchRun) -> list[Stage]:
     return stages
 
 
-async def _metrics(session: AsyncSession, run: ResearchRun) -> RunMetrics:
+async def metrics(session: AsyncSession, run: ResearchRun) -> RunMetrics:
     async def count(model: Any, *where: ColumnElement[bool]) -> int:
         query = select(func.count()).select_from(model).where(model.research_run_id == run.id, *where)
         return await session.scalar(query) or 0
 
-    log = AgentExecutionLog
+    log, later = AgentExecutionLog, aliased(AgentExecutionLog)
+    ran_again = (
+        select(later.id)
+        .where(
+            later.research_run_id == log.research_run_id,
+            later.node_name == log.node_name,
+            later.tool_name.is_(None),
+            later.attempt > log.attempt,
+        )
+        .correlate(log)
+        .exists()
+    )
     undecided = await undecided_in_run(session, run.id)
     return RunMetrics(
         queries=await count(SearchQuery),
@@ -338,7 +369,8 @@ async def _metrics(session: AsyncSession, run: ResearchRun) -> RunMetrics:
         businesses_verified=run.total_businesses_verified,
         verification_statuses=(run.final_summary or {}).get("verification", {}),
         errors=run.total_errors,
-        retries=await count(log, log.tool_name.is_(None), log.attempt > 1, log.execution_status != "skipped"),
+        # Failed steps that ran again. A step that waited for a person and went on is not a retry.
+        retries=await count(log, log.tool_name.is_(None), log.execution_status == "failed", ran_again),
         total_tokens=run.total_tokens,
         ai_cost=run.estimated_ai_cost,
         search_cost=run.estimated_search_cost,

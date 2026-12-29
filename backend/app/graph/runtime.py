@@ -16,7 +16,6 @@ from sqlalchemy import update
 
 from app.config import get_settings
 from app.db import transaction
-from app.graph.state import AcquisitionState
 from app.llm.base import Effort, LLMError, LLMProvider, LLMResult, Task, Tool, ToolAnswer, Turn, load_prompt
 from app.models import ResearchRun
 from app.services import costs, execution_log
@@ -209,18 +208,21 @@ class Step:
             )
 
 
-NodeFunction = Callable[[AcquisitionState, Step], Awaitable[dict[str, Any]]]
+NodeFunction = Callable[[Any, Step], Awaitable[dict[str, Any]]]
 
 
-def as_node(
-    deps: Dependencies, agent: Agent, name: str, function: NodeFunction
-) -> Callable[[AcquisitionState], Awaitable[dict[str, Any]]]:
-    """Wrap a step so that its start, end, pause and failure are always logged."""
+def as_node(deps: Dependencies, agent: Agent, name: str, function: NodeFunction, *, moves_run: bool = True) -> Any:
+    """Wrap a step so that its start, end, pause and failure are always logged.
 
-    async def run(state: AcquisitionState) -> dict[str, Any]:
+    A step outside the run's own workflow leaves alone where the run stands.
+    """
+
+    async def run(state: Any) -> dict[str, Any]:
         step = Step(deps=deps, run_id=UUID(state["research_run_id"]), agent=agent, node=name)
         async with transaction() as session:
-            await session.execute(update(ResearchRun).where(ResearchRun.id == step.run_id).values(current_node=name))
+            if moves_run:
+                here = update(ResearchRun).where(ResearchRun.id == step.run_id).values(current_node=name)
+                await session.execute(here)
             log_id = await execution_log.start(session, step.run_id, agent=agent, node=name, summary={})
         started = time.perf_counter()
 

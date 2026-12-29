@@ -112,13 +112,38 @@ class RunMetrics(ApiModel):
     search_cost: Decimal
 
 
+class RunReport(ApiModel):
+    """How the run ended. Every figure comes from stored rows."""
+
+    businesses: int
+    businesses_at_least: int
+    duplicates_merged: int
+    checked: int
+    # Checked businesses by the outcome of the check, and by the band of their trust score.
+    verification_statuses: dict[str, int]
+    trust_distribution: dict[str, int]
+    verified: int
+    needs_review: int
+    # Campaigns by status.
+    campaigns: dict[str, int]
+    offers_proposed: int
+    budget_proposed: Decimal
+    budget_committed: Decimal
+    ai_cost: Decimal
+    search_cost: Decimal
+    sources_failed: int
+    limitations: list[str]
+
+
 class RunDetail(RunListItem):
     goal_id: UUID
     target_count: int
     plan: SearchPlan | None
-    awaiting: Literal["plan_confirmation"] | None
+    awaiting: Literal["plan_confirmation", "campaign_approval"] | None
     stages: list[Stage]
     metrics: RunMetrics
+    # Written when the last campaign has been decided.
+    report: RunReport | None
     error_message: str | None
     started_at: datetime | None
     completed_at: datetime | None
