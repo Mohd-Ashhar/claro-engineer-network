@@ -16,6 +16,9 @@ STAGES: dict[str, str] = {
     "verification_planner": "Choose whom to check",
     "evidence_verification": "Look for proof",
     "trust_scoring": "Score the evidence",
+    "business_segmentation": "Group the businesses",
+    "campaign_generation": "Write the campaigns",
+    "offer_validator": "Check offers and wording",
 }
 
 

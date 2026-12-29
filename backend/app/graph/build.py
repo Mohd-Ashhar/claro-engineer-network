@@ -6,9 +6,12 @@ from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
 
+from app.graph.nodes.business_segmentation import business_segmentation
+from app.graph.nodes.campaign_generation import campaign_generation
 from app.graph.nodes.entity_resolution import entity_resolution
 from app.graph.nodes.evidence_verification import evidence_verification
 from app.graph.nodes.goal_parser import goal_parser
+from app.graph.nodes.offer_validator import offer_validator
 from app.graph.nodes.plan_confirmation import plan_confirmation
 from app.graph.nodes.research_planner import research_planner
 from app.graph.nodes.source_extractor import source_extractor
@@ -30,6 +33,9 @@ _STEPS: dict[str, tuple[Agent, NodeFunction]] = {
     "verification_planner": ("analyst", verification_planner),
     "evidence_verification": ("analyst", evidence_verification),
     "trust_scoring": ("analyst", trust_scoring),
+    "business_segmentation": ("analyst", business_segmentation),
+    "campaign_generation": ("campaign", campaign_generation),
+    "offer_validator": ("campaign", offer_validator),
 }
 
 
