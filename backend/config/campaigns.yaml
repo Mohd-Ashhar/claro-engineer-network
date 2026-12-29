@@ -1,0 +1,77 @@
+# What a campaign may offer and say. The model chooses from this file, and code checks the result against it.
+#
+# To be confirmed by Claro before any campaign is approved:
+# - that it can deliver each offer that is switched on
+# - the usual costs, which are starting estimates and not quotes
+version: "1.0"
+
+# Said about Claro in every campaign. The model may add nothing to it.
+sender: >-
+  Claro Energy is an Indian solar company. It is building a network of solar installation partners in
+  Warangal and Hanamkonda, Telangana. Joining is free and starts with a short online registration.
+
+# The costs count towards both budget limits, also for offers that are not paid in cash.
+# usual_cost is the range for one engineer in rupees. Only the amount of a cash offer may appear in a message: the others are internal estimates.
+offers:
+  joining_kit:
+    name: Joining kit
+    enabled: true
+    cash: false
+    what: A starter kit, handed over once Claro has confirmed the registration.
+    usual_cost: [300, 600]
+  training_support:
+    name: Training support
+    enabled: true
+    cash: false
+    what: A place in a training session on solar products and safe installation.
+    usual_cost: [300, 700]
+  referral_bonus:
+    name: Referral bonus
+    enabled: true
+    cash: true
+    what: A one-time payment for each engineer who joins on the partner's recommendation and is confirmed by Claro.
+    usual_cost: [200, 500]
+  onboarding_assistance:
+    name: Onboarding assistance
+    enabled: true
+    cash: false
+    what: Personal help with the registration and the first steps in the network.
+    usual_cost: [100, 300]
+  faster_payment:
+    name: Faster payment
+    # Switch this on only when Claro has agreed to it as a real contractual benefit.
+    enabled: false
+    cash: false
+    what: Payment for completed work within a shorter, agreed time.
+    usual_cost: [100, 300]
+
+# Conditions can be checked at registration. None of them concerns who a person is.
+conditions:
+  works_in_area: Works in Warangal or Hanamkonda district
+  solar_experience: Has experience with solar installation or maintenance
+  registration_confirmed: Claro has confirmed the registration
+  one_per_engineer: One reward for each engineer
+
+# Which checked businesses a campaign may address, and which group each one belongs to. The group follows from
+# the solar work that the sources state. Nothing is assumed about the size of a firm, so no group is called
+# "small" or "established".
+audience:
+  statuses: [verified, partially_verified]
+segments:
+  established_epc:
+    name: Solar EPC companies
+    solar_work: epc
+    description: Businesses that, according to a source, design and build solar plants (EPC).
+  small_contractors:
+    name: Solar contractors and installers
+    solar_work: installation
+    description: Businesses that, according to a source, install solar systems. No source says they build whole plants.
+  independent_engineering:
+    name: Independent solar businesses
+    solar_work: related
+    description: Businesses that sources link to solar work, such as a listing by TGREDCO, without saying whether they install.
+
+# Added to every first message and invitation. A message without it cannot be submitted.
+standard_note:
+  en: Joining the network does not guarantee projects, income or employment.
+  te: ఈ నెట్‌వర్క్‌లో చేరినంత మాత్రాన ప్రాజెక్టులు, ఆదాయం లేదా ఉద్యోగం లభిస్తాయని హామీ లేదు.

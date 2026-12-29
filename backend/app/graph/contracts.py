@@ -138,3 +138,40 @@ class OpenPage(BaseModel):
 
 class SearchWeb(BaseModel):
     query: str
+
+
+# --- What the model writes for one group of businesses ------------------------
+
+OfferType = Literal["joining_kit", "training_support", "referral_bonus", "onboarding_assistance", "faster_payment"]
+Condition = Literal["works_in_area", "solar_experience", "registration_confirmed", "one_per_engineer"]
+SegmentKey = Literal["established_epc", "small_contractors", "independent_engineering"]
+
+
+class ProposedOffer(BaseModel):
+    offer_type: OfferType
+    description: str
+    reward_per_engineer: int
+    target_participants: int
+    conditions: list[Condition]
+
+
+class MessageDraft(BaseModel):
+    subject: str
+    first_message: str
+    follow_up: str
+    invitation: str
+
+
+class CampaignDraft(BaseModel):
+    """Checked by code before use. Wrong amounts, promises and missing parts are sent back once."""
+
+    campaign_name: str
+    angle: str
+    value_proposition: str
+    target_audience: str
+    objective: str
+    why_this_group: str
+    why_these_offers: str
+    offers: list[ProposedOffer]
+    english: MessageDraft | None
+    telugu: MessageDraft | None
