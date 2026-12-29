@@ -312,7 +312,7 @@ People check the AI's work, and the report contains only what they answered. Thi
 
 - **A release** stores the Compose file, the Caddyfile and the version in Parameter Store and tells the server to load them. The server does the same at every start, so a new server needs no work by hand.
 - **Containers** cannot change their own files, have no extra rights and cannot reach the credentials of the server.
-- **Only the API's users can reach it through Caddy.** Caddy sets the visitor's address itself, so nobody can avoid the limit for each address with a made-up header.
+- **The API can be reached only through Caddy.** Caddy sets the visitor's address itself, so nobody can avoid the limit for each address with a made-up header.
 - **Registration codes** do not appear in the logs. Caddy removes them before it writes an address, and the other parts do not log addresses.
 - **Database connections.** The pooler of hosted Supabase allows 15 for each user. The API uses up to 6 and the worker up to 8.
 - **The worker** touches a file every 15 seconds. Docker marks it as unhealthy when the file gets old.
