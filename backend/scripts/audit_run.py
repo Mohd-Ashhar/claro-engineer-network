@@ -7,6 +7,7 @@ Prints one line per check and exits with an error if any fails.
 
 import argparse
 import asyncio
+import re
 import sys
 from uuid import UUID
 
@@ -22,7 +23,7 @@ from app.services.registration_rules import registration_rules
 # Each query returns the rows that break the promise.
 CHECKS = {
     "The research finished and found businesses": """
-        select status from research_runs where id = :run and (
+        select status from research_runs where id = :run and purged_at is null and (
           not (status = 'completed' or (status = 'paused' and current_node = 'human_approval'))
           or not exists (select 1 from research_run_businesses where research_run_id = :run))""",
     "Every business has a source that places it in the area": """
@@ -106,8 +107,33 @@ STORED_TEXT = """
       from campaign_events e join campaigns c on c.id = e.campaign_id where c.research_run_id = :run
     union all select 'recommendation', concat_ws(' ', l.recommendation, l.supporting_metrics::text)
       from learning_recommendations l join campaigns c on c.id = l.campaign_id where c.research_run_id = :run
-    union all select 'business', b.canonical_name
-      from businesses b join research_run_businesses r on r.business_id = b.id where r.research_run_id = :run"""
+    union all select 'business', concat_ws(' ', b.canonical_name, b.website_url, b.city, b.service_categories::text)
+      from businesses b join research_run_businesses r on r.business_id = b.id where r.research_run_id = :run
+    union all select 'verification', concat_ws(' ', verification_summary, status_reason, trust_breakdown::text,
+        fit_breakdown::text, mismatches::text, missing_evidence::text, recommendation)
+      from verification_results where research_run_id = :run
+    union all select 'note', n.note
+      from reviewer_notes n join research_run_businesses r on r.business_id = n.business_id
+      where r.research_run_id = :run
+    union all select 'search', concat_ws(' ', query, error_message) from search_queries where research_run_id = :run
+    union all select 'plan', concat_ws(' ', search_plan::text, final_summary::text, error_message)
+      from research_runs where id = :run
+    union all select 'event', concat_ws(' ', payload::text, last_error)
+      from workflow_outbox where research_run_id = :run
+    union all select 'evaluation', concat_ws(' ', ai_output::text, human_assessment::text, evaluator_notes)
+      from ai_evaluations where research_run_id = :run
+    union all select 'evaluation', concat_ws(' ', worst_mistake, corrective_action)
+      from evaluation_conclusions where research_run_id = :run
+    union all select 'workflow state', concat_ws(' ', checkpoint -> 'channel_values', metadata)
+      from langgraph.checkpoints where thread_id = cast(:run as text)
+    union all select 'workflow state', encode(blob, 'escape')
+      from langgraph.checkpoint_blobs where thread_id = cast(:run as text) and blob is not null
+    union all select 'workflow state', encode(blob, 'escape')
+      from langgraph.checkpoint_writes where thread_id = cast(:run as text)"""
+
+
+# One in a hundred random record IDs has digits that look like a phone or Aadhaar number.
+_RECORD_ID = re.compile(r"[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}")
 
 
 async def audit(session: AsyncSession, run_id: UUID) -> list[tuple[str, list[str]]]:
@@ -117,7 +143,7 @@ async def audit(session: AsyncSession, run_id: UUID) -> list[tuple[str, list[str
     dirty = [
         f"{kind}: {len(body)} characters"
         for kind, body in await session.execute(text(STORED_TEXT), run)
-        if redact_text(body)[1]
+        if redact_text(_RECORD_ID.sub(" ", body))[1]
     ]
     urls = await session.scalars(text("select source_url from source_documents where research_run_id = :run"), run)
     dirty += [f"address of a source: {len(url)} characters" for url in urls if safe_url(url) != url]

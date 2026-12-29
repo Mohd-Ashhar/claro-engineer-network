@@ -107,7 +107,8 @@ async def test_two_groups_get_campaigns_in_both_languages(
     summary = next(s["summary"] for s in run["stages"] if s["key"] == "offer_validator")
     assert (summary["campaigns"], summary["awaiting_approval"], summary["with_open_problems"]) == (2, 2, 0)
     # The model may write a campaign, never approve one.
-    assert admin.execute("select count(*) n from approvals").fetchone()["n"] == 0
+    decided = "select count(*) n from approvals a join campaigns c on c.id = a.campaign_id where c.research_run_id = %s"
+    assert admin.execute(decided, (run_id,)).fetchone()["n"] == 0
     assert admin.execute("select committed_amount n from budget_pools").fetchone()["n"] == 0
     async with transaction() as session:
         assert not any(dict(await audit(session, UUID(run_id))).values())
