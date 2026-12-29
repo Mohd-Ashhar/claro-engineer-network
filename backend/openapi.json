@@ -1,6 +1,78 @@
 {
   "components": {
     "schemas": {
+      "AudienceMember": {
+        "properties": {
+          "area_match": {
+            "enum": [
+              "based_in",
+              "serves"
+            ],
+            "title": "Area Match",
+            "type": "string"
+          },
+          "business_id": {
+            "format": "uuid",
+            "title": "Business Id",
+            "type": "string"
+          },
+          "evidence_trust_score": {
+            "title": "Evidence Trust Score",
+            "type": "string"
+          },
+          "fit_reason": {
+            "title": "Fit Reason",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "partnership_fit_score": {
+            "title": "Partnership Fit Score",
+            "type": "string"
+          },
+          "still_qualifies": {
+            "title": "Still Qualifies",
+            "type": "boolean"
+          },
+          "town": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Town"
+          },
+          "verification_status": {
+            "enum": [
+              "unverified",
+              "verified",
+              "partially_verified",
+              "needs_review",
+              "insufficient_evidence"
+            ],
+            "title": "Verification Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "business_id",
+          "name",
+          "town",
+          "area_match",
+          "evidence_trust_score",
+          "partnership_fit_score",
+          "verification_status",
+          "fit_reason",
+          "still_qualifies"
+        ],
+        "title": "AudienceMember",
+        "type": "object"
+      },
       "BudgetStatus": {
         "properties": {
           "committed": {
@@ -356,6 +428,596 @@
         "title": "BusinessListItem",
         "type": "object"
       },
+      "CampaignBudget": {
+        "description": "This campaign against both limits. Worked out by the server from the stored offers.",
+        "properties": {
+          "committed": {
+            "title": "Committed",
+            "type": "string"
+          },
+          "others_awaiting": {
+            "title": "Others Awaiting",
+            "type": "string"
+          },
+          "remaining": {
+            "title": "Remaining",
+            "type": "string"
+          },
+          "remaining_after": {
+            "title": "Remaining After",
+            "type": "string"
+          },
+          "required": {
+            "title": "Required",
+            "type": "string"
+          },
+          "reward_limit": {
+            "title": "Reward Limit",
+            "type": "string"
+          },
+          "reward_per_engineer": {
+            "title": "Reward Per Engineer",
+            "type": "string"
+          },
+          "total_limit": {
+            "title": "Total Limit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "required",
+          "reward_per_engineer",
+          "reward_limit",
+          "total_limit",
+          "committed",
+          "remaining",
+          "remaining_after",
+          "others_awaiting"
+        ],
+        "title": "CampaignBudget",
+        "type": "object"
+      },
+      "CampaignDetail": {
+        "properties": {
+          "audience": {
+            "items": {
+              "$ref": "#/components/schemas/AudienceMember"
+            },
+            "title": "Audience",
+            "type": "array"
+          },
+          "audience_size": {
+            "title": "Audience Size",
+            "type": "integer"
+          },
+          "budget": {
+            "$ref": "#/components/schemas/CampaignBudget"
+          },
+          "campaign_angle": {
+            "title": "Campaign Angle",
+            "type": "string"
+          },
+          "campaign_name": {
+            "title": "Campaign Name",
+            "type": "string"
+          },
+          "campaign_objective": {
+            "title": "Campaign Objective",
+            "type": "string"
+          },
+          "can_change": {
+            "title": "Can Change",
+            "type": "boolean"
+          },
+          "committed_budget": {
+            "title": "Committed Budget",
+            "type": "string"
+          },
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignMessage"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
+          "offer_options": {
+            "items": {
+              "$ref": "#/components/schemas/OfferOption"
+            },
+            "title": "Offer Options",
+            "type": "array"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignOffer"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "open_problems": {
+            "title": "Open Problems",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "proposed_budget": {
+            "title": "Proposed Budget",
+            "type": "string"
+          },
+          "rationale": {
+            "title": "Rationale",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "segment_description": {
+            "title": "Segment Description",
+            "type": "string"
+          },
+          "segment_key": {
+            "enum": [
+              "established_epc",
+              "small_contractors",
+              "independent_engineering"
+            ],
+            "title": "Segment Key",
+            "type": "string"
+          },
+          "segment_name": {
+            "title": "Segment Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "pending_approval",
+              "needs_revision",
+              "approved",
+              "rejected",
+              "paused",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "target_audience": {
+            "title": "Target Audience",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "value_proposition": {
+            "title": "Value Proposition",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "campaign_name",
+          "segment_key",
+          "segment_name",
+          "audience_size",
+          "status",
+          "version",
+          "open_problems",
+          "proposed_budget",
+          "committed_budget",
+          "created_at",
+          "updated_at",
+          "goal",
+          "segment_description",
+          "campaign_angle",
+          "value_proposition",
+          "target_audience",
+          "campaign_objective",
+          "rationale",
+          "can_change",
+          "problems",
+          "audience",
+          "messages",
+          "offers",
+          "budget",
+          "offer_options",
+          "conditions"
+        ],
+        "title": "CampaignDetail",
+        "type": "object"
+      },
+      "CampaignListItem": {
+        "properties": {
+          "audience_size": {
+            "title": "Audience Size",
+            "type": "integer"
+          },
+          "campaign_name": {
+            "title": "Campaign Name",
+            "type": "string"
+          },
+          "committed_budget": {
+            "title": "Committed Budget",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "open_problems": {
+            "title": "Open Problems",
+            "type": "integer"
+          },
+          "proposed_budget": {
+            "title": "Proposed Budget",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "segment_key": {
+            "enum": [
+              "established_epc",
+              "small_contractors",
+              "independent_engineering"
+            ],
+            "title": "Segment Key",
+            "type": "string"
+          },
+          "segment_name": {
+            "title": "Segment Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "draft",
+              "pending_approval",
+              "needs_revision",
+              "approved",
+              "rejected",
+              "paused",
+              "completed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "run_id",
+          "campaign_name",
+          "segment_key",
+          "segment_name",
+          "audience_size",
+          "status",
+          "version",
+          "open_problems",
+          "proposed_budget",
+          "committed_budget",
+          "created_at",
+          "updated_at"
+        ],
+        "title": "CampaignListItem",
+        "type": "object"
+      },
+      "CampaignMessage": {
+        "properties": {
+          "follow_up_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Body"
+          },
+          "generated_by_ai": {
+            "title": "Generated By Ai",
+            "type": "boolean"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "message_body": {
+            "title": "Message Body",
+            "type": "string"
+          },
+          "message_type": {
+            "enum": [
+              "initial_outreach",
+              "invitation"
+            ],
+            "title": "Message Type",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "language",
+          "message_type",
+          "subject",
+          "message_body",
+          "follow_up_body",
+          "generated_by_ai",
+          "updated_at"
+        ],
+        "title": "CampaignMessage",
+        "type": "object"
+      },
+      "CampaignOffer": {
+        "properties": {
+          "eligibility_conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Eligibility Conditions",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "offer_description": {
+            "title": "Offer Description",
+            "type": "string"
+          },
+          "offer_type": {
+            "enum": [
+              "joining_kit",
+              "training_support",
+              "referral_bonus",
+              "onboarding_assistance",
+              "faster_payment"
+            ],
+            "title": "Offer Type",
+            "type": "string"
+          },
+          "paid_in_cash": {
+            "title": "Paid In Cash",
+            "type": "boolean"
+          },
+          "reward_per_engineer": {
+            "title": "Reward Per Engineer",
+            "type": "string"
+          },
+          "target_participants": {
+            "title": "Target Participants",
+            "type": "integer"
+          },
+          "total_allocated_budget": {
+            "title": "Total Allocated Budget",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_type",
+          "name",
+          "paid_in_cash",
+          "offer_description",
+          "reward_per_engineer",
+          "target_participants",
+          "total_allocated_budget",
+          "eligibility_conditions"
+        ],
+        "title": "CampaignOffer",
+        "type": "object"
+      },
+      "CampaignProblem": {
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "message"
+        ],
+        "title": "CampaignProblem",
+        "type": "object"
+      },
+      "CampaignUpdate": {
+        "additionalProperties": false,
+        "description": "Only what is sent changes. Offers are replaced as a whole, since their limits apply together.",
+        "properties": {
+          "campaign_angle": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Angle"
+          },
+          "campaign_name": {
+            "anyOf": [
+              {
+                "maxLength": 200,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Name"
+          },
+          "campaign_objective": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Campaign Objective"
+          },
+          "messages": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/MessageInput"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Messages"
+          },
+          "offers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OfferInput"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offers"
+          },
+          "target_audience": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target Audience"
+          },
+          "value_proposition": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value Proposition"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "CampaignUpdate",
+        "type": "object"
+      },
+      "CampaignVersion": {
+        "additionalProperties": false,
+        "description": "The version the person is looking at.",
+        "properties": {
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "version"
+        ],
+        "title": "CampaignVersion",
+        "type": "object"
+      },
       "ConfirmedGoal": {
         "description": "The goal after the backend has checked it. Shown to the operator.",
         "properties": {
@@ -668,6 +1330,34 @@
         "title": "Envelope[BusinessDetail]",
         "type": "object"
       },
+      "Envelope_CampaignDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/CampaignDetail"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[CampaignDetail]",
+        "type": "object"
+      },
       "Envelope_DashboardSummary_": {
         "properties": {
           "data": {
@@ -809,6 +1499,34 @@
         "title": "Envelope[NoneType]",
         "type": "object"
       },
+      "Envelope_OfferCheck_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/OfferCheck"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[OfferCheck]",
+        "type": "object"
+      },
       "Envelope_RunDetail_": {
         "properties": {
           "data": {
@@ -895,6 +1613,38 @@
           "data"
         ],
         "title": "Envelope[list[BusinessListItem]]",
+        "type": "object"
+      },
+      "Envelope_list_CampaignListItem__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[CampaignListItem]]",
         "type": "object"
       },
       "Envelope_list_DuplicatePair__": {
@@ -1641,6 +2391,63 @@
         "title": "Me",
         "type": "object"
       },
+      "MessageInput": {
+        "additionalProperties": false,
+        "properties": {
+          "follow_up_body": {
+            "anyOf": [
+              {
+                "maxLength": 3000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Body"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "message_body": {
+            "maxLength": 3000,
+            "title": "Message Body",
+            "type": "string"
+          },
+          "message_type": {
+            "enum": [
+              "initial_outreach",
+              "invitation"
+            ],
+            "title": "Message Type",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "language",
+          "message_type",
+          "message_body"
+        ],
+        "title": "MessageInput",
+        "type": "object"
+      },
       "Mismatch": {
         "properties": {
           "description": {
@@ -1717,6 +2524,243 @@
           "note"
         ],
         "title": "NoteCreate",
+        "type": "object"
+      },
+      "OfferCheck": {
+        "properties": {
+          "problems": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignProblem"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "remaining_budget": {
+            "title": "Remaining Budget",
+            "type": "string"
+          },
+          "required_budget": {
+            "title": "Required Budget",
+            "type": "string"
+          },
+          "reward_per_engineer": {
+            "title": "Reward Per Engineer",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "valid",
+          "required_budget",
+          "remaining_budget",
+          "reward_per_engineer",
+          "problems"
+        ],
+        "title": "OfferCheck",
+        "type": "object"
+      },
+      "OfferCheckRequest": {
+        "additionalProperties": false,
+        "description": "Checks figures without saving them, together with the campaign's other offers.",
+        "properties": {
+          "offer_type": {
+            "default": "joining_kit",
+            "enum": [
+              "joining_kit",
+              "training_support",
+              "referral_bonus",
+              "onboarding_assistance",
+              "faster_payment"
+            ],
+            "title": "Offer Type",
+            "type": "string"
+          },
+          "other_offers": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OfferFigures"
+                },
+                "maxItems": 5,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Other Offers"
+          },
+          "reward_per_engineer": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Reward Per Engineer"
+          },
+          "target_participants": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Target Participants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reward_per_engineer",
+          "target_participants"
+        ],
+        "title": "OfferCheckRequest",
+        "type": "object"
+      },
+      "OfferFigures": {
+        "additionalProperties": false,
+        "properties": {
+          "offer_type": {
+            "enum": [
+              "joining_kit",
+              "training_support",
+              "referral_bonus",
+              "onboarding_assistance",
+              "faster_payment"
+            ],
+            "title": "Offer Type",
+            "type": "string"
+          },
+          "reward_per_engineer": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Reward Per Engineer"
+          },
+          "target_participants": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Target Participants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offer_type",
+          "reward_per_engineer",
+          "target_participants"
+        ],
+        "title": "OfferFigures",
+        "type": "object"
+      },
+      "OfferInput": {
+        "additionalProperties": false,
+        "properties": {
+          "eligibility_conditions": {
+            "default": [],
+            "items": {
+              "maxLength": 200,
+              "minLength": 1,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Eligibility Conditions",
+            "type": "array"
+          },
+          "offer_description": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Offer Description",
+            "type": "string"
+          },
+          "offer_type": {
+            "enum": [
+              "joining_kit",
+              "training_support",
+              "referral_bonus",
+              "onboarding_assistance",
+              "faster_payment"
+            ],
+            "title": "Offer Type",
+            "type": "string"
+          },
+          "reward_per_engineer": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Reward Per Engineer"
+          },
+          "target_participants": {
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Target Participants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "offer_type",
+          "reward_per_engineer",
+          "target_participants",
+          "offer_description"
+        ],
+        "title": "OfferInput",
+        "type": "object"
+      },
+      "OfferOption": {
+        "description": "What an operator can choose from.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "offer_type": {
+            "enum": [
+              "joining_kit",
+              "training_support",
+              "referral_bonus",
+              "onboarding_assistance",
+              "faster_payment"
+            ],
+            "title": "Offer Type",
+            "type": "string"
+          },
+          "paid_in_cash": {
+            "title": "Paid In Cash",
+            "type": "boolean"
+          },
+          "what": {
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "offer_type",
+          "name",
+          "what",
+          "paid_in_cash",
+          "enabled"
+        ],
+        "title": "OfferOption",
         "type": "object"
       },
       "OutboxEvent": {
@@ -3319,6 +4363,329 @@
         "summary": "Get Verification",
         "tags": [
           "businesses"
+        ]
+      }
+    },
+    "/api/v1/campaigns": {
+      "get": {
+        "operationId": "list_campaigns_api_v1_campaigns_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "run_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Run Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "draft",
+                    "pending_approval",
+                    "needs_revision",
+                    "approved",
+                    "rejected",
+                    "paused",
+                    "completed"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 25,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_CampaignListItem__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Campaigns",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}": {
+      "get": {
+        "operationId": "get_campaign_api_v1_campaigns__campaign_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      },
+      "patch": {
+        "operationId": "update_campaign_api_v1_campaigns__campaign_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Update Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}/submit": {
+      "post": {
+        "operationId": "submit_campaign_api_v1_campaigns__campaign_id__submit_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CampaignVersion"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Submit Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}/validate-offer": {
+      "post": {
+        "operationId": "validate_offer_api_v1_campaigns__campaign_id__validate_offer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OfferCheckRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_OfferCheck_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Validate Offer",
+        "tags": [
+          "campaigns"
         ]
       }
     },

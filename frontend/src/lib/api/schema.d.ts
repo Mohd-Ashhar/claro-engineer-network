@@ -106,6 +106,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Campaigns */
+        get: operations["list_campaigns_api_v1_campaigns_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Campaign */
+        get: operations["get_campaign_api_v1_campaigns__campaign_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Update Campaign */
+        patch: operations["update_campaign_api_v1_campaigns__campaign_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}/submit": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Submit Campaign */
+        post: operations["submit_campaign_api_v1_campaigns__campaign_id__submit_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}/validate-offer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Validate Offer */
+        post: operations["validate_offer_api_v1_campaigns__campaign_id__validate_offer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dashboard/summary": {
         parameters: {
             query?: never;
@@ -433,6 +502,36 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AudienceMember */
+        AudienceMember: {
+            /**
+             * Area Match
+             * @enum {string}
+             */
+            area_match: "based_in" | "serves";
+            /**
+             * Business Id
+             * Format: uuid
+             */
+            business_id: string;
+            /** Evidence Trust Score */
+            evidence_trust_score: string;
+            /** Fit Reason */
+            fit_reason: string;
+            /** Name */
+            name: string;
+            /** Partnership Fit Score */
+            partnership_fit_score: string;
+            /** Still Qualifies */
+            still_qualifies: boolean;
+            /** Town */
+            town: string | null;
+            /**
+             * Verification Status
+             * @enum {string}
+             */
+            verification_status: "unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+        };
         /** BudgetStatus */
         BudgetStatus: {
             /** Committed */
@@ -542,6 +641,236 @@ export interface components {
             website_url: string | null;
         };
         /**
+         * CampaignBudget
+         * @description This campaign against both limits. Worked out by the server from the stored offers.
+         */
+        CampaignBudget: {
+            /** Committed */
+            committed: string;
+            /** Others Awaiting */
+            others_awaiting: string;
+            /** Remaining */
+            remaining: string;
+            /** Remaining After */
+            remaining_after: string;
+            /** Required */
+            required: string;
+            /** Reward Limit */
+            reward_limit: string;
+            /** Reward Per Engineer */
+            reward_per_engineer: string;
+            /** Total Limit */
+            total_limit: string;
+        };
+        /** CampaignDetail */
+        CampaignDetail: {
+            /** Audience */
+            audience: components["schemas"]["AudienceMember"][];
+            /** Audience Size */
+            audience_size: number;
+            budget: components["schemas"]["CampaignBudget"];
+            /** Campaign Angle */
+            campaign_angle: string;
+            /** Campaign Name */
+            campaign_name: string;
+            /** Campaign Objective */
+            campaign_objective: string;
+            /** Can Change */
+            can_change: boolean;
+            /** Committed Budget */
+            committed_budget: string;
+            /** Conditions */
+            conditions: string[];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Messages */
+            messages: components["schemas"]["CampaignMessage"][];
+            /** Offer Options */
+            offer_options: components["schemas"]["OfferOption"][];
+            /** Offers */
+            offers: components["schemas"]["CampaignOffer"][];
+            /** Open Problems */
+            open_problems: number;
+            /** Problems */
+            problems: components["schemas"]["CampaignProblem"][];
+            /** Proposed Budget */
+            proposed_budget: string;
+            /** Rationale */
+            rationale: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Segment Description */
+            segment_description: string;
+            /**
+             * Segment Key
+             * @enum {string}
+             */
+            segment_key: "established_epc" | "small_contractors" | "independent_engineering";
+            /** Segment Name */
+            segment_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "pending_approval" | "needs_revision" | "approved" | "rejected" | "paused" | "completed";
+            /** Target Audience */
+            target_audience: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Value Proposition */
+            value_proposition: string;
+            /** Version */
+            version: number;
+        };
+        /** CampaignListItem */
+        CampaignListItem: {
+            /** Audience Size */
+            audience_size: number;
+            /** Campaign Name */
+            campaign_name: string;
+            /** Committed Budget */
+            committed_budget: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Open Problems */
+            open_problems: number;
+            /** Proposed Budget */
+            proposed_budget: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /**
+             * Segment Key
+             * @enum {string}
+             */
+            segment_key: "established_epc" | "small_contractors" | "independent_engineering";
+            /** Segment Name */
+            segment_name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "draft" | "pending_approval" | "needs_revision" | "approved" | "rejected" | "paused" | "completed";
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+        };
+        /** CampaignMessage */
+        CampaignMessage: {
+            /** Follow Up Body */
+            follow_up_body: string | null;
+            /** Generated By Ai */
+            generated_by_ai: boolean;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "te";
+            /** Message Body */
+            message_body: string;
+            /**
+             * Message Type
+             * @enum {string}
+             */
+            message_type: "initial_outreach" | "invitation";
+            /** Subject */
+            subject: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /** CampaignOffer */
+        CampaignOffer: {
+            /** Eligibility Conditions */
+            eligibility_conditions: string[];
+            /** Name */
+            name: string;
+            /** Offer Description */
+            offer_description: string;
+            /**
+             * Offer Type
+             * @enum {string}
+             */
+            offer_type: "joining_kit" | "training_support" | "referral_bonus" | "onboarding_assistance" | "faster_payment";
+            /** Paid In Cash */
+            paid_in_cash: boolean;
+            /** Reward Per Engineer */
+            reward_per_engineer: string;
+            /** Target Participants */
+            target_participants: number;
+            /** Total Allocated Budget */
+            total_allocated_budget: string;
+        };
+        /** CampaignProblem */
+        CampaignProblem: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /**
+         * CampaignUpdate
+         * @description Only what is sent changes. Offers are replaced as a whole, since their limits apply together.
+         */
+        CampaignUpdate: {
+            /** Campaign Angle */
+            campaign_angle?: string | null;
+            /** Campaign Name */
+            campaign_name?: string | null;
+            /** Campaign Objective */
+            campaign_objective?: string | null;
+            /** Messages */
+            messages?: components["schemas"]["MessageInput"][] | null;
+            /** Offers */
+            offers?: components["schemas"]["OfferInput"][] | null;
+            /** Target Audience */
+            target_audience?: string | null;
+            /** Value Proposition */
+            value_proposition?: string | null;
+            /** Version */
+            version: number;
+        };
+        /**
+         * CampaignVersion
+         * @description The version the person is looking at.
+         */
+        CampaignVersion: {
+            /** Version */
+            version: number;
+        };
+        /**
          * ConfirmedGoal
          * @description The goal after the backend has checked it. Shown to the operator.
          */
@@ -648,6 +977,17 @@ export interface components {
              */
             success: true;
         };
+        /** Envelope[CampaignDetail] */
+        Envelope_CampaignDetail_: {
+            data: components["schemas"]["CampaignDetail"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
         /** Envelope[DashboardSummary] */
         Envelope_DashboardSummary_: {
             data: components["schemas"]["DashboardSummary"];
@@ -704,6 +1044,17 @@ export interface components {
              */
             success: true;
         };
+        /** Envelope[OfferCheck] */
+        Envelope_OfferCheck_: {
+            data: components["schemas"]["OfferCheck"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
         /** Envelope[RunDetail] */
         Envelope_RunDetail_: {
             data: components["schemas"]["RunDetail"];
@@ -730,6 +1081,18 @@ export interface components {
         Envelope_list_BusinessListItem__: {
             /** Data */
             data: components["schemas"]["BusinessListItem"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[list[CampaignListItem]] */
+        Envelope_list_CampaignListItem__: {
+            /** Data */
+            data: components["schemas"]["CampaignListItem"][];
             meta?: components["schemas"]["PageMeta"] | null;
             /**
              * Success
@@ -1012,6 +1375,25 @@ export interface components {
             /** Role */
             role: string;
         };
+        /** MessageInput */
+        MessageInput: {
+            /** Follow Up Body */
+            follow_up_body?: string | null;
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "te";
+            /** Message Body */
+            message_body: string;
+            /**
+             * Message Type
+             * @enum {string}
+             */
+            message_type: "initial_outreach" | "invitation";
+            /** Subject */
+            subject?: string | null;
+        };
         /** Mismatch */
         Mismatch: {
             /** Description */
@@ -1044,6 +1426,87 @@ export interface components {
         NoteCreate: {
             /** Note */
             note: string;
+        };
+        /** OfferCheck */
+        OfferCheck: {
+            /** Problems */
+            problems: components["schemas"]["CampaignProblem"][];
+            /** Remaining Budget */
+            remaining_budget: string;
+            /** Required Budget */
+            required_budget: string;
+            /** Reward Per Engineer */
+            reward_per_engineer: string;
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * OfferCheckRequest
+         * @description Checks figures without saving them, together with the campaign's other offers.
+         */
+        OfferCheckRequest: {
+            /**
+             * Offer Type
+             * @default joining_kit
+             * @enum {string}
+             */
+            offer_type: "joining_kit" | "training_support" | "referral_bonus" | "onboarding_assistance" | "faster_payment";
+            /** Other Offers */
+            other_offers?: components["schemas"]["OfferFigures"][] | null;
+            /** Reward Per Engineer */
+            reward_per_engineer: number | string;
+            /** Target Participants */
+            target_participants: number;
+        };
+        /** OfferFigures */
+        OfferFigures: {
+            /**
+             * Offer Type
+             * @enum {string}
+             */
+            offer_type: "joining_kit" | "training_support" | "referral_bonus" | "onboarding_assistance" | "faster_payment";
+            /** Reward Per Engineer */
+            reward_per_engineer: number | string;
+            /** Target Participants */
+            target_participants: number;
+        };
+        /** OfferInput */
+        OfferInput: {
+            /**
+             * Eligibility Conditions
+             * @default []
+             */
+            eligibility_conditions: string[];
+            /** Offer Description */
+            offer_description: string;
+            /**
+             * Offer Type
+             * @enum {string}
+             */
+            offer_type: "joining_kit" | "training_support" | "referral_bonus" | "onboarding_assistance" | "faster_payment";
+            /** Reward Per Engineer */
+            reward_per_engineer: number | string;
+            /** Target Participants */
+            target_participants: number;
+        };
+        /**
+         * OfferOption
+         * @description What an operator can choose from.
+         */
+        OfferOption: {
+            /** Enabled */
+            enabled: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Offer Type
+             * @enum {string}
+             */
+            offer_type: "joining_kit" | "training_support" | "referral_bonus" | "onboarding_assistance" | "faster_payment";
+            /** Paid In Cash */
+            paid_in_cash: boolean;
+            /** What */
+            what: string;
         };
         /** OutboxEvent */
         OutboxEvent: {
@@ -1675,6 +2138,176 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_list_Verification__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_campaigns_api_v1_campaigns_get: {
+        parameters: {
+            query?: {
+                run_id?: string | null;
+                status?: ("draft" | "pending_approval" | "needs_revision" | "approved" | "rejected" | "paused" | "completed") | null;
+                page?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_CampaignListItem__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_campaign_api_v1_campaigns__campaign_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CampaignDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_campaign_api_v1_campaigns__campaign_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CampaignDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    submit_campaign_api_v1_campaigns__campaign_id__submit_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CampaignVersion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CampaignDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    validate_offer_api_v1_campaigns__campaign_id__validate_offer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OfferCheckRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_OfferCheck_"];
                 };
             };
             /** @description Validation Error */
