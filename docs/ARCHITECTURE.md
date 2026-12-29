@@ -1,11 +1,11 @@
 # Architecture
 
-How Claro Engineer Network is put together, and why. Items marked **(planned)** are designed but not built yet.
+How Claro Engineer Network is put together, and why. [DESIGN_NOTE.md](DESIGN_NOTE.md) is the short version, and [SCALING.md](SCALING.md) describes what would change for 100,000 businesses.
 
 ## Overview
 
 ```
-Browser ── HTTPS ──> Caddy (planned) ─┬─ /          Next.js: screens, Supabase Auth session
+Browser ── HTTPS ──> Caddy ───────────┬─ /          Next.js: screens, Supabase Auth session
                                       └─ /api/v1    FastAPI: permissions, rules, transactions
                                                        │ writes data and outbox event together
                        Supabase PostgreSQL <───────────┤
@@ -296,6 +296,32 @@ People check the AI's work, and the report contains only what they answered. Thi
 
 - Thirty cases from one run give an indication, not a proof. The percentages are not weighted by how often each result occurs.
 - It shows whether the businesses that were read are right, not which ones were overlooked.
+
+## Deployment
+
+`deploy/aws/claro.yaml` describes everything on AWS in a stack of its own, with its own network. [deploy/README.md](../deploy/README.md) explains each step.
+
+| Part | How |
+|---|---|
+| Server | One EC2 instance (ARM64) with Docker Compose: Caddy, web, API, worker |
+| HTTPS | Caddy gets and renews the certificate. Only ports 80 and 443 are open |
+| Access for administrators | AWS Session Manager. There is no SSH port and no key |
+| Secrets | Parameter Store, encrypted. The server can read only the values of this app |
+| Images | Built on a developer's computer, stored in ECR, named after the git commit |
+| Logs and alarms | CloudWatch keeps the container logs for 30 days. Alarms watch memory, disk and the server itself |
+
+- **A release** stores the Compose file, the Caddyfile and the version in Parameter Store and tells the server to load them. The server does the same at every start, so a new server needs no work by hand.
+- **Containers** cannot change their own files, have no extra rights and cannot reach the credentials of the server.
+- **Only the API's users can reach it through Caddy.** Caddy sets the visitor's address itself, so nobody can avoid the limit for each address with a made-up header.
+- **Registration codes** do not appear in the logs. Caddy removes them before it writes an address, and the other parts do not log addresses.
+- **Database connections.** The pooler of hosted Supabase allows 15 for each user. The API uses up to 6 and the worker up to 8.
+- **The worker** touches a file every 15 seconds. Docker marks it as unhealthy when the file gets old.
+
+**Limits of the deployment**
+
+- One server. If it fails, the app is away for some minutes. No data is lost, because the data is at Supabase.
+- During a release, pages can fail for some seconds.
+- Nothing checks the public address from outside.
 
 ## Server size
 

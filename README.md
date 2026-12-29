@@ -13,9 +13,17 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | 4 | Campaigns in English and Telugu, budget limits | Done |
 | 5 | Approval, registration, leaderboard, learning | Done |
 | 6 | Retention, evaluation, end-to-end tests | Done |
-| 7 | AWS deployment and remaining documents | Planned |
+| 7 | AWS deployment and remaining documents | Prepared and tested locally. The server is not created yet |
 
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) explains the design and marks what is not built yet.
+| Document | Contents |
+|---|---|
+| [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md) | Problem, users, approach and decisions on three pages |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How each part works, and its limits |
+| [docs/SCALING.md](docs/SCALING.md) | What would change for 100,000 businesses |
+| [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | Script of the walkthrough |
+| [deploy/README.md](deploy/README.md) | Deployment on AWS, step by step |
+
+`docs/EVAL_REPORT.md` will follow when people have assessed all 30 cases.
 
 ## Run it locally
 
@@ -77,8 +85,9 @@ After changing an API response, run `python -m scripts.export_openapi` in `backe
 |---|---|
 | `backend/app` | FastAPI routes, business rules, models, research workflow and worker |
 | `backend/config` | Supported area, publishers, scoring rules, offers and campaign rules, registration texts and points |
-| `backend/scripts` | Migrations, local setup, user creation, run audit, evaluation |
+| `backend/app/llm/prompts` | The instructions for the model, one file for each step |
+| `backend/scripts` | Migrations, local and production settings, user creation, run audit, evaluation |
 | `frontend/src` | Next.js screens; API types are generated |
 | `supabase/migrations` | Schema, database-enforced rules, access control |
-| `deploy` | Docker Compose |
+| `deploy` | Docker Compose, Caddy, the AWS template and the release script |
 | `docs` | Design documents |
