@@ -17,6 +17,7 @@ import { label } from "@/lib/labels";
 import { usePermissions } from "@/lib/session";
 import { DuplicateReview } from "./duplicate-review";
 import { PlanReview } from "./plan-review";
+import { Retention } from "./retention";
 import { RunCampaigns } from "./run-campaigns";
 import { RunSources } from "./run-sources";
 import { RunTimeline } from "./run-timeline";
@@ -53,6 +54,7 @@ function RunView({ run }: { run: Run }) {
     },
     onError: (error) => toast.error(error.message),
   });
+  const deleted = Boolean(run.review?.deleted_at);
   const planOpen = run.awaiting === "plan_confirmation";
   // Once the campaigns wait for a person, the research is done and cannot be cancelled.
   const canCancel = (moving || run.status === "paused") && run.awaiting !== "campaign_approval";
@@ -108,7 +110,7 @@ function RunView({ run }: { run: Run }) {
           <Tabs defaultValue="log">
             <TabsList>
               <TabsTrigger value="log">Execution log</TabsTrigger>
-              {run.metrics.sources > 0 && <TabsTrigger value="sources">Sources ({run.metrics.sources})</TabsTrigger>}
+              {run.metrics.sources > 0 && !deleted && <TabsTrigger value="sources">Sources ({run.metrics.sources})</TabsTrigger>}
               {plan && !planOpen && <TabsTrigger value="plan">Search plan</TabsTrigger>}
             </TabsList>
             <TabsContent value="log">
@@ -119,6 +121,7 @@ function RunView({ run }: { run: Run }) {
             </TabsContent>
             <TabsContent value="plan">{plan}</TabsContent>
           </Tabs>
+          <Retention run={run} />
         </div>
       </div>
     </>
@@ -143,9 +146,11 @@ function Found({ run }: { run: Run }) {
             atLeast < target && "The searches found no more in this area."}
         </p>
       </div>
-      <Link href={`/dashboard/businesses?run_id=${run.id}`} className={buttonVariants()}>
-        View businesses
-      </Link>
+      {!run.review?.deleted_at && (
+        <Link href={`/dashboard/businesses?run_id=${run.id}`} className={buttonVariants()}>
+          View businesses
+        </Link>
+      )}
     </section>
   );
 }
@@ -194,12 +199,16 @@ function Checked({ run }: { run: Run }) {
         {OUTCOMES.map((status) => (
           <div key={status} className="flex flex-col-reverse justify-end rounded-md border px-3 py-2">
             <dt className="text-xs">
-              <Link
-                href={`/dashboard/businesses?run_id=${run.id}&verification_status=${status}`}
-                className="text-primary hover:underline"
-              >
-                {label(status)}
-              </Link>
+              {run.review?.deleted_at ? (
+                label(status)
+              ) : (
+                <Link
+                  href={`/dashboard/businesses?run_id=${run.id}&verification_status=${status}`}
+                  className="text-primary hover:underline"
+                >
+                  {label(status)}
+                </Link>
+              )}
             </dt>
             <dd className="text-xl font-semibold tabular-nums">{counts[status] ?? 0}</dd>
           </div>
