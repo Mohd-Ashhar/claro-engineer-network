@@ -20,12 +20,12 @@ const session = {
 };
 const fetched = vi.fn();
 
-const visit = (path: string, signedIn = false) =>
+const encoded = (value: object) => Buffer.from(JSON.stringify(value)).toString("base64url");
+
+const visit = (path: string, signedIn = false, more: Record<string, string> = {}, user: object = session) =>
   proxy(
     new NextRequest(`http://localhost:3100${path}`, {
-      headers: signedIn
-        ? { cookie: `sb-127-auth-token=base64-${Buffer.from(JSON.stringify(session)).toString("base64url")}` }
-        : {},
+      headers: signedIn ? { ...more, cookie: `sb-127-auth-token=base64-${encoded(user)}` } : more,
     }),
   );
 
@@ -54,4 +54,13 @@ it("asks Supabase at the address that the server can reach", async () => {
   await visit("/dashboard", true);
   expect(fetched).toHaveBeenCalled();
   for (const [url] of fetched.mock.calls) expect(String(url)).toMatch(/^http:\/\/supabase\.internal:55321\/auth\/v1\//);
+});
+
+it("marks a renewed session cookie as secure when the visitor came over HTTPS", async () => {
+  fetched.mockImplementation(() => Promise.resolve(Response.json(session)));
+  const expired = { ...session, expires_at: 1 };
+  const cookie = async (protocol: string) =>
+    (await visit("/dashboard", true, { "x-forwarded-proto": protocol }, expired)).headers.get("set-cookie");
+  expect(await cookie("https")).toMatch(/sb-127-auth-token=.*; Secure/);
+  expect(await cookie("http")).toMatch(/sb-127-auth-token=(?!.*Secure)/);
 });

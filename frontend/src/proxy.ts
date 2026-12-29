@@ -11,6 +11,8 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      // Caddy ends the encrypted connection and says here how the visitor came.
+      cookieOptions: { secure: request.headers.get("x-forwarded-proto") === "https" },
       global: { fetch: fetchFromServer },
       cookies: {
         getAll: () => request.cookies.getAll(),
