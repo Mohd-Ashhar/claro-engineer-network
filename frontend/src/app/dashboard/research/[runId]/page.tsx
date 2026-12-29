@@ -17,6 +17,7 @@ import { label } from "@/lib/labels";
 import { usePermissions } from "@/lib/session";
 import { DuplicateReview } from "./duplicate-review";
 import { PlanReview } from "./plan-review";
+import { RunCampaigns } from "./run-campaigns";
 import { RunSources } from "./run-sources";
 import { RunTimeline } from "./run-timeline";
 
@@ -98,6 +99,7 @@ function RunView({ run }: { run: Run }) {
           {planOpen && plan}
           {run.metrics.businesses > 0 && <Found run={run} />}
           {run.metrics.businesses_verified > 0 && <Checked run={run} />}
+          <RunCampaigns run={run} />
           {!moving && run.metrics.duplicates_undecided > 0 && (
             <DuplicateReview runId={run.id} count={run.metrics.duplicates_undecided} />
           )}

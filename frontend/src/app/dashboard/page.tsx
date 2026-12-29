@@ -69,7 +69,13 @@ function Overview({ data }: { data: Summary }) {
         </Recent>
         <Recent title="Campaigns" empty="No campaigns yet">
           {data.recent_campaigns.map((c) => (
-            <Row key={c.id} title={c.campaign_name} detail={formatDateTime(c.created_at)} status={c.campaign_status} />
+            <Row
+              key={c.id}
+              title={c.campaign_name}
+              href={`/dashboard/campaigns/${c.id}`}
+              detail={formatDateTime(c.created_at)}
+              status={c.campaign_status}
+            />
           ))}
         </Recent>
         <Recent title="Registrations" empty="No registrations yet">
