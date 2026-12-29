@@ -52,7 +52,7 @@ export function EvaluationView({ evaluation }: { evaluation: Evaluation }) {
           {assessed} of {cases.length} cases assessed
         </p>
       </div>
-      <div ref={top} className="grid scroll-mt-6 items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
+      <div className="grid items-start gap-6 lg:grid-cols-[14rem_minmax(0,1fr)]">
         <nav aria-label="Cases" className="space-y-4 rounded-lg border bg-card p-4">
           {CATEGORIES.map(({ key, name }) => {
             const own = cases.filter((c) => c.category === key);
@@ -90,7 +90,7 @@ export function EvaluationView({ evaluation }: { evaluation: Evaluation }) {
             Report
           </Button>
         </nav>
-        <div className="min-w-0">
+        <div ref={top} className="min-w-0 scroll-mt-6">
           {current ? (
             <CaseForm
               key={current.id}

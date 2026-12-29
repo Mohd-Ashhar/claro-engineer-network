@@ -93,6 +93,7 @@ function RunView({ run }: { run: Run }) {
           <AlertDescription>{run.error_message}</AlertDescription>
         </Alert>
       )}
+      {run.review && <Retention run={run} />}
       <div className="grid items-start gap-6 lg:grid-cols-[18rem_minmax(0,1fr)]">
         <div className="space-y-6">
           <RunTimeline stages={run.stages} />
@@ -121,7 +122,7 @@ function RunView({ run }: { run: Run }) {
             </TabsContent>
             <TabsContent value="plan">{plan}</TabsContent>
           </Tabs>
-          <Retention run={run} />
+          {!run.review && <Retention run={run} />}
         </div>
       </div>
     </>
