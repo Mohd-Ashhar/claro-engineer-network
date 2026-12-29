@@ -6,9 +6,11 @@ import logging
 import os
 import signal
 import socket
+import tempfile
 import time
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
+from pathlib import Path
 from typing import Any
 from uuid import UUID
 
@@ -38,6 +40,9 @@ logger = logging.getLogger("claro.worker")
 _INFRASTRUCTURE = (OperationalError, InterfaceError, psycopg.OperationalError, psycopg.InterfaceError, PoolTimeout)
 _BUSY_RETRY_SECONDS = 2.0
 _CLEAN_UP_EVERY_SECONDS = 3600.0
+# Docker's health check looks at the age of this file.
+ALIVE_FILE = Path(tempfile.gettempdir()) / "claro-worker-alive"
+_ALIVE_EVERY_SECONDS = 15.0
 
 
 class Worker:
@@ -234,6 +239,13 @@ async def checkpointer() -> AsyncIterator[AsyncPostgresSaver]:
         yield AsyncPostgresSaver(pool)
 
 
+async def show_alive() -> None:
+    """Stops when the process hangs, even if the process itself is still there."""
+    while True:
+        ALIVE_FILE.touch()
+        await asyncio.sleep(_ALIVE_EVERY_SECONDS)
+
+
 async def main() -> None:
     settings = get_settings()
     configure_logging(settings.log_level)
@@ -242,8 +254,10 @@ async def main() -> None:
         asyncio.get_running_loop().add_signal_handler(name, stop.set)
     fetcher = Fetcher()
     dependencies = Dependencies(llm=AnthropicProvider(settings), search=search_provider(settings), fetcher=fetcher)
+    alive = asyncio.create_task(show_alive())
     async with checkpointer() as saver:
         await Worker(build_workflows(dependencies, saver)).run_forever(stop)
+    alive.cancel()
     await fetcher.aclose()
     await get_engine().dispose()
 
