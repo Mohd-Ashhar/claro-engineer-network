@@ -130,6 +130,7 @@ async def test_only_what_is_due_is_deleted(
 async def test_the_data_goes_and_the_figures_stay(
     client: httpx.AsyncClient, auth: Any, check: Any, finish: Any, review: Any, worker: Worker, admin: Any
 ) -> None:
+    admin.execute("truncate registrations cascade")
     run_id, headers = await check(), auth("reviewer")
     page, _ = await finish(run_id)
     assert (await client.post(f"{page}/register", json=form())).status_code == 201
