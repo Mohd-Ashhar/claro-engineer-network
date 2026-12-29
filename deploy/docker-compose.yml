@@ -15,6 +15,8 @@ services:
       # Not needed at run time, so not given to the containers.
       CLARO_DATABASE_ADMIN_URL: ""
       CLARO_SUPABASE_SECRET_KEY: ""
+      # A folder on the developer's computer. The containers cannot write to it.
+      CLARO_SEARCH_CACHE_DIR: ""
     extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:8155:8000"]
     read_only: true
@@ -49,6 +51,10 @@ services:
         NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${CLARO_SUPABASE_PUBLISHABLE_KEY}
         CLARO_API_INTERNAL_URL: http://api:8000
     image: claro/frontend:local
+    environment:
+      # The browser uses the public address. The server inside the container cannot reach that one.
+      CLARO_SUPABASE_SERVER_URL: http://host.docker.internal:55321
+    extra_hosts: ["host.docker.internal:host-gateway"]
     ports: ["127.0.0.1:3100:3000"]
     depends_on:
       api: { condition: service_healthy }

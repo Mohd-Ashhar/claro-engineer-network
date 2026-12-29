@@ -11,6 +11,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
     {
+      global: { fetch: fetchFromServer },
       cookies: {
         getAll: () => request.cookies.getAll(),
         setAll: (cookies) => {
@@ -32,6 +33,16 @@ export async function proxy(request: NextRequest) {
     return redirectTo(request, response, "/dashboard");
   }
   return response;
+}
+
+/**
+ * In local containers the server reaches Supabase at another address than the browser. Only the request changes:
+ * the client keeps the public address, because the name of the session cookie depends on it.
+ */
+function fetchFromServer(input: RequestInfo | URL, init?: RequestInit) {
+  const internal = process.env.CLARO_SUPABASE_SERVER_URL;
+  if (!internal || input instanceof Request) return fetch(input, init);
+  return fetch(String(input).replace(process.env.NEXT_PUBLIC_SUPABASE_URL!, internal), init);
 }
 
 function redirectTo(request: NextRequest, from: NextResponse, pathname: string, next?: string) {

@@ -9,11 +9,11 @@ import httpx
 import pytest
 from tavily import errors
 
-from app.config import get_settings
+from app.config import Settings, get_settings
 from app.sources.fetcher import Fetched
 from app.sources.page import read_page
 from app.sources.publishers import canonical_url, is_ignored, publisher_of, registrable_domain
-from app.sources.search import SavedSearch, SearchError, TavilySearch
+from app.sources.search import SavedSearch, SearchError, TavilySearch, search_provider
 
 PAGE = """
 <html><head><title>Orbit Solar | Hanamkonda</title>
@@ -143,6 +143,14 @@ async def test_a_saved_search_leaves_out_sites_ignored_since(tmp_path: Path, mon
     assert (await search.search("solar Warangal")).hits
     monkeypatch.setattr("app.sources.search.is_ignored", lambda url: True)
     assert (await search.search("solar Warangal")).hits == []
+
+
+def test_an_empty_folder_setting_turns_saved_searches_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    # The containers set it empty, because they cannot write to the developer's folder.
+    monkeypatch.setenv("CLARO_SEARCH_CACHE_DIR", "")
+    assert isinstance(search_provider(Settings()), TavilySearch)  # type: ignore[call-arg]
+    monkeypatch.setenv("CLARO_SEARCH_CACHE_DIR", "/tmp/searches")
+    assert isinstance(search_provider(Settings()), SavedSearch)  # type: ignore[call-arg]
 
 
 def test_dates_without_a_zone_are_read_as_utc() -> None:

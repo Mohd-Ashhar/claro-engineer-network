@@ -9,7 +9,7 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Literal
 
-from pydantic import Field, SecretStr
+from pydantic import Field, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 BACKEND_ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +49,12 @@ class Settings(BaseSettings):
     worker_poll_seconds: float = 2.0
     run_lease_seconds: int = 60
     outbox_max_attempts: int = 8
+
+    @field_validator("search_cache_dir", mode="before")
+    @classmethod
+    def _empty_means_off(cls, value: object) -> object:
+        # An empty path would otherwise be the current folder.
+        return value or None
 
     @property
     def token_issuer(self) -> str:
