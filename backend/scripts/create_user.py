@@ -1,6 +1,6 @@
 """Create an internal user through the Supabase admin API.
 
-Usage: python scripts/create_user.py EMAIL ROLE "Full name"
+Usage: python -m scripts.create_user EMAIL ROLE "Full name" [--env-file ../.env.production]
 The password is read from CLARO_NEW_USER_PASSWORD, or generated and printed once.
 """
 
@@ -19,8 +19,10 @@ def main() -> None:
     parser.add_argument("email")
     parser.add_argument("role", choices=["admin", "operations_manager", "reviewer"])
     parser.add_argument("full_name")
+    parser.add_argument("--env-file", type=Path, default=Path(__file__).resolve().parents[2] / ".env")
     args = parser.parse_args()
-    load_dotenv(Path(__file__).resolve().parents[2] / ".env")
+    if not load_dotenv(args.env_file, override=True):
+        sys.exit(f"{args.env_file} does not exist or is empty")
     url, key = os.environ["CLARO_SUPABASE_URL"], os.environ["CLARO_SUPABASE_SECRET_KEY"]
     supplied = os.environ.get("CLARO_NEW_USER_PASSWORD")
     password = supplied or secrets.token_urlsafe(18)
@@ -39,7 +41,7 @@ def main() -> None:
     if response.status_code == 422 and "already" in response.text:
         sys.exit(f"{args.email} already exists")
     response.raise_for_status()
-    print(f"created {args.email} as {args.role}")
+    print(f"created {args.email} as {args.role} in {url}")
     if not supplied:
         print(f"password (shown once): {password}")
 

@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 import psycopg
 import pytest
 
+from scripts.migrate import refuse_other_project
 from tests.conftest import BACKEND_PASSWORD, DATABASE_HOST, TEST_DATABASE
 from tests.integration.conftest import ADMIN, add_offer
 
@@ -373,3 +374,12 @@ def test_user_without_an_assigned_role_is_inactive(admin: Conn) -> None:
     admin.execute("insert into auth.users (id, email) values (%s, 'stray@claro.test')", (user_id,))
     row = admin.execute("select role, is_active from users where id = %s", (user_id,)).fetchone()
     assert row == {"role": "operations_manager", "is_active": False}
+
+
+def test_a_database_of_another_project_is_refused() -> None:
+    with psycopg.connect(f"{ADMIN}/{TEST_DATABASE}") as conn:
+        refuse_other_project(conn)
+        conn.execute("alter schema claro_meta rename to something_else")
+        with pytest.raises(SystemExit, match="did not create"):
+            refuse_other_project(conn)
+        conn.rollback()

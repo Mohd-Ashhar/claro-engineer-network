@@ -1,7 +1,7 @@
 """Apply SQL migrations and the LangGraph checkpoint tables.
 
-Connects only to CLARO_DATABASE_ADMIN_URL. A non-local host needs --remote, so a
-stray environment variable cannot point this at another project by accident.
+Connects only to CLARO_DATABASE_ADMIN_URL. A non-local host needs --remote, and a database that
+holds tables of something else is refused, so this cannot change another project by accident.
 """
 
 import argparse
@@ -22,7 +22,16 @@ MIGRATIONS = ROOT / "supabase" / "migrations"
 LOCAL_HOSTS = {"127.0.0.1", "localhost", "host.docker.internal"}
 
 
+def refuse_other_project(conn: psycopg.Connection) -> None:
+    row = conn.execute(
+        "select to_regnamespace('claro_meta') is null and exists (select from pg_tables where schemaname = 'public')"
+    ).fetchone()
+    if row and row[0]:
+        raise SystemExit("This database already has tables that this project did not create. Nothing was changed.")
+
+
 def apply_migrations(conn: psycopg.Connection, directory: Path = MIGRATIONS) -> list[str]:
+    refuse_other_project(conn)
     conn.execute("create schema if not exists claro_meta")
     conn.execute(
         "create table if not exists claro_meta.schema_migrations ("
@@ -49,9 +58,9 @@ def apply_migrations(conn: psycopg.Connection, directory: Path = MIGRATIONS) -> 
 
 def setup_checkpoints(url: str) -> None:
     """LangGraph manages its own tables; keep them out of the public schema."""
-    with psycopg.connect(
-        url, autocommit=True, prepare_threshold=None, row_factory=dict_row, options="-c search_path=langgraph"
-    ) as conn:
+    with psycopg.connect(url, autocommit=True, prepare_threshold=None, row_factory=dict_row) as conn:
+        # Not a connection option, because the pooler of hosted Supabase may drop those.
+        conn.execute("set search_path to langgraph")
         PostgresSaver(conn).setup()  # type: ignore[arg-type]
         conn.execute("grant select, insert, update, delete on all tables in schema langgraph to app_backend")
 
@@ -63,12 +72,14 @@ def set_backend_password(conn: psycopg.Connection, password: str) -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--remote", action="store_true", help="allow a host that is not this machine")
+    parser.add_argument("--env-file", type=Path, default=ROOT / ".env")
     args = parser.parse_args()
-    load_dotenv(ROOT / ".env")
+    if not load_dotenv(args.env_file, override=True):
+        sys.exit(f"{args.env_file} does not exist or is empty")
     url = os.environ.get("CLARO_DATABASE_ADMIN_URL", "")
     password = os.environ.get("CLARO_DB_BACKEND_PASSWORD", "")
     if not url or not password:
-        sys.exit("Set CLARO_DATABASE_ADMIN_URL and CLARO_DB_BACKEND_PASSWORD in .env")
+        sys.exit(f"Set CLARO_DATABASE_ADMIN_URL and CLARO_DB_BACKEND_PASSWORD in {args.env_file}")
     host = str(conninfo_to_dict(url).get("host", ""))
     if host not in LOCAL_HOSTS and not args.remote:
         sys.exit(f"{host} is not local. Re-run with --remote if this is the Claro project.")
