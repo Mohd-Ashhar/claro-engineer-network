@@ -74,6 +74,13 @@ for _ in $(seq 1 75); do
   case $state in Pending | InProgress | Delayed) ;; *) break ;; esac
 done
 if [ "$state" != Success ]; then
+  detail=$(aws ssm get-command-invocation --command-id "$command" --instance-id "$server" \
+    --query StatusDetails --output text)
+  if [ "$detail" = AccessDenied ]; then
+    stop "AWS refused the command to the server. Version $version is uploaded, and the server loads it when it restarts:
+  aws ec2 reboot-instances --region $AWS_REGION --instance-ids $server
+The site is away for about two minutes. Then check https://$site/login"
+  fi
   aws ssm get-command-invocation --command-id "$command" --instance-id "$server" \
     --query '[StandardOutputContent, StandardErrorContent]' --output text | tail -40
   stop "The server did not start version $version ($state)."

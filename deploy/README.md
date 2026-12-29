@@ -92,6 +92,7 @@ The server does not receive the administrator's database password or the secret 
 |---|---|
 | The stack fails at `Server` | The console output of the server (EC2 > Actions > Monitor and troubleshoot > Get system log), or create the stack with `--disable-rollback` and read `/var/log/cloud-init-output.log` |
 | `release.sh` says that the server did not start the version | The lines above that message, then the stream `api` |
+| `release.sh` says that AWS refused the command | Restart the server with the command it prints. The version is already uploaded, and the server loads it at every start. This happens in our account although the AWS policy check allows the command. The reason is not known |
 | The browser warns about the certificate | The stream `caddy`. The DNS record has to point at the server first |
 | `EMAXCONNSESSION` in the logs | More than 15 connections to the database. Something else uses the same database user |
 | The memory alarm stays on | Update the stack with `InstanceType=t4g.medium`. The server restarts, or AWS replaces it if there is a newer system image, and then loads the released version by itself. This size is not part of the AWS Free plan |
