@@ -10,13 +10,23 @@ from sqlalchemy.ext.asyncio import AsyncEngine, AsyncSession, async_sessionmaker
 
 from app.config import get_settings
 
+ENGINE_CONNECTIONS = 6
+CHECKPOINT_CONNECTIONS = 2
+
 
 @lru_cache
 def get_engine() -> AsyncEngine:
     url = get_settings().database_url.replace("postgresql://", "postgresql+psycopg://", 1)
     # Prepared statements are off because hosted Supabase is reached through a pooler.
+    # That pooler allows 15 connections for each database user. The API and the worker have one engine each, and
+    # the worker keeps its checkpoints through CHECKPOINT_CONNECTIONS more. Callers wait for a free connection.
     return create_async_engine(
-        url, pool_size=5, max_overflow=5, pool_pre_ping=True, connect_args={"prepare_threshold": None}
+        url,
+        pool_size=3,
+        max_overflow=ENGINE_CONNECTIONS - 3,
+        pool_timeout=60,
+        pool_pre_ping=True,
+        connect_args={"prepare_threshold": None},
     )
 
 

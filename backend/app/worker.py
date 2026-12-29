@@ -21,7 +21,7 @@ from psycopg_pool import AsyncConnectionPool, PoolTimeout
 from sqlalchemy.exc import InterfaceError, OperationalError
 
 from app.config import get_settings
-from app.db import get_engine, transaction
+from app.db import CHECKPOINT_CONNECTIONS, get_engine, transaction
 from app.graph.build import Workflows, build_workflows
 from app.graph.runtime import Dependencies, RunError
 from app.llm.anthropic_provider import AnthropicProvider
@@ -225,7 +225,7 @@ async def checkpointer() -> AsyncIterator[AsyncPostgresSaver]:
     pool: AsyncConnectionPool[Any] = AsyncConnectionPool(
         get_settings().database_url,
         min_size=1,
-        max_size=4,
+        max_size=CHECKPOINT_CONNECTIONS,
         open=False,
         check=AsyncConnectionPool.check_connection,
         kwargs={"autocommit": True, "prepare_threshold": None, "row_factory": dict_row},
