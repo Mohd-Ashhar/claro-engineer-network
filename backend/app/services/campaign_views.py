@@ -17,12 +17,14 @@ from app.models import (
     Campaign,
     CampaignMessage,
     CampaignOffer,
+    Registration,
     ResearchRun,
     RunBusiness,
     SegmentMember,
     VerificationResult,
 )
 from app.schemas import campaigns as schemas
+from app.services import approvals, invitations
 from app.services.budget import MAX_REWARD_PER_ENGINEER
 from app.services.campaign_rules import campaign_rules
 from app.services.campaigns import EDITABLE
@@ -131,7 +133,20 @@ async def campaign_detail(session: AsyncSession, campaign_id: UUID) -> schemas.C
             for kind, r in rules.offers.items()
         ],
         conditions=list(rules.conditions.values()),
+        decisions=await approvals.history(session, campaign_id),
+        registration_link=await _registration_link(session, campaign_id),
     )
+
+
+async def _registration_link(session: AsyncSession, campaign_id: UUID) -> schemas.RegistrationLink | None:
+    found = await invitations.link_of(session, campaign_id)
+    if found is None:
+        return None
+    invitation, url = found
+    count = await session.scalar(
+        select(func.count()).select_from(Registration).where(Registration.campaign_id == campaign_id)
+    )
+    return schemas.RegistrationLink(url=url, activated_at=invitation.activated_at, registrations=count or 0)
 
 
 async def _audience(session: AsyncSession, campaign: Campaign) -> list[schemas.AudienceMember]:

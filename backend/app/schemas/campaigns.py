@@ -102,6 +102,22 @@ class OfferOption(ApiModel):
     enabled: bool
 
 
+class Decision(ApiModel):
+    """One entry of the approval history."""
+
+    action: Literal["approved", "rejected", "requested_revision"]
+    comments: str | None
+    campaign_version: int
+    reviewer: str
+    created_at: datetime
+
+
+class RegistrationLink(ApiModel):
+    url: str
+    activated_at: datetime
+    registrations: int
+
+
 class CampaignDetail(CampaignListItem):
     goal: str
     segment_description: str
@@ -118,6 +134,9 @@ class CampaignDetail(CampaignListItem):
     budget: CampaignBudget
     offer_options: list[OfferOption]
     conditions: list[str]
+    decisions: list[Decision]
+    # Empty until a person has approved the campaign and the workflow has opened its page.
+    registration_link: RegistrationLink | None
 
 
 class MessageInput(RequestModel):
@@ -156,6 +175,16 @@ class CampaignVersion(RequestModel):
     """The version the person is looking at."""
 
     version: int
+
+
+class Approve(CampaignVersion):
+    comments: Annotated[str, StringConstraints(max_length=1000)] | None = None
+
+
+class TurnDown(CampaignVersion):
+    """A rejection or a request for changes. The operator has to learn the reason."""
+
+    comments: Annotated[str, StringConstraints(min_length=3, max_length=1000)]
 
 
 class OfferCheckRequest(RequestModel):

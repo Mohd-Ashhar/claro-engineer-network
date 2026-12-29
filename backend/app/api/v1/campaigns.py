@@ -5,6 +5,7 @@ from fastapi import APIRouter, Depends
 
 from app.db import Session
 from app.schemas.campaigns import (
+    Approve,
     CampaignDetail,
     CampaignListItem,
     CampaignStatus,
@@ -12,11 +13,12 @@ from app.schemas.campaigns import (
     CampaignVersion,
     OfferCheck,
     OfferCheckRequest,
+    TurnDown,
 )
 from app.schemas.common import Envelope, Page
-from app.security import Authenticated, Operator
+from app.security import Authenticated, Operator, Reviewer
+from app.services import approvals, campaigns
 from app.services import campaign_views as views
-from app.services import campaigns
 
 router = APIRouter(prefix="/campaigns", tags=["campaigns"])
 
@@ -60,4 +62,28 @@ async def submit_campaign(
     campaign_id: UUID, body: CampaignVersion, _: Operator, session: Session
 ) -> Envelope[CampaignDetail]:
     await campaigns.submit(session, campaign_id, body.version)
+    return Envelope(data=await views.campaign_detail(session, campaign_id))
+
+
+@router.post("/{campaign_id}/approve")
+async def approve_campaign(
+    campaign_id: UUID, body: Approve, reviewer: Reviewer, session: Session
+) -> Envelope[CampaignDetail]:
+    await approvals.approve(session, campaign_id, reviewer.id, version=body.version, comments=body.comments)
+    return Envelope(data=await views.campaign_detail(session, campaign_id))
+
+
+@router.post("/{campaign_id}/reject")
+async def reject_campaign(
+    campaign_id: UUID, body: TurnDown, reviewer: Reviewer, session: Session
+) -> Envelope[CampaignDetail]:
+    await approvals.reject(session, campaign_id, reviewer.id, version=body.version, comments=body.comments)
+    return Envelope(data=await views.campaign_detail(session, campaign_id))
+
+
+@router.post("/{campaign_id}/request-revision")
+async def request_revision(
+    campaign_id: UUID, body: TurnDown, reviewer: Reviewer, session: Session
+) -> Envelope[CampaignDetail]:
+    await approvals.request_revision(session, campaign_id, reviewer.id, version=body.version, comments=body.comments)
     return Envelope(data=await views.campaign_detail(session, campaign_id))
