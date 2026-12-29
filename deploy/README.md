@@ -28,7 +28,9 @@ Parameter Store, the network and Session Manager are free in this form. Research
 
 ## First deployment
 
-You need Docker, Node.js, the AWS CLI (signed in), and [uv](https://docs.astral.sh/uv/). Run the commands in the main folder of the project.
+You need Docker, Node.js, the AWS CLI and [uv](https://docs.astral.sh/uv/). Run the commands in the main folder of the project.
+
+If your computer knows several AWS accounts, choose the right one first: `export AWS_PROFILE=name`. Renew an expired sign-in with `aws login --profile name`.
 
 **1. Supabase.** Create a new project in the region **South Asia (Mumbai)**. Use a password of letters and digits for the database. Then:
 
@@ -47,7 +49,7 @@ aws cloudformation describe-stacks --region ap-south-1 --stack-name claro --quer
 
 Add `--parameters ParameterKey=AlarmEmail,ParameterValue=you@example.com` to receive alarms by email.
 
-**3. Address.** Create a DNS record of type A for the host name with `PublicAddress` as its value. Without a domain, use `https://1-2-3-4.sslip.io` with the numbers of your address. Many people share that service, so its certificate can fail for some days. A name of your own is the safer choice.
+**3. Address.** Create a DNS record of type A for the host name with `PublicAddress` as its value. In Cloudflare, set it to **DNS only** (grey cloud). Behind Cloudflare's proxy, all visitors would share a few addresses and hit the request limits together. Without a domain, use `https://1-2-3-4.sslip.io` with the numbers of your address. Many people share that service, so its certificate can fail for some days. A name of your own is the safer choice.
 
 **4. Settings.** The first command writes `.env.production` and names the lines to fill in. Fill them in and run it again until it says that everything is complete.
 
