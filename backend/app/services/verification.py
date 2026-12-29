@@ -81,6 +81,12 @@ _KINDS = {
 }
 
 
+def how_many(partners_wanted: int) -> int:
+    """How many businesses to check for a goal."""
+    limits = rules().selection
+    return max(limits["least"], min(partners_wanted * limits["per_partner"], limits["most"]))
+
+
 async def select_for_check(session: AsyncSession, run_id: UUID, target: int) -> list[UUID]:
     """Mark the businesses to check. A run that already chose keeps its choice."""
     links = {
@@ -102,14 +108,13 @@ async def select_for_check(session: AsyncSession, run_id: UUID, target: int) -> 
         from_register = links[i].discovered_via == "official_register"
         return "official_register" if kinds[i] == "unknown" and from_register else kinds[i]
 
-    limits = rules().selection
     chosen = choose(
         [
             Candidate(i, subjects[i].name, link.area_match, kind(i), assess(subjects[i]).trust_score, clusters[i])
             for i, link in links.items()
         ],
-        most=max(limits["least"], min(target, limits["most"])),
-        weak=limits["weak"],
+        most=how_many(target),
+        weak=rules().selection["weak"],
     )
     for business_id, reason in chosen:
         links[business_id].selected_for_verification, links[business_id].selection_reason = True, reason

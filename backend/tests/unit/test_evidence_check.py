@@ -10,7 +10,7 @@ from app.graph.contracts import EvidenceReading, Finding, SameBusiness
 from app.models import SourceDocument
 from app.services.entity_resolution import address_key, address_keys_in
 from app.services.evidence_check import Checked, Firm, check_findings, check_register, mentions_firm, stated_date
-from app.services.verification import Candidate, choose
+from app.services.verification import Candidate, choose, how_many
 
 ADDRESS = "H.No 1-2-3, Main Road, Hanamkonda - 506001"
 KEY = address_key(ADDRESS) or ""
@@ -265,3 +265,8 @@ def test_one_record_of_each_possible_duplicate_is_chosen() -> None:
     a, b, c = candidates(3)
     same = Candidate(b.id, b.name, b.area_match, b.kind, 50, a.cluster)
     assert {i for i, _ in choose([a, same, c], most=20, weak=4)} == {b.id, c.id}
+
+
+@pytest.mark.parametrize(("wanted", "checked"), [(1, 15), (10, 20), (20, 40), (200, 40)])
+def test_two_businesses_are_checked_for_each_partner_wanted(wanted: int, checked: int) -> None:
+    assert how_many(wanted) == checked

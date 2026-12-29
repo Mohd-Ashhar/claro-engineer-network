@@ -142,7 +142,7 @@ A name made only of common words, such as "Solar Energy Solutions", is not enoug
 
 ## Checking and scoring
 
-**Who is checked.** Up to 20 businesses for each run, taken in turn from each kind of firm and from both area groups. Four places are kept for firms that looked weak at first, so the results do not only cover firms that already look good. Records that may be the same business count once. The reason for each choice is stored.
+**Who is checked.** Two businesses for each partner the goal asks for, from 15 up to 40, because many turn out to have too little proof. They are taken in turn from each kind of firm and from both area groups. Four places are kept for firms that looked weak at first, so the results do not only cover firms that already look good. Records that may be the same business count once. The reason for each choice is stored.
 
 **How one business is checked.**
 

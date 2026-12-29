@@ -10,7 +10,7 @@
 # - Directory entries are often written by the firm itself, so their support is weak.
 # - Many pages carry no date. They earn nothing for recency, even if they are current.
 # - No score says anything about workmanship, prices or how many people a firm employs.
-version: "1.0"
+version: "1.1"
 
 # Evidence trust: how well public sources support what we know. Adds up to 100.
 trust:
@@ -48,7 +48,9 @@ goal_match:
 
 # How far the in-depth check goes.
 selection:
-  most: 20
+  # Firms checked for each partner the goal asks for, because many fall short: 14 of 20 in the last test run.
+  per_partner: 2
+  most: 40
   least: 15
   # Places kept for firms with the weakest first impression.
   weak: 4
