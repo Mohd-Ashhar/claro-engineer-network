@@ -42,6 +42,8 @@ class ResearchRun(Base):
     execution_config: Mapped[Json] = mapped_column(server_default="{}")
     search_plan: Mapped[Json | None]
     final_summary: Mapped[Json | None]
+    # The figures of the run, once the rows they were counted from have been deleted.
+    final_metrics: Mapped[Json | None]
     total_businesses_discovered: Mapped[int] = mapped_column(server_default="0")
     total_businesses_verified: Mapped[int] = mapped_column(server_default="0")
     total_errors: Mapped[int] = mapped_column(server_default="0")

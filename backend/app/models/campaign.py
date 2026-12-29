@@ -14,6 +14,7 @@ class BusinessSegment(Base):
     segment_name: Mapped[str]
     segment_description: Mapped[str]
     selection_criteria: Mapped[Json] = mapped_column(server_default="{}")
+    members_deleted: Mapped[int] = mapped_column(server_default="0")
     created_at: Mapped[CreatedAt]
 
 

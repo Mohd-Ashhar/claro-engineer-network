@@ -257,6 +257,36 @@ def test_unapproved_campaign_takes_no_registrations(admin: Conn, make_campaign: 
         )
 
 
+def register(conn: psycopg.Connection[Any], campaign: UUID) -> None:
+    conn.execute(
+        "insert into registrations (campaign_id, submission_id, full_name, display_name, member_type, district,"
+        " state, years_experience, solar_experience, consent_given, consent_version) values"
+        " (%s, %s, 'Test Person', 'Tester', 'engineer', 'Warangal', 'Telangana', 2, true, true, 'v2')",
+        (campaign, uuid4()),
+    )
+
+
+def test_nobody_registers_while_the_page_is_being_closed(admin: Conn, make_user: Any, make_campaign: Any) -> None:
+    campaign = make_campaign(("joining_kit", 100, 10))
+    admin.execute("select commit_campaign_budget(%s, %s, 1)", (campaign, make_user("reviewer")))
+    register(admin, campaign)
+    results: list[str] = []
+
+    def late() -> None:
+        results.extend(run_together(lambda c: register(c, campaign)))
+
+    with psycopg.connect(f"{ADMIN}/{TEST_DATABASE}") as closing:
+        closing.execute("update campaigns set campaign_status = 'paused' where id = %s", (campaign,))
+        thread = threading.Thread(target=late)
+        thread.start()
+        # The registration waits for the decision instead of going by the old status.
+        thread.join(timeout=0.5)
+        assert thread.is_alive() and not results
+        closing.commit()
+    thread.join(timeout=20)
+    assert results == ["campaign_not_approved"]
+
+
 # --- Contact details ---------------------------------------------------------
 
 

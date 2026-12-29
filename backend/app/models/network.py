@@ -89,10 +89,20 @@ class AiEvaluation(Base):
     ai_output: Mapped[Json]
     human_assessment: Mapped[Json | None]
     passed: Mapped[bool | None]
+    outcome: Mapped[Json | None]
     evaluator_id: Mapped[UUID | None] = fk("users.id")
     evaluator_notes: Mapped[str | None]
     assessed_at: Mapped[datetime | None]
     created_at: Mapped[CreatedAt]
+
+
+class EvaluationConclusion(Base):
+    __tablename__ = "evaluation_conclusions"
+    research_run_id: Mapped[UUID] = fk("research_runs.id", primary_key=True)
+    worst_mistake: Mapped[str]
+    corrective_action: Mapped[str]
+    written_by: Mapped[UUID] = fk("users.id")
+    updated_at: Mapped[CreatedAt]
 
 
 class ProviderPrice(Base):
