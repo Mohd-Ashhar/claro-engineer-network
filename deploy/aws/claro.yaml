@@ -1,0 +1,376 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Claro Engineer Network: one small ARM64 server that runs the web app, API and worker with Docker Compose,
+  in its own network. The database and sign-in are on Supabase. Secrets are not part of this stack.
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: t4g.small
+    AllowedValues: [t4g.small, t4g.medium, t4g.large]
+    Description: A full research run needs about 1.2 GB. Only t4g.small is on the AWS Free plan.
+  ImageId:
+    # The newest Amazon Linux 2023 at the time the stack is created. See the note at Server before updating.
+    Type: AWS::SSM::Parameter::Value<AWS::EC2::Image::Id>
+    Default: /aws/service/ami-amazon-linux-latest/al2023-ami-kernel-default-arm64
+    Description: Operating system image (Amazon Linux 2023, ARM64).
+  AlarmEmail:
+    Type: String
+    Default: ""
+    AllowedPattern: "^$|^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
+    Description: Address that receives alarms. AWS asks it to confirm first. Leave empty for alarms without mail.
+  LogDays:
+    Type: Number
+    Default: 30
+    AllowedValues: [7, 14, 30, 60, 90]
+    Description: How long container logs are kept.
+
+Conditions:
+  SendMail: !Not [!Equals [!Ref AlarmEmail, ""]]
+
+Resources:
+  # --- Network: separate from everything else in the account ------------------------------------------------
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.40.0.0/24
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  Gateway:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  GatewayAttachment:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties: { VpcId: !Ref Vpc, InternetGatewayId: !Ref Gateway }
+
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: 10.40.0.0/26
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      # The server has a public address of its own until the fixed one is attached; it needs one to install itself.
+      MapPublicIpOnLaunch: true
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  RouteOut:
+    Type: AWS::EC2::Route
+    DependsOn: GatewayAttachment
+    Properties: { RouteTableId: !Ref Routes, DestinationCidrBlock: 0.0.0.0/0, GatewayId: !Ref Gateway }
+
+  SubnetRoutes:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties: { SubnetId: !Ref Subnet, RouteTableId: !Ref Routes }
+
+  # A public website has to accept everyone on 80 and 443. There is no SSH port: use Session Manager.
+  WebAccess:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Web traffic to the Claro server
+      VpcId: !Ref Vpc
+      SecurityGroupIngress:
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: Redirect and certificate checks }
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS }
+        - { IpProtocol: udp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: HTTPS over QUIC }
+      SecurityGroupEgress:
+        - { IpProtocol: "-1", CidrIp: 0.0.0.0/0, Description: "Research, Supabase, Claude, AWS" }
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  Address:
+    Type: AWS::EC2::EIP
+    DependsOn: GatewayAttachment
+    Properties:
+      Domain: vpc
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+
+  AddressAttachment:
+    Type: AWS::EC2::EIPAssociation
+    Properties: { AllocationId: !GetAtt Address.AllocationId, InstanceId: !Ref Server }
+
+  # --- Images and logs ---------------------------------------------------------------------------------------
+  BackendImages:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub "${AWS::StackName}/backend"
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      # Images can be rebuilt from git, so deleting the stack may delete them.
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules":[{"rulePriority":1,"description":"Keep the last five","selection":{"tagStatus":"any",
+          "countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}
+
+  FrontendImages:
+    Type: AWS::ECR::Repository
+    Properties:
+      RepositoryName: !Sub "${AWS::StackName}/frontend"
+      ImageTagMutability: IMMUTABLE
+      ImageScanningConfiguration: { ScanOnPush: true }
+      EmptyOnDelete: true
+      LifecyclePolicy:
+        LifecyclePolicyText: >-
+          {"rules":[{"rulePriority":1,"description":"Keep the last five","selection":{"tagStatus":"any",
+          "countType":"imageCountMoreThan","countNumber":5},"action":{"type":"expire"}}]}
+
+  ContainerLogs:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub "/${AWS::StackName}/containers"
+      RetentionInDays: !Ref LogDays
+
+  # --- What the server may do --------------------------------------------------------------------------------
+  ServerRole:
+    Type: AWS::IAM::Role
+    Properties:
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: "sts:AssumeRole" }
+      Policies:
+        - PolicyName: server
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              # Session Manager and Run Command. The managed policy for this could also read every parameter in the
+              # account, which includes other projects. These actions do not support resource limits.
+              - Sid: RemoteManagement
+                Effect: Allow
+                Action:
+                  - ssm:UpdateInstanceInformation
+                  - ssmmessages:CreateControlChannel
+                  - ssmmessages:CreateDataChannel
+                  - ssmmessages:OpenControlChannel
+                  - ssmmessages:OpenDataChannel
+                  - ec2messages:AcknowledgeMessage
+                  - ec2messages:DeleteMessage
+                  - ec2messages:FailMessage
+                  - ec2messages:GetEndpoint
+                  - ec2messages:GetMessages
+                  - ec2messages:SendReply
+                Resource: "*"
+              - Sid: OwnSettings
+                Effect: Allow
+                Action: [ssm:GetParameter, ssm:GetParametersByPath]
+                Resource:
+                  - !Sub "arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter/${AWS::StackName}/*"
+              - Sid: RegistrySignIn
+                Effect: Allow
+                Action: ecr:GetAuthorizationToken
+                Resource: "*"
+              - Sid: OwnImages
+                Effect: Allow
+                Action: [ecr:BatchCheckLayerAvailability, ecr:BatchGetImage, ecr:GetDownloadUrlForLayer]
+                Resource: [!GetAtt BackendImages.Arn, !GetAtt FrontendImages.Arn]
+              - Sid: OwnLogs
+                Effect: Allow
+                Action: [logs:CreateLogStream, logs:PutLogEvents]
+                Resource: !Sub "arn:${AWS::Partition}:logs:${AWS::Region}:${AWS::AccountId}:log-group:/${AWS::StackName}/containers:*"
+              - Sid: OwnMetrics
+                Effect: Allow
+                Action: cloudwatch:PutMetricData
+                Resource: "*"
+                Condition: { StringEquals: { "cloudwatch:namespace": !Ref AWS::StackName } }
+
+  ServerProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties: { Roles: [!Ref ServerRole] }
+
+  # --- The server --------------------------------------------------------------------------------------------
+  # Nothing on it is precious: the data is in Supabase and the images are in ECR. Changing UserData or the image
+  # replaces it. Certificates are then requested again, which works a few times per week.
+  Server:
+    Type: AWS::EC2::Instance
+    DependsOn: [RouteOut, SubnetRoutes]
+    CreationPolicy: { ResourceSignal: { Timeout: PT15M } }
+    Properties:
+      InstanceType: !Ref InstanceType
+      ImageId: !Ref ImageId
+      IamInstanceProfile: !Ref ServerProfile
+      SubnetId: !Ref Subnet
+      SecurityGroupIds: [!Ref WebAccess]
+      # Standard: a busy hour makes the server slower instead of adding costs.
+      CreditSpecification: { CPUCredits: standard }
+      MetadataOptions:
+        HttpTokens: required
+        # One hop reaches the server but not its containers, so a fault in the app cannot use the server's role.
+        HttpPutResponseHopLimit: 1
+        HttpEndpoint: enabled
+      BlockDeviceMappings:
+        - DeviceName: /dev/xvda
+          Ebs: { VolumeSize: 20, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      Tags: [{ Key: Name, Value: !Ref AWS::StackName }]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          # Output: /var/log/cloud-init-output.log
+          set -euxo pipefail
+          trap '/opt/aws/bin/cfn-signal -e $? --stack ${AWS::StackName} --resource Server --region ${AWS::Region}' EXIT
+
+          dnf install -y -q docker jq amazon-cloudwatch-agent aws-cfn-bootstrap
+
+          # Amazon Linux has no package for Docker Compose.
+          compose=/usr/local/lib/docker/cli-plugins/docker-compose
+          mkdir -p "$(dirname $compose)"
+          curl -fsSL --retry 5 -o $compose \
+            https://github.com/docker/compose/releases/download/v5.8.1/docker-compose-linux-aarch64
+          echo "e169103deb35aa6633a78eca0a2a0658275d573dd689a33c839c71badfa00cce  $compose" | sha256sum -c
+          chmod 755 $compose
+
+          # A reserve for short peaks. The memory alarm fires long before this is used up.
+          dd if=/dev/zero of=/swapfile bs=1M count=1024 status=none
+          chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+          echo '/swapfile none swap sw 0 0' >> /etc/fstab
+
+          cat > /opt/aws/amazon-cloudwatch-agent/etc/claro.json <<'AGENT'
+          {
+            "agent": { "metrics_collection_interval": 60, "run_as_user": "cwagent" },
+            "metrics": {
+              "namespace": "${AWS::StackName}",
+              "append_dimensions": { "InstanceId": "${!aws:InstanceId}" },
+              "aggregation_dimensions": [["InstanceId"]],
+              "metrics_collected": {
+                "mem": { "measurement": ["mem_used_percent"] },
+                "disk": { "measurement": ["used_percent"], "resources": ["/"], "drop_device": true }
+              }
+            }
+          }
+          AGENT
+          /opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl -a fetch-config -m ec2 -s \
+            -c file:/opt/aws/amazon-cloudwatch-agent/etc/claro.json
+
+          # Loads the released version. release.sh calls it, and so does every start of the server.
+          cat > /usr/local/bin/claro-update <<'UPDATE'
+          #!/bin/bash
+          set -euo pipefail
+          umask 077
+          export AWS_DEFAULT_REGION=${AWS::Region}
+          export HOME=/root
+          here=/etc/claro
+          mkdir -p $here
+          exec 9> /run/claro.lock && flock 9
+
+          param() { aws ssm get-parameter --name "/${AWS::StackName}/files/$1" --query Parameter.Value --output text; }
+          released=$(aws ssm get-parameters-by-path --path /${AWS::StackName}/files --query 'length(Parameters)' --output text)
+          if [ "$released" -lt 4 ]; then echo "Nothing has been released yet."; exit 0; fi
+
+          param compose > $here/docker-compose.yml
+          param caddyfile > $here/Caddyfile
+          chmod 644 $here/Caddyfile
+          # Only root can read this file. Values are quoted, because Compose would otherwise replace a $ in them.
+          aws ssm get-parameters-by-path --path /${AWS::StackName}/env --with-decryption --output json \
+            | jq -r '.Parameters[] | (.Name | split("/") | last) + "=\u0027" + .Value + "\u0027"' > $here/env
+
+          export CLARO_REGION=${AWS::Region} CLARO_LOG_GROUP=/${AWS::StackName}/containers CLARO_ENV_FILE=$here/env
+          export CLARO_REGISTRY=${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${AWS::StackName}
+          CLARO_VERSION=$(param version) CLARO_SITE=$(param site) CLARO_CADDYFILE=$(sha256sum < $here/Caddyfile)
+          export CLARO_VERSION CLARO_SITE CLARO_CADDYFILE
+
+          aws ecr get-login-password | docker login --username AWS --password-stdin "$CLARO_REGISTRY" 2>/dev/null
+          cd $here
+          docker compose pull --quiet
+          docker compose up -d --remove-orphans --wait --wait-timeout 180
+          docker image prune -af > /dev/null
+          echo "Running version $CLARO_VERSION at $CLARO_SITE"
+          UPDATE
+          chmod 755 /usr/local/bin/claro-update
+
+          cat > /etc/systemd/system/claro.service <<'UNIT'
+          [Unit]
+          Description=Claro Engineer Network
+          Requires=docker.service
+          After=docker.service network-online.target
+          Wants=network-online.target
+
+          [Service]
+          Type=oneshot
+          ExecStart=/usr/local/bin/claro-update
+          Restart=on-failure
+          RestartSec=30
+
+          [Install]
+          WantedBy=multi-user.target
+          UNIT
+          systemctl enable --now docker
+          systemctl enable claro
+          /usr/local/bin/claro-update
+
+  # --- Alarms -----------------------------------------------------------------------------------------------
+  # If the machine under the server fails, AWS moves the server by itself (simplified automatic recovery).
+  AlarmTopic:
+    Type: AWS::SNS::Topic
+    Condition: SendMail
+    # Not encrypted with the AWS key for SNS, because CloudWatch alarms cannot publish to such a topic. The
+    # messages contain metric names and values only.
+    Properties:
+      Subscription: [{ Protocol: email, Endpoint: !Ref AlarmEmail }]
+
+  SystemAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: The server's operating system does not answer. It is restarted.
+      Namespace: AWS/EC2
+      MetricName: StatusCheckFailed_Instance
+      Dimensions: [{ Name: InstanceId, Value: !Ref Server }]
+      Statistic: Maximum
+      Period: 60
+      EvaluationPeriods: 3
+      Threshold: 1
+      ComparisonOperator: GreaterThanOrEqualToThreshold
+      AlarmActions:
+        - !Sub "arn:${AWS::Partition}:automate:${AWS::Region}:ec2:reboot"
+        - !If [SendMail, !Ref AlarmTopic, !Ref AWS::NoValue]
+
+  MemoryAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: More than 85% of the memory is in use for five minutes. Consider t4g.medium.
+      Namespace: !Ref AWS::StackName
+      MetricName: mem_used_percent
+      Dimensions: [{ Name: InstanceId, Value: !Ref Server }]
+      Statistic: Average
+      Period: 60
+      EvaluationPeriods: 5
+      Threshold: 85
+      ComparisonOperator: GreaterThanThreshold
+      # No numbers means that the server or its monitoring stopped.
+      TreatMissingData: breaching
+      AlarmActions: !If [SendMail, [!Ref AlarmTopic], !Ref AWS::NoValue]
+
+  DiskAlarm:
+    Type: AWS::CloudWatch::Alarm
+    Properties:
+      AlarmDescription: More than 80% of the disk is in use.
+      Namespace: !Ref AWS::StackName
+      MetricName: disk_used_percent
+      Dimensions: [{ Name: InstanceId, Value: !Ref Server }]
+      Statistic: Average
+      Period: 300
+      EvaluationPeriods: 2
+      Threshold: 80
+      ComparisonOperator: GreaterThanThreshold
+      AlarmActions: !If [SendMail, [!Ref AlarmTopic], !Ref AWS::NoValue]
+
+Outputs:
+  PublicAddress:
+    Description: Point the DNS record (type A) of the app's host name at this address.
+    Value: !Ref Address
+  ServerId:
+    Description: For Session Manager and release.sh.
+    Value: !Ref Server
+  Registry:
+    Description: Where release.sh stores the images.
+    Value: !Sub "${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${AWS::StackName}"
+  Logs:
+    Description: Log group of the containers.
+    Value: !Ref ContainerLogs
