@@ -5,8 +5,8 @@ import type { Schemas } from "@/lib/api/client";
 import { CampaignView } from "./campaign-view";
 
 const api = vi.hoisted(() => vi.fn());
-const role = vi.hoisted(() => ({ canOperate: true }));
-vi.mock("@/lib/api/client", () => ({ api }));
+const role = vi.hoisted(() => ({ canOperate: true, canReview: false }));
+vi.mock("@/lib/api/client", () => ({ api, apiPage: api }));
 vi.mock("@/lib/session", () => ({ usePermissions: () => role }));
 
 const offer = (offer_type: string, name: string, reward: string, enabled = true) => ({
@@ -58,6 +58,8 @@ const campaign = {
   offers: [kit],
   offer_options: [kit, training, offer("faster_payment", "Faster payment", "100", false)],
   conditions: ["Works in the area"],
+  decisions: [],
+  registration_link: null,
   budget: {
     required: "5000.00",
     reward_per_engineer: "500.00",
@@ -84,7 +86,7 @@ const press = (name: string) => fireEvent.click(screen.getByRole("button", { nam
 const sent = (path: string) => api.mock.calls.filter(([p]) => p === path).map(([, options]) => options);
 
 beforeEach(() => {
-  role.canOperate = true;
+  Object.assign(role, { canOperate: true, canReview: false });
   api.mockReset();
   api.mockImplementation((path: string) => Promise.resolve(path.endsWith("validate-offer") ? allowed : campaign));
 });
@@ -186,4 +188,72 @@ it("cannot be changed by a reviewer or after a decision", () => {
   role.canOperate = true;
   show({ status: "approved", can_change: false });
   expect(screen.queryByRole("button", { name: "Edit" })).not.toBeInTheDocument();
+});
+
+const link = { url: "https://claro.test/join/abc", activated_at: "2026-12-29T00:00:00Z", registrations: 0 };
+const decision = {
+  action: "requested_revision",
+  comments: "Name the training dates.",
+  campaign_version: 3,
+  reviewer: "Test Reviewer",
+  created_at: "2026-12-29T00:00:00Z",
+} as Schemas["Decision"];
+
+it("offers the decision only to a reviewer, and only while it is open", () => {
+  show();
+  expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  Object.assign(role, { canOperate: false, canReview: true });
+  show({ status: "draft" });
+  expect(screen.queryByRole("button", { name: "Approve" })).not.toBeInTheDocument();
+  show();
+  expect(screen.getByRole("button", { name: "Approve" })).toBeEnabled();
+});
+
+it("approves the version on the screen, after showing what it commits", async () => {
+  Object.assign(role, { canOperate: false, canReview: true });
+  show();
+  press("Approve");
+  const dialog = within(await screen.findByRole("dialog"));
+  expect(dialog.getByText("₹5,000")).toBeInTheDocument();
+  expect(dialog.getByText(/No message is sent/)).toBeInTheDocument();
+  expect(sent("/campaigns/c1/approve")).toHaveLength(0);
+  fireEvent.click(dialog.getByRole("button", { name: "Approve campaign" }));
+  await waitFor(() =>
+    expect(sent("/campaigns/c1/approve")).toEqual([{ method: "POST", body: { version: 3, comments: null } }]),
+  );
+});
+
+it("asks for a reason before it rejects, and keeps it when the server refuses", async () => {
+  Object.assign(role, { canOperate: false, canReview: true });
+  show();
+  press("Reject");
+  const dialog = within(await screen.findByRole("dialog"));
+  const confirm = dialog.getByRole("button", { name: "Reject campaign" });
+  expect(confirm).toBeDisabled();
+  fireEvent.change(dialog.getByLabelText("Reason"), { target: { value: "The offer is too weak." } });
+  api.mockRejectedValue(new Error("The campaign changed after you opened it."));
+  fireEvent.click(confirm);
+  expect(await dialog.findByRole("alert")).toHaveTextContent("The campaign changed after you opened it.");
+  expect(dialog.getByLabelText("Reason")).toHaveValue("The offer is too weak.");
+});
+
+it("shows the operator why a campaign came back", () => {
+  show({ status: "needs_revision", decisions: [decision] });
+  expect(screen.getByRole("alert")).toHaveTextContent("Name the training dates.");
+  expect(screen.getByRole("button", { name: "Edit" })).toBeInTheDocument();
+});
+
+it("puts the real link into the texts once the page is open", () => {
+  show({ status: "approved", can_change: false, registration_link: link });
+  expect(screen.getByRole("link", { name: "Open page" })).toHaveAttribute("href", link.url);
+  open("English message");
+  expect(screen.queryByText("registration link")).not.toBeInTheDocument();
+  expect(screen.getAllByText(link.url)).toHaveLength(2);
+  expect(screen.getByRole("button", { name: "Copy with link" })).toBeInTheDocument();
+});
+
+it("keeps personal details from people who do not run campaigns", () => {
+  Object.assign(role, { canOperate: false, canReview: true });
+  show({ status: "approved", can_change: false, registration_link: link });
+  expect(screen.queryByRole("tab", { name: "Registrations" })).not.toBeInTheDocument();
 });

@@ -11,8 +11,8 @@ export default function CampaignPage({ params }: PageProps<"/dashboard/campaigns
   const query = useQuery({
     queryKey: ["campaign", campaignId],
     queryFn: () => api<Schemas["CampaignDetail"]>(`/campaigns/${campaignId}`),
-    // Other campaigns change what is left of the budget.
-    refetchInterval: 30_000,
+    // The workflow opens the page of an approved campaign. Other campaigns change what is left of the budget.
+    refetchInterval: ({ state: { data } }) => (data?.status === "approved" && !data.registration_link ? 2_000 : 30_000),
   });
   return <QueryState query={query}>{(campaign) => <CampaignView campaign={campaign} />}</QueryState>;
 }

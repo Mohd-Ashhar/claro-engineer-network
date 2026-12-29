@@ -1,4 +1,5 @@
 import { Fragment } from "react";
+import { CopyButton } from "@/components/copy-button";
 import { FormField } from "@/components/form-field";
 import { EmptyState } from "@/components/query-state";
 import { Input } from "@/components/ui/input";
@@ -13,7 +14,8 @@ type Edit = (change: Partial<MessageForm>) => void;
 
 const LINK_HINT = "{link} marks the place of the registration link. Use it once.";
 
-export function MessageView({ messages, language }: { messages: Message[]; language: Language }) {
+/** Once the registration page is open, the texts carry its real address and can be copied. */
+export function MessageView({ messages, language, link }: { messages: Message[]; language: Language; link?: string }) {
   const own = messages.filter((m) => m.language === language);
   const first = own.find((m) => m.message_type === "initial_outreach");
   const invitation = own.find((m) => m.message_type === "invitation");
@@ -21,9 +23,9 @@ export function MessageView({ messages, language }: { messages: Message[]; langu
   return (
     <div className="space-y-4">
       {first && (
-        <Letter title="First message" message={first}>
+        <Letter title="First message" message={first} text={`${first.subject}\n\n${first.message_body}`} link={link}>
           <p className="font-medium">{first.subject}</p>
-          <Text>{first.message_body}</Text>
+          <Text link={link}>{first.message_body}</Text>
         </Letter>
       )}
       {invitation && (
@@ -35,15 +37,15 @@ export function MessageView({ messages, language }: { messages: Message[]; langu
   );
 }
 
-export function FollowUpView({ messages }: { messages: Message[] }) {
+export function FollowUpView({ messages, link }: { messages: Message[]; link?: string }) {
   const written = messages.filter((m) => m.follow_up_body);
   if (!written.length) return <EmptyState title="No follow-up is written" />;
   return (
     <div className="space-y-4">
       <p className="text-muted-foreground">For businesses that have not answered the first message.</p>
       {written.map((m) => (
-        <Letter key={m.language} title={label(m.language)} message={m}>
-          <Text>{m.follow_up_body!}</Text>
+        <Letter key={m.language} title={label(m.language)} message={m} text={m.follow_up_body!} link={link}>
+          <Text link={link}>{m.follow_up_body!}</Text>
         </Letter>
       ))}
     </div>
@@ -54,14 +56,30 @@ function NotAsked({ language }: { language: Language }) {
   return <EmptyState title={`There is no ${label(language)} message`}>The goal did not ask for this language.</EmptyState>;
 }
 
-function Letter({ title, message, children }: { title: string; message: Message; children: React.ReactNode }) {
+function Letter({
+  title,
+  message,
+  text,
+  link,
+  children,
+}: {
+  title: string;
+  message: Message;
+  /** What a click on "Copy" copies. Only for texts that are sent. */
+  text?: string;
+  link?: string;
+  children: React.ReactNode;
+}) {
   return (
     <section className="rounded-lg border bg-card">
-      <header className="flex flex-wrap items-baseline justify-between gap-x-4 border-b px-4 py-3">
-        <h2 className="text-sm font-medium">{title}</h2>
-        <p className="text-xs text-muted-foreground">
-          {message.generated_by_ai ? "Written by the AI" : `Changed by a person, ${formatDateTime(message.updated_at)}`}
-        </p>
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 border-b px-4 py-3">
+        <div>
+          <h2 className="text-sm font-medium">{title}</h2>
+          <p className="text-xs text-muted-foreground">
+            {message.generated_by_ai ? "Written by the AI" : `Changed by a person, ${formatDateTime(message.updated_at)}`}
+          </p>
+        </div>
+        {text && link && <CopyButton text={text.replaceAll("{link}", link)}>Copy with link</CopyButton>}
       </header>
       <div lang={message.language} className="max-w-prose space-y-3 px-4 py-4 leading-relaxed">
         {children}
@@ -70,14 +88,14 @@ function Letter({ title, message, children }: { title: string; message: Message;
   );
 }
 
-function Text({ children }: { children: string }) {
+function Text({ children, link }: { children: string; link?: string }) {
   return (
     <p className="break-words whitespace-pre-line">
       {children.split("{link}").map((part, index) => (
         <Fragment key={index}>
           {index > 0 && (
-            <span lang="en" className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-medium text-accent-foreground">
-              registration link
+            <span lang="en" className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-medium break-all text-accent-foreground">
+              {link ?? "registration link"}
             </span>
           )}
           {part}

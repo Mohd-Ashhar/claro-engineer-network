@@ -30,8 +30,10 @@ import {
   toForm,
   toUpdate,
 } from "./campaign-form";
+import { DecisionButtons, DecisionHistory, ReasonGiven } from "./decision";
 import { FollowUpEditor, FollowUpView, MessageEditor, MessageView } from "./messages";
 import { BudgetView, OfferEditor, OfferView, useOfferCheck } from "./offers";
+import { RegistrationLink, Registrations } from "./registrations";
 
 type Campaign = Schemas["CampaignDetail"];
 /** The campaign as it was when editing began, and the form. */
@@ -49,14 +51,14 @@ const TABS = [
 ] as const;
 
 export function CampaignView({ campaign }: { campaign: Campaign }) {
-  const { canOperate } = usePermissions();
+  const { canOperate, canReview } = usePermissions();
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState<Draft | null>(null);
   const check = useOfferCheck(campaign.id, draft?.now.offers);
 
   function changed(updated: Campaign) {
     queryClient.setQueryData(["campaign", campaign.id], updated);
-    for (const key of ["campaigns", "budget", "dashboard"]) void queryClient.invalidateQueries({ queryKey: [key] });
+    for (const key of ["campaigns", "budget", "dashboard", "analytics", "run"]) void queryClient.invalidateQueries({ queryKey: [key] });
   }
   const save = useMutation({
     mutationFn: (body: Schemas["CampaignUpdate"]) => api<Campaign>(`/campaigns/${campaign.id}`, { method: "PATCH", body }),
@@ -95,6 +97,8 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
     );
   const form = draft?.now;
   const canSubmit = campaign.status === "draft" || campaign.status === "needs_revision";
+  const released = ["approved", "paused", "completed"].includes(campaign.status);
+  const link = campaign.registration_link?.url;
 
   return (
     <>
@@ -108,17 +112,20 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
           </span>
         }
         actions={
-          canOperate &&
-          campaign.can_change &&
           !draft && (
             <>
-              <Button variant="outline" onClick={startEditing}>
-                Edit
-              </Button>
-              {canSubmit && (
+              {canOperate && campaign.can_change && (
+                <Button variant="outline" onClick={startEditing}>
+                  Edit
+                </Button>
+              )}
+              {canOperate && canSubmit && (
                 <Button disabled={submit.isPending || campaign.open_problems > 0} onClick={() => submit.mutate()}>
                   Submit for approval
                 </Button>
+              )}
+              {canReview && campaign.status === "pending_approval" && (
+                <DecisionButtons campaign={campaign} onDecided={changed} />
               )}
             </>
           )
@@ -136,6 +143,8 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
           </AlertDescription>
         </Alert>
       )}
+      <ReasonGiven campaign={campaign} />
+      <RegistrationLink campaign={campaign} />
       <Tabs defaultValue="overview" className="gap-4">
         <div className="overflow-x-auto">
           <TabsList>
@@ -144,9 +153,14 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
                 {text}
               </TabsTrigger>
             ))}
+            {released && canOperate && (
+              <TabsTrigger value="registrations" className="px-2.5">
+                Registrations
+              </TabsTrigger>
+            )}
           </TabsList>
         </div>
-        <TabsContent value="overview">
+        <TabsContent value="overview" className="space-y-4">
           {form ? (
             <TextEditor
               keys={["campaign_name", "campaign_angle", "value_proposition", "campaign_objective"]}
@@ -156,6 +170,7 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
           ) : (
             <Overview campaign={campaign} />
           )}
+          <DecisionHistory decisions={campaign.decisions} />
         </TabsContent>
         <TabsContent value="audience" className="space-y-4">
           {form ? (
@@ -174,7 +189,7 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
                 onChange={(change) => editMessage(language, change)}
               />
             ) : (
-              <MessageView messages={campaign.messages} language={language} />
+              <MessageView messages={campaign.messages} language={language} link={link} />
             )}
           </TabsContent>
         ))}
@@ -185,7 +200,7 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
               onChange={(language, followUp) => editMessage(language, { followUp })}
             />
           ) : (
-            <FollowUpView messages={campaign.messages} />
+            <FollowUpView messages={campaign.messages} link={link} />
           )}
         </TabsContent>
         <TabsContent value="offers">
@@ -201,6 +216,11 @@ export function CampaignView({ campaign }: { campaign: Campaign }) {
         <TabsContent value="rationale">
           <Rationale campaign={campaign} />
         </TabsContent>
+        {released && canOperate && (
+          <TabsContent value="registrations">
+            <Registrations campaign={campaign} />
+          </TabsContent>
+        )}
       </Tabs>
       {draft && (
         <SaveBar
