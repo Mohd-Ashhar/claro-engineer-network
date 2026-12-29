@@ -13,7 +13,7 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | 4 | Campaigns in English and Telugu, budget limits | Done |
 | 5 | Approval, registration, leaderboard, learning | Done |
 | 6 | Retention, evaluation, end-to-end tests | Done |
-| 7 | AWS deployment and remaining documents | The server is set up on AWS. The first release is next |
+| 7 | AWS deployment and remaining documents | Live at https://claro.invokary.com. The full workflow still has to be run there |
 
 | Document | Contents |
 |---|---|
