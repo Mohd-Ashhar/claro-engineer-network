@@ -47,7 +47,8 @@ async def test_goal_becomes_a_confirmed_plan(
     run = await read(client, headers, run_id)
     assert (run["status"], run["plan"]["edited"], run["metrics"]["queries"]) == ("completed", True, 7 + 3)
     assert llm.calls[:2] == ["ParsedGoal", "QueryDraft"]
-    assert set(llm.calls[2:]) == {"PageReading", "EvidenceReading"}  # Resuming repeated neither of the first two.
+    # Resuming repeated neither of the first two.
+    assert set(llm.calls[2:]) == {"PageReading", "EvidenceReading", "CampaignDraft"}
     saved = {
         r["query"] for r in admin.execute("select query from search_queries where research_run_id = %s", (run_id,))
     }

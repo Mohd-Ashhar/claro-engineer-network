@@ -4,7 +4,10 @@ from typing import Any
 
 import httpx
 
+from app.services.redaction import redact_document
+from app.sources.search import SearchError, SearchResults
 from app.worker import Worker
+from tests.fakes import FakeSearch
 
 GOAL = {
     "goal": "Find 20 reliable solar installers near Warangal",
@@ -32,3 +35,31 @@ async def confirm_plan(client: httpx.AsyncClient, headers: Any, worker: Worker, 
     kept = [{k: q[k] for k in ("query", "category")} for q in plan]
     done = await client.post(f"/api/v1/runs/{run_id}/confirm-plan", json={"queries": kept}, headers=headers)
     assert done.status_code == 200, done.text
+
+
+NEWS = "https://telanganatoday.com/zenith"
+SITE = "https://zenithpumps.example/"
+# Found only by the search for one business. The check reads three sites before it asks the model.
+MORE = {
+    # The NUL character is one that PostgreSQL cannot store.
+    NEWS: "Solar plant\x00 for a school\nZenith Pumps (TSRE990002) completed a solar plant in Warangal in March 2026",
+    SITE: "Zenith Pumps\nZenith Pumps, Regn TSRE990002. We install solar pumps and offer maintenance",
+}
+
+
+class Search(FakeSearch):
+    """Searches for one business also find the extra pages."""
+
+    def __init__(self, extra: dict[str, str], broken_for: str = "nothing") -> None:
+        super().__init__()
+        self.extra, self.broken_for = extra, broken_for
+
+    async def search(self, query: str) -> SearchResults:
+        if self.broken_for in query:
+            raise SearchError("The search service did not answer.")
+        found = await super().search(query)
+        if "Zenith" not in query:
+            return found
+        summary = "Zenith Pumps. Solar work in Warangal"
+        extra = [redact_document(url=u, title=t.split("\n")[0], text=summary) for u, t in self.extra.items()]
+        return SearchResults([*found.hits, *extra], credits=1)

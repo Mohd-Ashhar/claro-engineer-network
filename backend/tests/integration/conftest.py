@@ -21,8 +21,8 @@ from app.main import app
 from app.worker import Worker, checkpointer
 from scripts.migrate import MIGRATIONS, apply_migrations, setup_checkpoints
 from tests.conftest import DATABASE_HOST, TEST_DATABASE
-from tests.fakes import FakeLLM, FakeSearch, FakeWeb, dependencies, register_list
-from tests.integration.workflow import GOAL
+from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb, dependencies, read_evidence, register_list
+from tests.integration.workflow import GOAL, MORE, Search, confirm_plan, drain
 
 ADMIN = f"postgresql://postgres:postgres@{DATABASE_HOST}"
 # Stands in for the parts of Supabase Auth the migrations rely on.
@@ -211,3 +211,27 @@ def start(client: httpx.AsyncClient, auth: Any) -> Callable[..., Any]:
         return str(run.json()["data"]["research_run_id"])
 
     return begin
+
+
+@pytest.fixture
+def check(client: httpx.AsyncClient, auth: Any, start: Any, make_worker: Any) -> Callable[..., Any]:
+    """Runs a whole research run on made-up pages."""
+
+    async def run(
+        script: Any = read_evidence,
+        extra: dict[str, str] | None = None,
+        readable: bool = True,
+        replies: dict[str, Any] | None = None,
+        goal: dict[str, Any] | None = None,
+        **search: Any,
+    ) -> str:
+        extra = MORE if extra is None else extra
+        llm = FakeLLM(EvidenceReading=script, **(replies or {}))
+        web = FakeWeb({**PAGES, **extra} if readable else PAGES)
+        worker = make_worker(llm, search=Search(extra, **search), web=web)
+        run_id = await start(**(goal or {}))
+        await confirm_plan(client, auth("admin"), worker, run_id)
+        await drain(worker)
+        return str(run_id)
+
+    return run

@@ -12,40 +12,11 @@ from app.db import transaction
 from app.graph.contracts import EvidenceReading, Finding, SameBusiness
 from app.llm.base import LLMError
 from app.services import businesses, runs, verification
-from app.services.redaction import RedactedDocument, redact_document
-from app.sources.search import SearchError, SearchResults
+from app.services.redaction import RedactedDocument
 from scripts.audit_run import audit
-from tests.fakes import PAGES, FakeLLM, FakeSearch, FakeWeb, Script, read_evidence, reading_of
+from tests.fakes import FakeLLM, Script, read_evidence, reading_of
 from tests.integration.test_discovery import get
-from tests.integration.workflow import confirm_plan, drain, read
-
-NEWS = "https://telanganatoday.com/zenith"
-SITE = "https://zenithpumps.example/"
-# Found only by the search for one business. The check reads three sites before it asks the model.
-MORE = {
-    # The NUL character is one that PostgreSQL cannot store.
-    NEWS: "Solar plant\x00 for a school\nZenith Pumps (TSRE990002) completed a solar plant in Warangal in March 2026",
-    SITE: "Zenith Pumps\nZenith Pumps, Regn TSRE990002. We install solar pumps and offer maintenance",
-}
-
-
-class Search(FakeSearch):
-    """Searches for one business also find the extra pages."""
-
-    def __init__(self, extra: dict[str, str], broken_for: str = "nothing") -> None:
-        super().__init__()
-        self.extra, self.broken_for = extra, broken_for
-
-    async def search(self, query: str) -> SearchResults:
-        if self.broken_for in query:
-            raise SearchError("The search service did not answer.")
-        found = await super().search(query)
-        if "Zenith" not in query:
-            return found
-        summary = "Zenith Pumps. Solar work in Warangal"
-        extra = [redact_document(url=u, title=t.split("\n")[0], text=summary) for u, t in self.extra.items()]
-        return SearchResults([*found.hits, *extra], credits=1)
-
+from tests.integration.workflow import MORE, NEWS, SITE, confirm_plan, drain, read
 
 OTHERS = {f"https://site{n}.example/": f"Listing {n}\nZenith Pumps of Warangal" for n in range(1, 4)}
 
@@ -71,23 +42,6 @@ def only_for(name: str, script: Any) -> Any:
         return (script if name in prompt.split("\n")[0] else read_evidence)(prompt, documents)
 
     return choose
-
-
-@pytest.fixture
-def check(client: httpx.AsyncClient, auth: Any, start: Any, make_worker: Any) -> Any:
-    async def run(
-        script: Any = read_evidence, extra: dict[str, str] | None = None, readable: bool = True, **search: Any
-    ) -> str:
-        extra = MORE if extra is None else extra
-        llm = FakeLLM(EvidenceReading=script)
-        web = FakeWeb({**PAGES, **extra} if readable else PAGES)
-        worker = make_worker(llm, search=Search(extra, **search), web=web)
-        run_id = await start()
-        await confirm_plan(client, auth("admin"), worker, run_id)
-        await drain(worker)
-        return str(run_id)
-
-    return run
 
 
 async def result(client: httpx.AsyncClient, headers: Any, name: str) -> dict[str, Any]:

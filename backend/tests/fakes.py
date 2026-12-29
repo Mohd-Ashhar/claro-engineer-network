@@ -10,12 +10,15 @@ import httpx
 from app.graph.contracts import (
     QUERY_CATEGORIES,
     BusinessOnPage,
+    CampaignDraft,
     EvidenceReading,
     Finding,
+    MessageDraft,
     PageReading,
     ParsedGoal,
     PlaceOnPage,
     PlannedQuery,
+    ProposedOffer,
     QueryDraft,
     SameBusiness,
 )
@@ -56,6 +59,42 @@ def query_draft() -> QueryDraft:
     )
 
 
+def proposed_offer(offer_type: Any = "referral_bonus", reward: int = 300, people: int = 10) -> ProposedOffer:
+    return ProposedOffer(
+        offer_type=offer_type,
+        description="A one-time benefit once the registration is confirmed.",
+        reward_per_engineer=reward,
+        target_participants=people,
+        conditions=["works_in_area", "registration_confirmed"],
+    )
+
+
+def campaign_draft(**changes: Any) -> CampaignDraft:
+    values: dict[str, Any] = {
+        "campaign_name": "Partners for rooftop solar",
+        "angle": "Local installers join one network.",
+        "value_proposition": "A referral bonus for each confirmed engineer.",
+        "target_audience": "Businesses that install solar systems.",
+        "objective": "Register 10 engineers.",
+        "why_this_group": "Sources say that these businesses install solar systems.",
+        "why_these_offers": "A referral bonus reaches their engineers.",
+        "offers": [proposed_offer()],
+        "english": MessageDraft(
+            subject="Join the Claro partner network",
+            first_message="Claro Energy invites you to its network. Get ₹300 for each engineer. Register: {link}",
+            follow_up="A short reminder about our invitation. Register here: {link}",
+            invitation="Welcome. Please fill in the form to join the network.",
+        ),
+        "telugu": MessageDraft(
+            subject="Claro భాగస్వామ్య నెట్‌వర్క్‌లో చేరండి",
+            first_message="Claro Energy మిమ్మల్ని ఆహ్వానిస్తోంది. ప్రతి ఇంజనీర్‌కు ₹300 పొందండి. నమోదు: {link}",
+            follow_up="మా ఆహ్వానం గురించి ఒక చిన్న గుర్తు. ఇక్కడ నమోదు చేసుకోండి: {link}",
+            invitation="స్వాగతం. నెట్‌వర్క్‌లో చేరడానికి ఈ ఫారం నింపండి.",
+        ),
+    }
+    return CampaignDraft(**{**values, **changes})
+
+
 class FakeLLM:
     """Replies by schema. A reply may be a value, an exception, or a function returning either."""
 
@@ -65,6 +104,7 @@ class FakeLLM:
             "QueryDraft": query_draft(),
             "PageReading": read_page_text,
             "EvidenceReading": read_evidence,
+            "CampaignDraft": campaign_draft(),
             **replies,
         }
         self.calls: list[str] = []
