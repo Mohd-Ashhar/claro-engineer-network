@@ -45,6 +45,11 @@ const LABELS: Record<string, string> = {
   dropped_place_not_in_area: "Left out, place outside the area",
   dropped_closure_not_stated: "Left out, closure not stated",
   dropped_source_changed: "Left out, source changed",
+  // Groups of businesses
+  established_epc: "Solar EPC companies",
+  small_contractors: "Solar contractors and installers",
+  independent_engineering: "Independent solar businesses",
+  pending_approval: "Awaiting approval",
   // Source kinds
   official_register: "Official register",
   company_website: "Business website",

@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, LayoutDashboard, LogOut, ScrollText, Search } from "lucide-react";
+import { Building2, LayoutDashboard, LogOut, Megaphone, ScrollText, Search } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ const LINKS = [
   { href: "/dashboard", label: "Overview", icon: LayoutDashboard },
   { href: "/dashboard/research", label: "Research", icon: Search },
   { href: "/dashboard/businesses", label: "Businesses", icon: Building2 },
+  { href: "/dashboard/campaigns", label: "Campaigns", icon: Megaphone },
   { href: "/dashboard/system/logs", label: "Execution logs", icon: ScrollText },
 ];
 
