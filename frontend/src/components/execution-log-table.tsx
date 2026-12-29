@@ -14,11 +14,23 @@ function subject({ input_summary: about }: Log) {
   return typeof value === "string" ? value : null;
 }
 
+/** Results are numbers, texts, lists, or counts by name such as {"email": 2}. */
+function readable(value: unknown): string {
+  if (Array.isArray(value)) return value.map(readable).join(", ");
+  if (value && typeof value === "object")
+    return Object.entries(value)
+      .map(([name, count]) => `${label(name).toLowerCase()} ${readable(count)}`)
+      .join(", ");
+  return String(value);
+}
+
 function detail(log: Log) {
   if (log.error_message) return log.error_message;
   if (log.output_summary.waiting_for) return "Waiting for a person";
   return Object.entries(log.output_summary)
-    .map(([key, value]) => `${label(key)}: ${Array.isArray(value) ? value.join(", ") : value}`)
+    .map(([key, value]) => [label(key), readable(value)])
+    .filter(([, value]) => value)
+    .map(([key, value]) => `${key}: ${value}`)
     .join(" · ");
 }
 
