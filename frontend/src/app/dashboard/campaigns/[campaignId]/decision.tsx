@@ -4,7 +4,7 @@ import { useMutation } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
 import { FormField } from "@/components/form-field";
-import { Alert, AlertDescription } from "@/components/ui/alert";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -157,12 +157,10 @@ export function ReasonGiven({ campaign }: { campaign: Campaign }) {
   if (!latest?.comments || !["needs_revision", "rejected"].includes(campaign.status)) return null;
   return (
     <Alert>
-      <AlertDescription>
-        <p className="font-medium text-foreground">
-          {DECIDED[latest.action]} by {latest.reviewer}
-        </p>
-        <p className="whitespace-pre-line">{latest.comments}</p>
-      </AlertDescription>
+      <AlertTitle>
+        {DECIDED[latest.action]} by {latest.reviewer}
+      </AlertTitle>
+      <AlertDescription className="whitespace-pre-line">{latest.comments}</AlertDescription>
     </Alert>
   );
 }

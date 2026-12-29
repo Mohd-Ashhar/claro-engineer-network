@@ -73,7 +73,7 @@ export function ResponseTable({ title, rows }: { title: string; rows: Row[] }) {
           </TableHeader>
           <TableBody>
             {rows.map(({ key, name, response: r }) => (
-              <TableRow key={key} className="align-top">
+              <TableRow key={key}>
                 <TableCell className="min-w-48 space-y-1 whitespace-normal">{name}</TableCell>
                 {[r.testers, r.opened, r.joined, r.ignored, percent(r.join_rate), r.registrations].map((value, i) => (
                   <TableCell key={i} className="text-right tabular-nums">

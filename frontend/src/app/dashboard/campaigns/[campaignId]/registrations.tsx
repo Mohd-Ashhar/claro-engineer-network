@@ -18,12 +18,12 @@ export function RegistrationLink({ campaign }: { campaign: Campaign }) {
   const link = campaign.registration_link;
   if (!link)
     return (
-      <p role="status" className="rounded-lg border bg-card px-4 py-3">
+      <p role="status" className="rounded-lg border bg-card px-4 py-3 text-sm">
         The registration page is being opened. This takes a few seconds.
       </p>
     );
   return (
-    <section className="space-y-3 rounded-lg border bg-card p-4">
+    <section className="space-y-3 rounded-lg border bg-card p-4 text-sm">
       <div>
         <h2 className="font-medium">The registration page is open</h2>
         <p className="text-muted-foreground">
@@ -74,7 +74,7 @@ export function Registrations({ campaign }: { campaign: Campaign }) {
                 </TableHeader>
                 <TableBody>
                   {data.map((r) => (
-                    <TableRow key={r.id} className="align-top">
+                    <TableRow key={r.id}>
                       <TableCell>
                         <p className="font-medium">{r.full_name}</p>
                         <p className="text-xs text-muted-foreground">Leaderboard: {r.display_name}</p>

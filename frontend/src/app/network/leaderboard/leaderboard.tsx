@@ -59,7 +59,7 @@ export function Leaderboard() {
                   <TableBody>
                     {rows.map((row, index) => (
                       // Names can repeat, so the place in the list is part of the key.
-                      <TableRow key={`${index}-${row.display_name}`} className="align-top">
+                      <TableRow key={`${index}-${row.display_name}`}>
                         <TableCell className="text-lg font-semibold tabular-nums">{row.rank}</TableCell>
                         <TableCell className="whitespace-normal">
                           <p className="font-medium break-words">{row.display_name}</p>

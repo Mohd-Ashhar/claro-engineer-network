@@ -74,12 +74,12 @@ export function Recommendations({ campaignId, canOperate }: { campaignId: string
 
 function Suggestion({ item }: { item: Schemas["Recommendation"] }) {
   return (
-    <li className="space-y-3 rounded-lg border bg-card p-4">
+    <li className="space-y-3 rounded-lg border bg-card p-4 text-sm">
       <div className="space-y-1">
         <p className="font-medium">{item.recommendation}</p>
         <p className="max-w-prose text-muted-foreground">{item.observation}</p>
       </div>
-      <dl className="flex flex-wrap gap-x-6 gap-y-1 text-sm">
+      <dl className="flex flex-wrap gap-x-6 gap-y-1">
         {Object.entries(item.figures).map(([name, value]) => (
           <div key={name} className="flex gap-1.5">
             <dt className="text-muted-foreground">{label(name)}</dt>

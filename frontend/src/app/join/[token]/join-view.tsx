@@ -145,7 +145,7 @@ function Welcome({ registered, t }: { registered: Schemas["Registered"]; t: Text
           ))}
         </dl>
       </div>
-      <Link href="/network/leaderboard" className={buttonVariants({ size: "lg" })}>
+      <Link href="/network/leaderboard" className={cn(buttonVariants(), "h-11 px-5")}>
         {t.leaderboard}
       </Link>
     </section>

@@ -62,7 +62,7 @@ export function Outcomes({ data, canOperate }: { data: Data; canOperate: boolean
             </TableHeader>
             <TableBody>
               {data.events.map((e) => (
-                <TableRow key={e.id} className="align-top">
+                <TableRow key={e.id}>
                   <TableCell className="font-medium">{e.tester_identifier}</TableCell>
                   <TableCell>{EVENTS[e.event_type]}</TableCell>
                   <TableCell>{e.offer_type ? label(e.offer_type) : "–"}</TableCell>
@@ -138,9 +138,10 @@ function RecordOutcome({ data, onRecorded }: { data: Data; onRecorded: (updated:
             onChange={(e) => setTester(e.target.value.trim().toUpperCase())}
           />
         </FormField>
-        <FormField id="event_type" label="What they did">
+        <FormField id="event_type" label="What they did" hint="Record every step, such as opened and later joined.">
           <NativeSelect
             id="event_type"
+            aria-describedby="event_type-note"
             value={values.event_type}
             onChange={(e) => set({ event_type: e.target.value as EventType })}
           >
