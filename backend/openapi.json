@@ -63,6 +63,65 @@
         "title": "Approve",
         "type": "object"
       },
+      "Assess": {
+        "additionalProperties": false,
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "campaign_quality": "#/components/schemas/CampaignAnswers",
+                    "deduplication": "#/components/schemas/DuplicateAnswers",
+                    "extraction": "#/components/schemas/ExtractionAnswers",
+                    "trust_scoring": "#/components/schemas/TrustAnswers",
+                    "verification": "#/components/schemas/VerificationAnswers"
+                  },
+                  "propertyName": "category"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ExtractionAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DuplicateAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VerificationAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TrustAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CampaignAnswers"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answers"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 1000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "Assess",
+        "type": "object"
+      },
       "AudienceMember": {
         "properties": {
           "area_match": {
@@ -133,6 +192,24 @@
           "still_qualifies"
         ],
         "title": "AudienceMember",
+        "type": "object"
+      },
+      "Band": {
+        "properties": {
+          "meaning": {
+            "title": "Meaning",
+            "type": "string"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "points",
+          "meaning"
+        ],
+        "title": "Band",
         "type": "object"
       },
       "BudgetStatus": {
@@ -534,6 +611,63 @@
         "title": "CampaignAnalytics",
         "type": "object"
       },
+      "CampaignAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "const": "campaign_quality",
+            "title": "Category",
+            "type": "string"
+          },
+          "claims_honest": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Claims Honest",
+            "type": "integer"
+          },
+          "clear": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Clear",
+            "type": "integer"
+          },
+          "facts_correct": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Facts Correct",
+            "type": "integer"
+          },
+          "fits_segment": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Fits Segment",
+            "type": "integer"
+          },
+          "language_correct": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Language Correct",
+            "type": "integer"
+          },
+          "offers_suitable": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Offers Suitable",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "fits_segment",
+          "offers_suitable",
+          "language_correct",
+          "clear",
+          "facts_correct",
+          "claims_honest"
+        ],
+        "title": "CampaignAnswers",
+        "type": "object"
+      },
       "CampaignBudget": {
         "description": "This campaign against both limits. Worked out by the server from the stored offers.",
         "properties": {
@@ -583,6 +717,65 @@
         "title": "CampaignBudget",
         "type": "object"
       },
+      "CampaignCase": {
+        "properties": {
+          "audience_size": {
+            "title": "Audience Size",
+            "type": "integer"
+          },
+          "campaign_name": {
+            "title": "Campaign Name",
+            "type": "string"
+          },
+          "category": {
+            "const": "campaign_quality",
+            "default": "campaign_quality",
+            "title": "Category",
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "en",
+              "te"
+            ],
+            "title": "Language",
+            "type": "string"
+          },
+          "offers": {
+            "items": {
+              "$ref": "#/components/schemas/OfferedTerms"
+            },
+            "title": "Offers",
+            "type": "array"
+          },
+          "segment_description": {
+            "title": "Segment Description",
+            "type": "string"
+          },
+          "segment_name": {
+            "title": "Segment Name",
+            "type": "string"
+          },
+          "texts": {
+            "items": {
+              "$ref": "#/components/schemas/CampaignText"
+            },
+            "title": "Texts",
+            "type": "array"
+          }
+        },
+        "required": [
+          "campaign_name",
+          "segment_name",
+          "segment_description",
+          "audience_size",
+          "language",
+          "texts",
+          "offers"
+        ],
+        "title": "CampaignCase",
+        "type": "object"
+      },
       "CampaignDetail": {
         "properties": {
           "audience": {
@@ -630,6 +823,18 @@
             "format": "date-time",
             "title": "Created At",
             "type": "string"
+          },
+          "data_deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Deleted At"
           },
           "decisions": {
             "items": {
@@ -780,7 +985,8 @@
           "offer_options",
           "conditions",
           "decisions",
-          "registration_link"
+          "registration_link",
+          "data_deleted_at"
         ],
         "title": "CampaignDetail",
         "type": "object"
@@ -1136,6 +1342,48 @@
         "title": "CampaignResponse",
         "type": "object"
       },
+      "CampaignText": {
+        "properties": {
+          "follow_up_body": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Follow Up Body"
+          },
+          "message_body": {
+            "title": "Message Body",
+            "type": "string"
+          },
+          "message_type": {
+            "title": "Message Type",
+            "type": "string"
+          },
+          "subject": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Subject"
+          }
+        },
+        "required": [
+          "message_type",
+          "subject",
+          "message_body",
+          "follow_up_body"
+        ],
+        "title": "CampaignText",
+        "type": "object"
+      },
       "CampaignUpdate": {
         "additionalProperties": false,
         "description": "Only what is sent changes. Offers are replaced as a whole, since their limits apply together.",
@@ -1259,6 +1507,188 @@
           "version"
         ],
         "title": "CampaignVersion",
+        "type": "object"
+      },
+      "CaseResult": {
+        "properties": {
+          "answers": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "campaign_quality": "#/components/schemas/CampaignAnswers",
+                    "deduplication": "#/components/schemas/DuplicateAnswers",
+                    "extraction": "#/components/schemas/ExtractionAnswers",
+                    "trust_scoring": "#/components/schemas/TrustAnswers",
+                    "verification": "#/components/schemas/VerificationAnswers"
+                  },
+                  "propertyName": "category"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ExtractionAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DuplicateAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VerificationAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TrustAnswers"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CampaignAnswers"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answers"
+          },
+          "assessed_at": {
+            "format": "date-time",
+            "title": "Assessed At",
+            "type": "string"
+          },
+          "assessed_by": {
+            "title": "Assessed By",
+            "type": "string"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "passed": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Passed"
+          }
+        },
+        "required": [
+          "answers",
+          "passed",
+          "notes",
+          "assessed_by",
+          "assessed_at"
+        ],
+        "title": "CaseResult",
+        "type": "object"
+      },
+      "CategoryResult": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "cases": {
+            "title": "Cases",
+            "type": "integer"
+          },
+          "category": {
+            "enum": [
+              "extraction",
+              "deduplication",
+              "verification",
+              "trust_scoring",
+              "campaign_quality"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "incorrect": {
+            "title": "Incorrect",
+            "type": "integer"
+          },
+          "measures": {
+            "items": {
+              "$ref": "#/components/schemas/Measure"
+            },
+            "title": "Measures",
+            "type": "array"
+          },
+          "not_judged": {
+            "title": "Not Judged",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "category",
+          "cases",
+          "correct",
+          "incorrect",
+          "not_judged",
+          "accuracy",
+          "measures"
+        ],
+        "title": "CategoryResult",
+        "type": "object"
+      },
+      "Conclusion": {
+        "properties": {
+          "corrective_action": {
+            "title": "Corrective Action",
+            "type": "string"
+          },
+          "worst_mistake": {
+            "title": "Worst Mistake",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worst_mistake",
+          "corrective_action"
+        ],
+        "title": "Conclusion",
+        "type": "object"
+      },
+      "ConclusionInput": {
+        "additionalProperties": false,
+        "properties": {
+          "corrective_action": {
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Corrective Action",
+            "type": "string"
+          },
+          "worst_mistake": {
+            "maxLength": 1000,
+            "minLength": 10,
+            "title": "Worst Mistake",
+            "type": "string"
+          }
+        },
+        "required": [
+          "worst_mistake",
+          "corrective_action"
+        ],
+        "title": "ConclusionInput",
         "type": "object"
       },
       "ConfirmedGoal": {
@@ -1447,6 +1877,76 @@
           "created_at"
         ],
         "title": "Decision",
+        "type": "object"
+      },
+      "DuplicateAnswer": {
+        "properties": {
+          "decision": {
+            "enum": [
+              "merged",
+              "flagged",
+              "kept_apart"
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "name_similarity": {
+            "title": "Name Similarity",
+            "type": "string"
+          },
+          "rule": {
+            "title": "Rule",
+            "type": "string"
+          }
+        },
+        "required": [
+          "decision",
+          "rule",
+          "name_similarity"
+        ],
+        "title": "DuplicateAnswer",
+        "type": "object"
+      },
+      "DuplicateAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "const": "deduplication",
+            "title": "Category",
+            "type": "string"
+          },
+          "same_business": {
+            "title": "Same Business",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "category",
+          "same_business"
+        ],
+        "title": "DuplicateAnswers",
+        "type": "object"
+      },
+      "DuplicateCase": {
+        "properties": {
+          "category": {
+            "const": "deduplication",
+            "default": "deduplication",
+            "title": "Category",
+            "type": "string"
+          },
+          "left": {
+            "$ref": "#/components/schemas/Record"
+          },
+          "right": {
+            "$ref": "#/components/schemas/Record"
+          }
+        },
+        "required": [
+          "left",
+          "right"
+        ],
+        "title": "DuplicateCase",
         "type": "object"
       },
       "DuplicateDecision": {
@@ -1730,6 +2230,62 @@
           "data"
         ],
         "title": "Envelope[DashboardSummary]",
+        "type": "object"
+      },
+      "Envelope_EvaluationDetail_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EvaluationDetail"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[EvaluationDetail]",
+        "type": "object"
+      },
+      "Envelope_EvaluationReport_": {
+        "properties": {
+          "data": {
+            "$ref": "#/components/schemas/EvaluationReport"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[EvaluationReport]",
         "type": "object"
       },
       "Envelope_GoalCreated_": {
@@ -2301,6 +2857,38 @@
         "title": "Envelope[list[RunListItem]]",
         "type": "object"
       },
+      "Envelope_list_SampleListItem__": {
+        "properties": {
+          "data": {
+            "items": {
+              "$ref": "#/components/schemas/SampleListItem"
+            },
+            "title": "Data",
+            "type": "array"
+          },
+          "meta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PageMeta"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "success": {
+            "const": true,
+            "default": true,
+            "title": "Success",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "data"
+        ],
+        "title": "Envelope[list[SampleListItem]]",
+        "type": "object"
+      },
       "Envelope_list_Source__": {
         "properties": {
           "data": {
@@ -2363,6 +2951,300 @@
           "data"
         ],
         "title": "Envelope[list[Verification]]",
+        "type": "object"
+      },
+      "EvaluationCase": {
+        "properties": {
+          "category": {
+            "enum": [
+              "extraction",
+              "deduplication",
+              "verification",
+              "trust_scoring",
+              "campaign_quality"
+            ],
+            "title": "Category",
+            "type": "string"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "discriminator": {
+                  "mapping": {
+                    "campaign_quality": "#/components/schemas/CampaignCase",
+                    "deduplication": "#/components/schemas/DuplicateCase",
+                    "extraction": "#/components/schemas/ExtractionCase",
+                    "trust_scoring": "#/components/schemas/TrustCase",
+                    "verification": "#/components/schemas/VerificationCase"
+                  },
+                  "propertyName": "category"
+                },
+                "oneOf": [
+                  {
+                    "$ref": "#/components/schemas/ExtractionCase"
+                  },
+                  {
+                    "$ref": "#/components/schemas/DuplicateCase"
+                  },
+                  {
+                    "$ref": "#/components/schemas/VerificationCase"
+                  },
+                  {
+                    "$ref": "#/components/schemas/TrustCase"
+                  },
+                  {
+                    "$ref": "#/components/schemas/CampaignCase"
+                  }
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "final": {
+            "title": "Final",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "result": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CaseResult"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "withheld": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TrustAnswer"
+              },
+              {
+                "$ref": "#/components/schemas/DuplicateAnswer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Withheld"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "content",
+          "withheld",
+          "final",
+          "result"
+        ],
+        "title": "EvaluationCase",
+        "type": "object"
+      },
+      "EvaluationDetail": {
+        "properties": {
+          "cases": {
+            "items": {
+              "$ref": "#/components/schemas/EvaluationCase"
+            },
+            "title": "Cases",
+            "type": "array"
+          },
+          "conclusion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Conclusion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "data_deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Deleted At"
+          },
+          "drawn_at": {
+            "format": "date-time",
+            "title": "Drawn At",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "trust_guide": {
+            "$ref": "#/components/schemas/TrustGuide"
+          }
+        },
+        "required": [
+          "run_id",
+          "goal",
+          "drawn_at",
+          "data_deleted_at",
+          "cases",
+          "trust_guide",
+          "conclusion"
+        ],
+        "title": "EvaluationDetail",
+        "type": "object"
+      },
+      "EvaluationReport": {
+        "properties": {
+          "accuracy": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accuracy"
+          },
+          "ai_cost": {
+            "title": "Ai Cost",
+            "type": "string"
+          },
+          "ai_cost_per_checked_business": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ai Cost Per Checked Business"
+          },
+          "businesses_checked": {
+            "title": "Businesses Checked",
+            "type": "integer"
+          },
+          "cases": {
+            "title": "Cases",
+            "type": "integer"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryResult"
+            },
+            "title": "Categories",
+            "type": "array"
+          },
+          "correct": {
+            "title": "Correct",
+            "type": "integer"
+          },
+          "corrective_action": {
+            "title": "Corrective Action",
+            "type": "string"
+          },
+          "drawn_at": {
+            "format": "date-time",
+            "title": "Drawn At",
+            "type": "string"
+          },
+          "evaluators": {
+            "title": "Evaluators",
+            "type": "integer"
+          },
+          "finished_at": {
+            "format": "date-time",
+            "title": "Finished At",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "incorrect": {
+            "title": "Incorrect",
+            "type": "integer"
+          },
+          "limitations": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Limitations",
+            "type": "array"
+          },
+          "not_judged": {
+            "title": "Not Judged",
+            "type": "integer"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          },
+          "search_cost": {
+            "title": "Search Cost",
+            "type": "string"
+          },
+          "search_cost_per_checked_business": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Search Cost Per Checked Business"
+          },
+          "total_ai_cost": {
+            "title": "Total Ai Cost",
+            "type": "string"
+          },
+          "worst_mistake": {
+            "title": "Worst Mistake",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "goal",
+          "drawn_at",
+          "finished_at",
+          "evaluators",
+          "cases",
+          "correct",
+          "incorrect",
+          "not_judged",
+          "accuracy",
+          "categories",
+          "worst_mistake",
+          "corrective_action",
+          "businesses_checked",
+          "ai_cost",
+          "search_cost",
+          "ai_cost_per_checked_business",
+          "search_cost_per_checked_business",
+          "total_ai_cost",
+          "limitations"
+        ],
+        "title": "EvaluationReport",
         "type": "object"
       },
       "EventCreate": {
@@ -2670,6 +3552,131 @@
         "title": "ExecutionLog",
         "type": "object"
       },
+      "ExtractionAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "const": "extraction",
+            "title": "Category",
+            "type": "string"
+          },
+          "name": {
+            "enum": [
+              "correct",
+              "wrong",
+              "missing",
+              "not_stated"
+            ],
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "enum": [
+              "correct",
+              "wrong",
+              "missing",
+              "not_stated"
+            ],
+            "title": "Places",
+            "type": "string"
+          },
+          "services": {
+            "enum": [
+              "correct",
+              "wrong",
+              "missing",
+              "not_stated"
+            ],
+            "title": "Services",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "correct",
+              "wrong",
+              "missing",
+              "not_stated"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "website": {
+            "enum": [
+              "correct",
+              "wrong",
+              "missing",
+              "not_stated"
+            ],
+            "title": "Website",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "name",
+          "places",
+          "services",
+          "website",
+          "source"
+        ],
+        "title": "ExtractionAnswers",
+        "type": "object"
+      },
+      "ExtractionCase": {
+        "properties": {
+          "category": {
+            "const": "extraction",
+            "default": "extraction",
+            "title": "Category",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "services": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Services",
+            "type": "array"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "name",
+          "places",
+          "services",
+          "website_url",
+          "quotes"
+        ],
+        "title": "ExtractionCase",
+        "type": "object"
+      },
       "GoalCreate": {
         "additionalProperties": false,
         "properties": {
@@ -2812,6 +3819,27 @@
           "max_queries"
         ],
         "title": "GoalOptions",
+        "type": "object"
+      },
+      "GuideLine": {
+        "properties": {
+          "bands": {
+            "items": {
+              "$ref": "#/components/schemas/Band"
+            },
+            "title": "Bands",
+            "type": "array"
+          },
+          "dimension": {
+            "title": "Dimension",
+            "type": "string"
+          }
+        },
+        "required": [
+          "dimension",
+          "bands"
+        ],
+        "title": "GuideLine",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -2984,6 +4012,72 @@
         "title": "JoinPage",
         "type": "object"
       },
+      "JudgedQuote": {
+        "properties": {
+          "access_mode": {
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "authenticity": {
+            "title": "Authenticity",
+            "type": "string"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "evidence_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Evidence Date"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "freshness": {
+            "title": "Freshness",
+            "type": "string"
+          },
+          "grounding": {
+            "title": "Grounding",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          },
+          "supports": {
+            "title": "Supports",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "claim",
+          "excerpt",
+          "source_name",
+          "source_url",
+          "access_mode",
+          "authenticity",
+          "grounding",
+          "freshness",
+          "evidence_date",
+          "supports"
+        ],
+        "title": "JudgedQuote",
+        "type": "object"
+      },
       "LeaderboardRow": {
         "description": "Public. Only what the person agreed to show.",
         "properties": {
@@ -3121,6 +4215,42 @@
           "role"
         ],
         "title": "Me",
+        "type": "object"
+      },
+      "Measure": {
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "unit": {
+            "enum": [
+              "percent",
+              "count",
+              "points",
+              "rating"
+            ],
+            "title": "Unit",
+            "type": "string"
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "unit"
+        ],
+        "title": "Measure",
         "type": "object"
       },
       "MessageInput": {
@@ -3576,6 +4706,42 @@
         "title": "OfferResponse",
         "type": "object"
       },
+      "OfferedTerms": {
+        "properties": {
+          "conditions": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conditions",
+            "type": "array"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reward_per_engineer": {
+            "title": "Reward Per Engineer",
+            "type": "string"
+          },
+          "target_participants": {
+            "title": "Target Participants",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "description",
+          "reward_per_engineer",
+          "target_participants",
+          "conditions"
+        ],
+        "title": "OfferedTerms",
+        "type": "object"
+      },
       "OutboxEvent": {
         "properties": {
           "attempts": {
@@ -3780,6 +4946,39 @@
           "category"
         ],
         "title": "QueryInput",
+        "type": "object"
+      },
+      "Quote": {
+        "properties": {
+          "access_mode": {
+            "title": "Access Mode",
+            "type": "string"
+          },
+          "claim": {
+            "title": "Claim",
+            "type": "string"
+          },
+          "excerpt": {
+            "title": "Excerpt",
+            "type": "string"
+          },
+          "source_name": {
+            "title": "Source Name",
+            "type": "string"
+          },
+          "source_url": {
+            "title": "Source Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "claim",
+          "excerpt",
+          "source_name",
+          "source_url",
+          "access_mode"
+        ],
+        "title": "Quote",
         "type": "object"
       },
       "RecentCampaign": {
@@ -3988,6 +5187,63 @@
           "new_outcomes"
         ],
         "title": "Recommendations",
+        "type": "object"
+      },
+      "Record": {
+        "properties": {
+          "district": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "District"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/Quote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "town": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Town"
+          },
+          "website_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Website Url"
+          }
+        },
+        "required": [
+          "name",
+          "town",
+          "district",
+          "website_url",
+          "quotes"
+        ],
+        "title": "Record",
         "type": "object"
       },
       "Registered": {
@@ -4403,6 +5659,16 @@
               }
             ]
           },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RunReview"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "stages": {
             "items": {
               "$ref": "#/components/schemas/Stage"
@@ -4456,6 +5722,7 @@
           "stages",
           "metrics",
           "report",
+          "review",
           "error_message",
           "started_at",
           "completed_at"
@@ -4735,6 +6002,52 @@
         "title": "RunReport",
         "type": "object"
       },
+      "RunReview": {
+        "description": "A person has closed the research, which sets the day its data is deleted.",
+        "properties": {
+          "delete_after": {
+            "format": "date-time",
+            "title": "Delete After",
+            "type": "string"
+          },
+          "deleted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deleted At"
+          },
+          "reviewed_at": {
+            "format": "date-time",
+            "title": "Reviewed At",
+            "type": "string"
+          },
+          "reviewed_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reviewed By"
+          }
+        },
+        "required": [
+          "reviewed_at",
+          "reviewed_by",
+          "delete_after",
+          "deleted_at"
+        ],
+        "title": "RunReview",
+        "type": "object"
+      },
       "RunStarted": {
         "properties": {
           "research_run_id": {
@@ -4760,6 +6073,56 @@
           "status"
         ],
         "title": "RunStarted",
+        "type": "object"
+      },
+      "SampleListItem": {
+        "properties": {
+          "assessed": {
+            "title": "Assessed",
+            "type": "integer"
+          },
+          "cases": {
+            "title": "Cases",
+            "type": "integer"
+          },
+          "drawn_at": {
+            "format": "date-time",
+            "title": "Drawn At",
+            "type": "string"
+          },
+          "goal": {
+            "title": "Goal",
+            "type": "string"
+          },
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id",
+          "goal",
+          "cases",
+          "assessed",
+          "drawn_at"
+        ],
+        "title": "SampleListItem",
+        "type": "object"
+      },
+      "SampleRequest": {
+        "additionalProperties": false,
+        "properties": {
+          "run_id": {
+            "format": "uuid",
+            "title": "Run Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "run_id"
+        ],
+        "title": "SampleRequest",
         "type": "object"
       },
       "ScoreLine": {
@@ -5140,6 +6503,138 @@
         "title": "Stage",
         "type": "object"
       },
+      "TrustAnswer": {
+        "properties": {
+          "breakdown": {
+            "items": {
+              "$ref": "#/components/schemas/ScoreLine"
+            },
+            "title": "Breakdown",
+            "type": "array"
+          },
+          "score": {
+            "title": "Score",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "unverified",
+              "verified",
+              "partially_verified",
+              "needs_review",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "status_reason": {
+            "title": "Status Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "score",
+          "status",
+          "status_reason",
+          "breakdown"
+        ],
+        "title": "TrustAnswer",
+        "type": "object"
+      },
+      "TrustAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "const": "trust_scoring",
+            "title": "Category",
+            "type": "string"
+          },
+          "score": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Score",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "verified",
+              "partially_verified",
+              "needs_review",
+              "insufficient_evidence"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "score",
+          "status"
+        ],
+        "title": "TrustAnswers",
+        "type": "object"
+      },
+      "TrustCase": {
+        "properties": {
+          "category": {
+            "const": "trust_scoring",
+            "default": "trust_scoring",
+            "title": "Category",
+            "type": "string"
+          },
+          "mismatches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mismatches",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/JudgedQuote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          }
+        },
+        "required": [
+          "name",
+          "quotes",
+          "mismatches"
+        ],
+        "title": "TrustCase",
+        "type": "object"
+      },
+      "TrustGuide": {
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/GuideLine"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "partially_verified_from": {
+            "title": "Partially Verified From",
+            "type": "integer"
+          },
+          "verified_from": {
+            "title": "Verified From",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "lines",
+          "verified_from",
+          "partially_verified_from"
+        ],
+        "title": "TrustGuide",
+        "type": "object"
+      },
       "TurnDown": {
         "additionalProperties": false,
         "description": "A rejection or a request for changes. The operator has to learn the reason.",
@@ -5320,6 +6815,116 @@
           "verified_at"
         ],
         "title": "Verification",
+        "type": "object"
+      },
+      "VerificationAnswers": {
+        "additionalProperties": false,
+        "properties": {
+          "category": {
+            "const": "verification",
+            "title": "Category",
+            "type": "string"
+          },
+          "mismatches_right": {
+            "enum": [
+              "yes",
+              "no",
+              "not_applicable"
+            ],
+            "title": "Mismatches Right",
+            "type": "string"
+          },
+          "quotes_support_claims": {
+            "enum": [
+              "yes",
+              "no",
+              "not_applicable"
+            ],
+            "title": "Quotes Support Claims",
+            "type": "string"
+          },
+          "sources_independent": {
+            "enum": [
+              "yes",
+              "no",
+              "not_applicable"
+            ],
+            "title": "Sources Independent",
+            "type": "string"
+          },
+          "uncertainty_right": {
+            "enum": [
+              "yes",
+              "no",
+              "not_applicable"
+            ],
+            "title": "Uncertainty Right",
+            "type": "string"
+          }
+        },
+        "required": [
+          "category",
+          "quotes_support_claims",
+          "sources_independent",
+          "mismatches_right",
+          "uncertainty_right"
+        ],
+        "title": "VerificationAnswers",
+        "type": "object"
+      },
+      "VerificationCase": {
+        "properties": {
+          "category": {
+            "const": "verification",
+            "default": "verification",
+            "title": "Category",
+            "type": "string"
+          },
+          "mismatches": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Mismatches",
+            "type": "array"
+          },
+          "missing_evidence": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing Evidence",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "quotes": {
+            "items": {
+              "$ref": "#/components/schemas/JudgedQuote"
+            },
+            "title": "Quotes",
+            "type": "array"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "name",
+          "quotes",
+          "summary",
+          "mismatches",
+          "missing_evidence"
+        ],
+        "title": "VerificationCase",
         "type": "object"
       }
     },
@@ -6250,6 +7855,54 @@
         ]
       }
     },
+    "/api/v1/campaigns/{campaign_id}/pause": {
+      "post": {
+        "operationId": "close_registration_api_v1_campaigns__campaign_id__pause_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Close Registration",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
     "/api/v1/campaigns/{campaign_id}/recommendations": {
       "get": {
         "operationId": "get_recommendations_api_v1_campaigns__campaign_id__recommendations_get",
@@ -6415,6 +8068,58 @@
         ]
       }
     },
+    "/api/v1/campaigns/{campaign_id}/registrations/{registration_id}": {
+      "delete": {
+        "description": "For a person who asks for it. Their points and their row on the leaderboard go too.",
+        "operationId": "delete_registration_api_v1_campaigns__campaign_id__registrations__registration_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "registration_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Registration Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Delete Registration",
+        "tags": [
+          "analytics"
+        ]
+      }
+    },
     "/api/v1/campaigns/{campaign_id}/reject": {
       "post": {
         "operationId": "reject_campaign_api_v1_campaigns__campaign_id__reject_post",
@@ -6468,6 +8173,54 @@
           }
         ],
         "summary": "Reject Campaign",
+        "tags": [
+          "campaigns"
+        ]
+      }
+    },
+    "/api/v1/campaigns/{campaign_id}/reopen": {
+      "post": {
+        "operationId": "reopen_registration_api_v1_campaigns__campaign_id__reopen_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "campaign_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Campaign Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_CampaignDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Reopen Registration",
         "tags": [
           "campaigns"
         ]
@@ -6728,6 +8481,298 @@
         "summary": "Resolve Duplicate",
         "tags": [
           "businesses"
+        ]
+      }
+    },
+    "/api/v1/evaluations": {
+      "get": {
+        "operationId": "list_samples_api_v1_evaluations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_list_SampleListItem__"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "List Samples",
+        "tags": [
+          "evaluations"
+        ]
+      },
+      "post": {
+        "operationId": "draw_sample_api_v1_evaluations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SampleRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EvaluationDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Draw Sample",
+        "tags": [
+          "evaluations"
+        ]
+      }
+    },
+    "/api/v1/evaluations/{run_id}": {
+      "get": {
+        "operationId": "get_evaluation_api_v1_evaluations__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EvaluationDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Evaluation",
+        "tags": [
+          "evaluations"
+        ]
+      }
+    },
+    "/api/v1/evaluations/{run_id}/cases/{case_id}": {
+      "put": {
+        "operationId": "assess_case_api_v1_evaluations__run_id__cases__case_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "case_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Case Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Assess"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EvaluationDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Assess Case",
+        "tags": [
+          "evaluations"
+        ]
+      }
+    },
+    "/api/v1/evaluations/{run_id}/conclusion": {
+      "put": {
+        "operationId": "write_conclusion_api_v1_evaluations__run_id__conclusion_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConclusionInput"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EvaluationDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Write Conclusion",
+        "tags": [
+          "evaluations"
+        ]
+      }
+    },
+    "/api/v1/evaluations/{run_id}/report": {
+      "get": {
+        "operationId": "get_report_api_v1_evaluations__run_id__report_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_EvaluationReport_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Get Report",
+        "tags": [
+          "evaluations"
         ]
       }
     },
@@ -7384,6 +9429,55 @@
         ]
       }
     },
+    "/api/v1/runs/{run_id}/mark-reviewed": {
+      "post": {
+        "description": "Closes the research. What it collected is deleted 30 days later.",
+        "operationId": "mark_reviewed_api_v1_runs__run_id__mark_reviewed_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RunDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Mark Reviewed",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
     "/api/v1/runs/{run_id}/resume": {
       "post": {
         "operationId": "resume_api_v1_runs__run_id__resume_post",
@@ -7521,6 +9615,54 @@
           }
         ],
         "summary": "Run Sources",
+        "tags": [
+          "runs"
+        ]
+      }
+    },
+    "/api/v1/runs/{run_id}/undo-review": {
+      "post": {
+        "operationId": "undo_review_api_v1_runs__run_id__undo_review_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Run Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Envelope_RunDetail_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "summary": "Undo Review",
         "tags": [
           "runs"
         ]

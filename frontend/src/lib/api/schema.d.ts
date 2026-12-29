@@ -226,6 +226,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaign_id}/pause": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Registration */
+        post: operations["close_registration_api_v1_campaigns__campaign_id__pause_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaign_id}/recommendations": {
         parameters: {
             query?: never;
@@ -261,6 +278,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/campaigns/{campaign_id}/registrations/{registration_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Registration
+         * @description For a person who asks for it. Their points and their row on the leaderboard go too.
+         */
+        delete: operations["delete_registration_api_v1_campaigns__campaign_id__registrations__registration_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/campaigns/{campaign_id}/reject": {
         parameters: {
             query?: never;
@@ -272,6 +309,23 @@ export interface paths {
         put?: never;
         /** Reject Campaign */
         post: operations["reject_campaign_api_v1_campaigns__campaign_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/campaigns/{campaign_id}/reopen": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Reopen Registration */
+        post: operations["reopen_registration_api_v1_campaigns__campaign_id__reopen_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -357,6 +411,92 @@ export interface paths {
         put?: never;
         /** Resolve Duplicate */
         post: operations["resolve_duplicate_api_v1_duplicates__candidate_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Samples */
+        get: operations["list_samples_api_v1_evaluations_get"];
+        put?: never;
+        /** Draw Sample */
+        post: operations["draw_sample_api_v1_evaluations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Evaluation */
+        get: operations["get_evaluation_api_v1_evaluations__run_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{run_id}/cases/{case_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Assess Case */
+        put: operations["assess_case_api_v1_evaluations__run_id__cases__case_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{run_id}/conclusion": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Write Conclusion */
+        put: operations["write_conclusion_api_v1_evaluations__run_id__conclusion_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/evaluations/{run_id}/report": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Report */
+        get: operations["get_report_api_v1_evaluations__run_id__report_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -584,6 +724,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/runs/{run_id}/mark-reviewed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mark Reviewed
+         * @description Closes the research. What it collected is deleted 30 days later.
+         */
+        post: operations["mark_reviewed_api_v1_runs__run_id__mark_reviewed_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/runs/{run_id}/resume": {
         parameters: {
             query?: never;
@@ -612,6 +772,23 @@ export interface paths {
         get: operations["run_sources_api_v1_runs__run_id__sources_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/runs/{run_id}/undo-review": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Undo Review */
+        post: operations["undo_review_api_v1_runs__run_id__undo_review_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -724,6 +901,13 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** Assess */
+        Assess: {
+            /** Answers */
+            answers: (components["schemas"]["ExtractionAnswers"] | components["schemas"]["DuplicateAnswers"] | components["schemas"]["VerificationAnswers"] | components["schemas"]["TrustAnswers"] | components["schemas"]["CampaignAnswers"]) | null;
+            /** Notes */
+            notes?: string | null;
+        };
         /** AudienceMember */
         AudienceMember: {
             /**
@@ -753,6 +937,13 @@ export interface components {
              * @enum {string}
              */
             verification_status: "unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+        };
+        /** Band */
+        Band: {
+            /** Meaning */
+            meaning: string;
+            /** Points */
+            points: number;
         };
         /** BudgetStatus */
         BudgetStatus: {
@@ -879,6 +1070,26 @@ export interface components {
             offers: components["schemas"]["OfferResponse"][];
             response: components["schemas"]["Response"];
         };
+        /** CampaignAnswers */
+        CampaignAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "campaign_quality";
+            /** Claims Honest */
+            claims_honest: number;
+            /** Clear */
+            clear: number;
+            /** Facts Correct */
+            facts_correct: number;
+            /** Fits Segment */
+            fits_segment: number;
+            /** Language Correct */
+            language_correct: number;
+            /** Offers Suitable */
+            offers_suitable: number;
+        };
         /**
          * CampaignBudget
          * @description This campaign against both limits. Worked out by the server from the stored offers.
@@ -900,6 +1111,31 @@ export interface components {
             reward_per_engineer: string;
             /** Total Limit */
             total_limit: string;
+        };
+        /** CampaignCase */
+        CampaignCase: {
+            /** Audience Size */
+            audience_size: number;
+            /** Campaign Name */
+            campaign_name: string;
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "campaign_quality";
+            /**
+             * Language
+             * @enum {string}
+             */
+            language: "en" | "te";
+            /** Offers */
+            offers: components["schemas"]["OfferedTerms"][];
+            /** Segment Description */
+            segment_description: string;
+            /** Segment Name */
+            segment_name: string;
+            /** Texts */
+            texts: components["schemas"]["CampaignText"][];
         };
         /** CampaignDetail */
         CampaignDetail: {
@@ -925,6 +1161,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Data Deleted At */
+            data_deleted_at: string | null;
             /** Decisions */
             decisions: components["schemas"]["Decision"][];
             /** Goal */
@@ -1129,6 +1367,17 @@ export interface components {
              */
             status: "draft" | "pending_approval" | "needs_revision" | "approved" | "rejected" | "paused" | "completed";
         };
+        /** CampaignText */
+        CampaignText: {
+            /** Follow Up Body */
+            follow_up_body: string | null;
+            /** Message Body */
+            message_body: string;
+            /** Message Type */
+            message_type: string;
+            /** Subject */
+            subject: string | null;
+        };
         /**
          * CampaignUpdate
          * @description Only what is sent changes. Offers are replaced as a whole, since their limits apply together.
@@ -1158,6 +1407,56 @@ export interface components {
         CampaignVersion: {
             /** Version */
             version: number;
+        };
+        /** CaseResult */
+        CaseResult: {
+            /** Answers */
+            answers: (components["schemas"]["ExtractionAnswers"] | components["schemas"]["DuplicateAnswers"] | components["schemas"]["VerificationAnswers"] | components["schemas"]["TrustAnswers"] | components["schemas"]["CampaignAnswers"]) | null;
+            /**
+             * Assessed At
+             * Format: date-time
+             */
+            assessed_at: string;
+            /** Assessed By */
+            assessed_by: string;
+            /** Notes */
+            notes: string | null;
+            /** Passed */
+            passed: boolean | null;
+        };
+        /** CategoryResult */
+        CategoryResult: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Cases */
+            cases: number;
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "extraction" | "deduplication" | "verification" | "trust_scoring" | "campaign_quality";
+            /** Correct */
+            correct: number;
+            /** Incorrect */
+            incorrect: number;
+            /** Measures */
+            measures: components["schemas"]["Measure"][];
+            /** Not Judged */
+            not_judged: number;
+        };
+        /** Conclusion */
+        Conclusion: {
+            /** Corrective Action */
+            corrective_action: string;
+            /** Worst Mistake */
+            worst_mistake: string;
+        };
+        /** ConclusionInput */
+        ConclusionInput: {
+            /** Corrective Action */
+            corrective_action: string;
+            /** Worst Mistake */
+            worst_mistake: string;
         };
         /**
          * ConfirmedGoal
@@ -1224,6 +1523,38 @@ export interface components {
             created_at: string;
             /** Reviewer */
             reviewer: string;
+        };
+        /** DuplicateAnswer */
+        DuplicateAnswer: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "merged" | "flagged" | "kept_apart";
+            /** Name Similarity */
+            name_similarity: string;
+            /** Rule */
+            rule: string;
+        };
+        /** DuplicateAnswers */
+        DuplicateAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "deduplication";
+            /** Same Business */
+            same_business: boolean;
+        };
+        /** DuplicateCase */
+        DuplicateCase: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "deduplication";
+            left: components["schemas"]["Record"];
+            right: components["schemas"]["Record"];
         };
         /** DuplicateDecision */
         DuplicateDecision: {
@@ -1324,6 +1655,28 @@ export interface components {
         /** Envelope[DashboardSummary] */
         Envelope_DashboardSummary_: {
             data: components["schemas"]["DashboardSummary"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[EvaluationDetail] */
+        Envelope_EvaluationDetail_: {
+            data: components["schemas"]["EvaluationDetail"];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
+        /** Envelope[EvaluationReport] */
+        Envelope_EvaluationReport_: {
+            data: components["schemas"]["EvaluationReport"];
             meta?: components["schemas"]["PageMeta"] | null;
             /**
              * Success
@@ -1551,6 +1904,18 @@ export interface components {
              */
             success: true;
         };
+        /** Envelope[list[SampleListItem]] */
+        Envelope_list_SampleListItem__: {
+            /** Data */
+            data: components["schemas"]["SampleListItem"][];
+            meta?: components["schemas"]["PageMeta"] | null;
+            /**
+             * Success
+             * @default true
+             * @constant
+             */
+            success: true;
+        };
         /** Envelope[list[Source]] */
         Envelope_list_Source__: {
             /** Data */
@@ -1574,6 +1939,99 @@ export interface components {
              * @constant
              */
             success: true;
+        };
+        /** EvaluationCase */
+        EvaluationCase: {
+            /**
+             * Category
+             * @enum {string}
+             */
+            category: "extraction" | "deduplication" | "verification" | "trust_scoring" | "campaign_quality";
+            /** Content */
+            content: (components["schemas"]["ExtractionCase"] | components["schemas"]["DuplicateCase"] | components["schemas"]["VerificationCase"] | components["schemas"]["TrustCase"] | components["schemas"]["CampaignCase"]) | null;
+            /** Final */
+            final: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            result: components["schemas"]["CaseResult"] | null;
+            /** Withheld */
+            withheld: components["schemas"]["TrustAnswer"] | components["schemas"]["DuplicateAnswer"] | null;
+        };
+        /** EvaluationDetail */
+        EvaluationDetail: {
+            /** Cases */
+            cases: components["schemas"]["EvaluationCase"][];
+            conclusion: components["schemas"]["Conclusion"] | null;
+            /** Data Deleted At */
+            data_deleted_at: string | null;
+            /**
+             * Drawn At
+             * Format: date-time
+             */
+            drawn_at: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            trust_guide: components["schemas"]["TrustGuide"];
+        };
+        /** EvaluationReport */
+        EvaluationReport: {
+            /** Accuracy */
+            accuracy: number | null;
+            /** Ai Cost */
+            ai_cost: string;
+            /** Ai Cost Per Checked Business */
+            ai_cost_per_checked_business: string | null;
+            /** Businesses Checked */
+            businesses_checked: number;
+            /** Cases */
+            cases: number;
+            /** Categories */
+            categories: components["schemas"]["CategoryResult"][];
+            /** Correct */
+            correct: number;
+            /** Corrective Action */
+            corrective_action: string;
+            /**
+             * Drawn At
+             * Format: date-time
+             */
+            drawn_at: string;
+            /** Evaluators */
+            evaluators: number;
+            /**
+             * Finished At
+             * Format: date-time
+             */
+            finished_at: string;
+            /** Goal */
+            goal: string;
+            /** Incorrect */
+            incorrect: number;
+            /** Limitations */
+            limitations: string[];
+            /** Not Judged */
+            not_judged: number;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+            /** Search Cost */
+            search_cost: string;
+            /** Search Cost Per Checked Business */
+            search_cost_per_checked_business: string | null;
+            /** Total Ai Cost */
+            total_ai_cost: string;
+            /** Worst Mistake */
+            worst_mistake: string;
         };
         /**
          * EventCreate
@@ -1692,6 +2150,57 @@ export interface components {
             /** Tool Name */
             tool_name: string | null;
         };
+        /** ExtractionAnswers */
+        ExtractionAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "extraction";
+            /**
+             * Name
+             * @enum {string}
+             */
+            name: "correct" | "wrong" | "missing" | "not_stated";
+            /**
+             * Places
+             * @enum {string}
+             */
+            places: "correct" | "wrong" | "missing" | "not_stated";
+            /**
+             * Services
+             * @enum {string}
+             */
+            services: "correct" | "wrong" | "missing" | "not_stated";
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "correct" | "wrong" | "missing" | "not_stated";
+            /**
+             * Website
+             * @enum {string}
+             */
+            website: "correct" | "wrong" | "missing" | "not_stated";
+        };
+        /** ExtractionCase */
+        ExtractionCase: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "extraction";
+            /** Name */
+            name: string;
+            /** Places */
+            places: string[];
+            /** Quotes */
+            quotes: components["schemas"]["Quote"][];
+            /** Services */
+            services: string[];
+            /** Website Url */
+            website_url: string | null;
+        };
         /** GoalCreate */
         GoalCreate: {
             /**
@@ -1745,6 +2254,13 @@ export interface components {
             query_categories: string[];
             /** State */
             state: string;
+        };
+        /** GuideLine */
+        GuideLine: {
+            /** Bands */
+            bands: components["schemas"]["Band"][];
+            /** Dimension */
+            dimension: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -1807,6 +2323,29 @@ export interface components {
             /** State */
             state: string;
         };
+        /** JudgedQuote */
+        JudgedQuote: {
+            /** Access Mode */
+            access_mode: string;
+            /** Authenticity */
+            authenticity: string;
+            /** Claim */
+            claim: string;
+            /** Evidence Date */
+            evidence_date: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Freshness */
+            freshness: string;
+            /** Grounding */
+            grounding: string;
+            /** Source Name */
+            source_name: string;
+            /** Source Url */
+            source_url: string;
+            /** Supports */
+            supports: boolean;
+        };
         /**
          * LeaderboardRow
          * @description Public. Only what the person agreed to show.
@@ -1851,6 +2390,18 @@ export interface components {
             id: string;
             /** Role */
             role: string;
+        };
+        /** Measure */
+        Measure: {
+            /** Key */
+            key: string;
+            /**
+             * Unit
+             * @enum {string}
+             */
+            unit: "percent" | "count" | "points" | "rating";
+            /** Value */
+            value: string | null;
         };
         /** MessageInput */
         MessageInput: {
@@ -2012,6 +2563,19 @@ export interface components {
             /** Tests */
             tests: number;
         };
+        /** OfferedTerms */
+        OfferedTerms: {
+            /** Conditions */
+            conditions: string[];
+            /** Description */
+            description: string;
+            /** Name */
+            name: string;
+            /** Reward Per Engineer */
+            reward_per_engineer: string;
+            /** Target Participants */
+            target_participants: number;
+        };
         /** OutboxEvent */
         OutboxEvent: {
             /** Attempts */
@@ -2096,6 +2660,19 @@ export interface components {
              * @default
              */
             reason: string;
+        };
+        /** Quote */
+        Quote: {
+            /** Access Mode */
+            access_mode: string;
+            /** Claim */
+            claim: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Source Name */
+            source_name: string;
+            /** Source Url */
+            source_url: string;
         };
         /** RecentCampaign */
         RecentCampaign: {
@@ -2195,6 +2772,19 @@ export interface components {
             items: components["schemas"]["Recommendation"][];
             /** New Outcomes */
             new_outcomes: boolean;
+        };
+        /** Record */
+        Record: {
+            /** District */
+            district: string | null;
+            /** Name */
+            name: string;
+            /** Quotes */
+            quotes: components["schemas"]["Quote"][];
+            /** Town */
+            town: string | null;
+            /** Website Url */
+            website_url: string | null;
         };
         /** Registered */
         Registered: {
@@ -2353,6 +2943,7 @@ export interface components {
             metrics: components["schemas"]["RunMetrics"];
             plan: components["schemas"]["SearchPlan"] | null;
             report: components["schemas"]["RunReport"] | null;
+            review: components["schemas"]["RunReview"] | null;
             /** Stages */
             stages: components["schemas"]["Stage"][];
             /** Started At */
@@ -2480,6 +3071,26 @@ export interface components {
             /** Verified */
             verified: number;
         };
+        /**
+         * RunReview
+         * @description A person has closed the research, which sets the day its data is deleted.
+         */
+        RunReview: {
+            /**
+             * Delete After
+             * Format: date-time
+             */
+            delete_after: string;
+            /** Deleted At */
+            deleted_at: string | null;
+            /**
+             * Reviewed At
+             * Format: date-time
+             */
+            reviewed_at: string;
+            /** Reviewed By */
+            reviewed_by: string | null;
+        };
         /** RunStarted */
         RunStarted: {
             /**
@@ -2492,6 +3103,33 @@ export interface components {
              * @enum {string}
              */
             status: "pending" | "running" | "paused" | "completed" | "failed" | "cancelled";
+        };
+        /** SampleListItem */
+        SampleListItem: {
+            /** Assessed */
+            assessed: number;
+            /** Cases */
+            cases: number;
+            /**
+             * Drawn At
+             * Format: date-time
+             */
+            drawn_at: string;
+            /** Goal */
+            goal: string;
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
+        };
+        /** SampleRequest */
+        SampleRequest: {
+            /**
+             * Run Id
+             * Format: uuid
+             */
+            run_id: string;
         };
         /**
          * ScoreLine
@@ -2634,6 +3272,58 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** TrustAnswer */
+        TrustAnswer: {
+            /** Breakdown */
+            breakdown: components["schemas"]["ScoreLine"][];
+            /** Score */
+            score: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "unverified" | "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+            /** Status Reason */
+            status_reason: string;
+        };
+        /** TrustAnswers */
+        TrustAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "trust_scoring";
+            /** Score */
+            score: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "verified" | "partially_verified" | "needs_review" | "insufficient_evidence";
+        };
+        /** TrustCase */
+        TrustCase: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "trust_scoring";
+            /** Mismatches */
+            mismatches: string[];
+            /** Name */
+            name: string;
+            /** Quotes */
+            quotes: components["schemas"]["JudgedQuote"][];
+        };
+        /** TrustGuide */
+        TrustGuide: {
+            /** Lines */
+            lines: components["schemas"]["GuideLine"][];
+            /** Partially Verified From */
+            partially_verified_from: number;
+            /** Verified From */
+            verified_from: number;
+        };
         /**
          * TurnDown
          * @description A rejection or a request for changes. The operator has to learn the reason.
@@ -2704,6 +3394,52 @@ export interface components {
              * Format: date-time
              */
             verified_at: string;
+        };
+        /** VerificationAnswers */
+        VerificationAnswers: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "verification";
+            /**
+             * Mismatches Right
+             * @enum {string}
+             */
+            mismatches_right: "yes" | "no" | "not_applicable";
+            /**
+             * Quotes Support Claims
+             * @enum {string}
+             */
+            quotes_support_claims: "yes" | "no" | "not_applicable";
+            /**
+             * Sources Independent
+             * @enum {string}
+             */
+            sources_independent: "yes" | "no" | "not_applicable";
+            /**
+             * Uncertainty Right
+             * @enum {string}
+             */
+            uncertainty_right: "yes" | "no" | "not_applicable";
+        };
+        /** VerificationCase */
+        VerificationCase: {
+            /**
+             * @description discriminator enum property added by openapi-typescript
+             * @enum {string}
+             */
+            category: "verification";
+            /** Mismatches */
+            mismatches: string[];
+            /** Missing Evidence */
+            missing_evidence: string[];
+            /** Name */
+            name: string;
+            /** Quotes */
+            quotes: components["schemas"]["JudgedQuote"][];
+            /** Summary */
+            summary: string | null;
         };
     };
     responses: never;
@@ -3156,6 +3892,37 @@ export interface operations {
             };
         };
     };
+    close_registration_api_v1_campaigns__campaign_id__pause_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CampaignDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_recommendations_api_v1_campaigns__campaign_id__recommendations_get: {
         parameters: {
             query?: never;
@@ -3252,6 +4019,36 @@ export interface operations {
             };
         };
     };
+    delete_registration_api_v1_campaigns__campaign_id__registrations__registration_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+                registration_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     reject_campaign_api_v1_campaigns__campaign_id__reject_post: {
         parameters: {
             query?: never;
@@ -3266,6 +4063,37 @@ export interface operations {
                 "application/json": components["schemas"]["TurnDown"];
             };
         };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_CampaignDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reopen_registration_api_v1_campaigns__campaign_id__reopen_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                campaign_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -3434,6 +4262,192 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_NoneType_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_samples_api_v1_evaluations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_list_SampleListItem__"];
+                };
+            };
+        };
+    };
+    draw_sample_api_v1_evaluations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SampleRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_EvaluationDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_evaluation_api_v1_evaluations__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_EvaluationDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    assess_case_api_v1_evaluations__run_id__cases__case_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+                case_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["Assess"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_EvaluationDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_conclusion_api_v1_evaluations__run_id__conclusion_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConclusionInput"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_EvaluationDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_report_api_v1_evaluations__run_id__report_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_EvaluationReport_"];
                 };
             };
             /** @description Validation Error */
@@ -3844,6 +4858,37 @@ export interface operations {
             };
         };
     };
+    mark_reviewed_api_v1_runs__run_id__mark_reviewed_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     resume_api_v1_runs__run_id__resume_post: {
         parameters: {
             query?: never;
@@ -3897,6 +4942,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Envelope_list_Source__"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    undo_review_api_v1_runs__run_id__undo_review_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                run_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Envelope_RunDetail_"];
                 };
             };
             /** @description Validation Error */

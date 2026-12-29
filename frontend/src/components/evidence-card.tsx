@@ -8,18 +8,18 @@ import { label } from "@/lib/labels";
 type Evidence = Schemas["Evidence"];
 type Judgment = { text: string; tone: keyof typeof TONES };
 
-const AUTHENTICITY: Record<string, Judgment> = {
+export const AUTHENTICITY: Record<string, Judgment> = {
   official: { text: "Official source", tone: "good" },
   first_party: { text: "The business itself", tone: "good" },
   independent_media: { text: "Independent news", tone: "good" },
   directory: { text: "Directory listing", tone: "warn" },
   unverified: { text: "Unconfirmed source", tone: "warn" },
 };
-const GROUNDING: Record<string, Judgment> = {
+export const GROUNDING: Record<string, Judgment> = {
   grounded: { text: "Stated in the text", tone: "good" },
   partial: { text: "Partly stated", tone: "warn" },
 };
-const FRESHNESS: Record<string, Judgment> = {
+export const FRESHNESS: Record<string, Judgment> = {
   under_1_year: { text: "Under 1 year old", tone: "good" },
   "1_to_2_years": { text: "1 to 2 years old", tone: "good" },
   "2_to_3_years": { text: "2 to 3 years old", tone: "warn" },

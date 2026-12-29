@@ -45,6 +45,7 @@ export async function apiPage<T>(path: string, options: Options = {}): Promise<{
     throw new ApiError(0, "network_error", "Could not reach the server. Check your connection and try again.");
   }
 
+  if (response.status === 204) return { data: undefined as T, meta: null };
   const payload = await response.json().catch(() => null);
   if (!response.ok || !payload?.success) {
     if (response.status === 401 && !options.anonymous) {

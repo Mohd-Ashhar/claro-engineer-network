@@ -100,7 +100,7 @@ class CampaignText(ApiModel):
     follow_up_body: str | None
 
 
-class CampaignOffer(ApiModel):
+class OfferedTerms(ApiModel):
     name: str
     description: str
     reward_per_engineer: Decimal
@@ -116,7 +116,7 @@ class CampaignCase(ApiModel):
     audience_size: int
     language: Language
     texts: list[CampaignText]
-    offers: list[CampaignOffer]
+    offers: list[OfferedTerms]
 
 
 Content = Annotated[

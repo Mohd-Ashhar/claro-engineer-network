@@ -293,10 +293,10 @@ async def _campaigns(session: AsyncSession, run_id: UUID, chance: random.Random,
     offers = await session.scalars(
         select(CampaignOffer).where(CampaignOffer.campaign_id.in_(campaigns)).order_by(CampaignOffer.offer_type)
     )
-    offered: dict[UUID, list[schemas.CampaignOffer]] = {}
+    offered: dict[UUID, list[schemas.OfferedTerms]] = {}
     for o in offers:
         offered.setdefault(o.campaign_id, []).append(
-            schemas.CampaignOffer(
+            schemas.OfferedTerms(
                 name=campaign_rules().offer_name(o.offer_type),
                 description=o.offer_description,
                 reward_per_engineer=o.reward_per_engineer,

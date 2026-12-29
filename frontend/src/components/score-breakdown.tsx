@@ -2,7 +2,7 @@ import { Score } from "@/components/score";
 import type { Schemas } from "@/lib/api/client";
 import { cn } from "@/lib/utils";
 
-const DIMENSIONS: Record<string, string> = {
+export const DIMENSIONS: Record<string, string> = {
   identity: "Identity",
   solar: "Solar work",
   location: "Location",
