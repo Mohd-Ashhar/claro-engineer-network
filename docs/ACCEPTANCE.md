@@ -10,16 +10,16 @@ Checked on 30 December 2026 against three things:
 
 "Tests only" means that the function is built and tested but has not been used with real data yet.
 
-The live run is older than six changes made on 30 December: the opt-out, the official list of 2026, WhatsApp messages, another main offer for each group, the check for false urgency and the cost of a verified lead. These are tested and were tried with the real model, but the server does not run them yet. A new live run will replace the campaigns described below.
+"Second live run" means the run of 30 December 2026. It used the changes made that day: the opt-out, the official list of 2026, WhatsApp messages, another main offer for each group, the check for false urgency and the cost of a verified lead. It found 114 records and checked 40: 7 verified, 9 partially verified, 1 for review and 23 with insufficient evidence. All 15 checks passed on it too. The numbers below are from the first run unless they say otherwise.
 
 ## Open
 
 | Criterion | State | What is missing |
 |---|---|---|
-| At least 25 AI outputs are manually evaluated | **Not met** | 30 cases are drawn from the live run. Nobody has answered one yet, so there is no accuracy figure |
+| At least 25 AI outputs are manually evaluated | **Not met** | 30 cases are drawn from the second live run. Nobody has answered one yet, so there is no accuracy figure |
 | Private repository is complete | **Not met** | The code is complete, but GitHub shows the repository to everyone. No password or key is in its files or its history |
-| Learning recommendations use actual outcomes | **Partly met** | It works in tests, and code refuses a recommendation without recorded outcomes. No real tester has taken part yet |
-| Documentation and walkthrough are ready | **Partly met** | The documents and the video script are ready. The video is not recorded |
+| Learning recommendations use actual outcomes | **Partly met** | It works in tests, and code refuses a recommendation without recorded outcomes. Two test sign-ups exist, but no other outcome is recorded and no recommendation was made |
+| Documentation and walkthrough are ready | **Partly met** | The video is recorded and the design note is ready. The AI report waits for the hand check |
 
 ## Original criteria
 
@@ -76,13 +76,13 @@ The live run is older than six changes made on 30 December: the opt-out, the off
 
 | Requirement | State | Evidence |
 |---|---|---|
-| Messages for WhatsApp, with a follow-up | Built, not live yet | Short messages without a subject, at most 900 characters. `campaign_writer.md`, `check_message` |
-| No false claims, fake urgency or promised income | Built, urgency not live yet | `test_promises_are_found`, `test_false_urgency_is_found`, in English and Telugu |
-| A way to opt out | Built, not live yet | Code adds it to every message and follow-up, and a campaign without it cannot be submitted. `test_a_complete_message_passes` |
-| Each segment has its own angle and offer, with a reason why it suits them | Built, not live yet | `test_no_two_groups_get_the_same_main_offer`. The reason is under **AI rationale** |
-| Real, current data | Built, not live yet | The official list of 2026 names 50 firms in the two districts, the list of 2025 names 23 |
-| Cost for each verified lead | Met | $0.14 in the live run: $0.12 for the model and $0.60 for searches at list price, for 5 verified firms. Shown in the evaluation report |
+| Messages for WhatsApp, with a follow-up | Met | Second live run, 3 campaigns in English and Telugu. Short messages without a subject, at most 900 characters. `campaign_writer.md`, `check_message` |
+| No false claims, fake urgency or promised income | Met | Second live run: the audit found none. `test_promises_are_found`, `test_false_urgency_is_found`, in English and Telugu |
+| A way to opt out | Met | Second live run: in every message and follow-up. Code adds it to every message and follow-up, and a campaign without it cannot be submitted. `test_a_complete_message_passes` |
+| Each segment has its own angle and offer, with a reason why it suits them | Met | Second live run: starter kit, referral bonus and training. `test_no_two_groups_get_the_same_main_offer`. The reason is under **AI rationale** |
+| Real, current data | Met | The official list of 2026 names 50 firms in the two districts, the list of 2025 names 23 |
+| Cost for each verified lead | Met | $0.14 in the live run: $0.12 for the model and $0.60 for searches at list price, for 5 verified firms. $0.10 in the second live run: $0.18 and $0.52 for 7 firms. Shown in the evaluation report |
 | One agent or several, and why | Met | [Design note](DESIGN_NOTE.md#ai-design) |
-| Campaigns go only to yourself and 2 to 4 people who agree | Open | No tester has taken part yet |
+| Campaigns go only to yourself and 2 to 4 people who agree | Open | The app sends nothing itself. Two test sign-ups so far |
 | Never call a firm a fraud | Met | The app has four states: verified, partially verified, needs review and insufficient evidence |
 | Delete the data 30 days after the review | Met | Tests only, `test_retention.py`. Somebody has to press **Mark as reviewed** |
