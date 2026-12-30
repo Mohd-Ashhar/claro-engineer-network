@@ -13,13 +13,14 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | 4 | Campaigns in English and Telugu, budget limits | Done |
 | 5 | Approval, registration, leaderboard, learning | Done |
 | 6 | Retention, evaluation, end-to-end tests | Done |
-| 7 | AWS deployment and remaining documents | Live at https://claro.invokary.com. The full workflow still has to be run there |
+| 7 | AWS deployment and remaining documents | Live at https://claro.invokary.com, where the workflow has run up to a registration. [What is still open](docs/ACCEPTANCE.md#open) |
 
 | Document | Contents |
 |---|---|
 | [docs/DESIGN_NOTE.md](docs/DESIGN_NOTE.md) | Problem, users, approach and decisions on three pages |
 | [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | How each part works, and its limits |
 | [docs/SCALING.md](docs/SCALING.md) | What would change for 100,000 businesses |
+| [docs/ACCEPTANCE.md](docs/ACCEPTANCE.md) | Each of the 41 acceptance criteria with its state and evidence |
 | [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | Script of the walkthrough |
 | [deploy/README.md](deploy/README.md) | Deployment on AWS, step by step |
 
@@ -47,7 +48,7 @@ cd backend && .venv/bin/python -m app.worker   # runs the research
 cd frontend && npm ci && npm run dev           # http://localhost:3100
 ```
 
-Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. A run for 20 partners finds businesses, checks 40 of them and writes a campaign for each group. In the last test it took under 5 minutes, with 110 model calls ($0.16 at the time of writing) and 65 searches, each of which costs one Tavily credit. The app counts a credit as $0.008, so a run without earlier search results counts as about $0.68. A run stops at $1.00: change `CLARO_MAX_RUN_COST_USD` to move that limit. Set `CLARO_SEARCH_CACHE_DIR` while developing to reuse earlier search results instead of paying for them again. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
+Add `ANTHROPIC_API_KEY` and `TAVILY_API_KEY` to `.env`. Research needs them; login and the dashboard do not. A run for 20 partners finds businesses, checks 40 of them and writes a campaign for each group. Two full runs in December 2026 took about 5 minutes each. They cost $0.12 and $0.16 for the model and needed 75 and 65 searches, each of which costs one Tavily credit. The app counts a credit as $0.008, so a run without earlier search results counts as about $0.70. A run stops at $1.00: change `CLARO_MAX_RUN_COST_USD` to move that limit. Set `CLARO_SEARCH_CACHE_DIR` while developing to reuse earlier search results instead of paying for them again. Roles are `admin`, `operations_manager` and `reviewer`. There is no self sign-up.
 
 After a campaign is approved, its page shows the registration link. The link starts with `CLARO_PUBLIC_BASE_URL`, and nobody needs an account to open it. The leaderboard is at `/network/leaderboard`.
 
