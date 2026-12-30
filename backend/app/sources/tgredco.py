@@ -29,6 +29,8 @@ _ADDRESS_START = re.compile(
 _INLINE_ADDRESS = re.compile(
     r"(?i)\s+(?:#|h\.?\s?no\b|d\.?\s?no\b|door no|plot\b|flat no|shop no|ground\s+floor|\d{1,3}-\s?[\d/]).*"
 )
+# "AR Solar Solutions H" and "No. 2-7, ...": the line ends inside "H No."
+_HOUSE_NUMBER_REST = re.compile(r"(?i)no\.?\s*\d")
 _STATED_DATE = re.compile(r"(?i)\bdt[:.\s]*(\d{1,2})[-./](\d{1,2})[-./](\d{4})")
 _CATEGORY = re.compile(r"(?i)\blist of empanelled suppliers of ([^\n]*(?:\n[^\n]*power plants[^\n]*)?)")
 
@@ -157,6 +159,8 @@ def _supplier_name(supplier: str) -> str:
         name = f"{name} {line}"
     name = re.sub(r"(?i)^m/s\.?\s*", "", name)
     name = _INLINE_ADDRESS.sub("", name).split(",")[0]
+    if len(lines) > 1 and _HOUSE_NUMBER_REST.match(lines[1]):
+        name = re.sub(r"(?i)\s+[hd]\.?$", "", name)
     return clean(name).strip(" .-")
 
 

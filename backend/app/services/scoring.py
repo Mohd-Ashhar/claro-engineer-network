@@ -307,7 +307,7 @@ def _operations(counted: Sequence[Item], closed: Sequence[Item]) -> Line:
     listed, active, past = _activity(counted)
     if closed:
         return replace(_line("trust", "operations", "none", _CLOSED, closed), basis="negative")
-    signs = ["it is on the current official supplier list"] if listed else []
+    signs = ["it is on a recent official supplier list"] if listed else []
     signs += [f"{name} shows recent work" for name in sorted({i.source_name for i in active})]
     if signs:
         reason = f"{'; '.join(signs)}."
@@ -344,7 +344,7 @@ def _fit(subject: Subject, counted: Sequence[Item], trust: Sequence[Line], close
     if closed:
         readiness = replace(_line("fit", "readiness", "none", _CLOSED, closed), basis="negative")
     elif listed:
-        readiness = _line("fit", "readiness", "empanelled", "It is on the current official supplier list.", listed)
+        readiness = _line("fit", "readiness", "empanelled", "It is on a recent official supplier list.", listed)
     elif active:
         readiness = _line("fit", "readiness", "active", "A dated source shows recent work.", active)
     else:

@@ -2,6 +2,8 @@
 
 # Official lists that every run reads.
 registers:
+  - url: https://tgredco.telangana.gov.in/Updates_2026/List_of_Empanelled_Suppliers_2026.pdf
+    name: TGREDCO empanelled suppliers, 2026 list
   - url: https://tgredco.telangana.gov.in/Updates_2025/List_of_Empanelled_Suppliers_2025.pdf
     name: TGREDCO empanelled suppliers, 2025 list
   - url: https://tgredco.telangana.gov.in/Updates_2024/List_of_Empanelled_Suppliers.pdf

@@ -13,6 +13,7 @@ from app.graph.contracts import EvidenceReading, Finding, SameBusiness
 from app.llm.base import LLMError
 from app.services import businesses, runs, verification
 from app.services.redaction import RedactedDocument
+from app.sources.publishers import registers
 from scripts.audit_run import audit
 from tests.fakes import FakeLLM, Script, read_evidence, reading_of
 from tests.integration.test_discovery import get
@@ -119,7 +120,8 @@ async def test_a_copy_of_the_official_list_is_not_a_second_source(
     zenith = await result(client, auth("reviewer"), "Zenith Pumps")
     line = next(x for x in zenith["trust_breakdown"] if x["dimension"] == "corroboration")
     assert line["points"] == 4 and line["reason"].startswith("Everything comes from one publisher")
-    assert len(line["evidence_ids"]) == 4  # The copy is shown next to the three lists, but not as independent.
+    # The copy is shown next to the official lists, but not as independent.
+    assert len(line["evidence_ids"]) == len(registers()) + 1
 
 
 async def test_search_summaries_are_shown_but_prove_nothing(client: httpx.AsyncClient, auth: Any, check: Any) -> None:

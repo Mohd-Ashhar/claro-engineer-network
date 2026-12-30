@@ -46,6 +46,8 @@ def test_a_named_place_must_be_in_the_text() -> None:
         ("M/s. Example Energies\n55-3-1/3 Some\nNagar", "Example Energies"),
         ("M/s. Example Agencies H.No..\n5-7-1, Bazar", "Example Agencies"),
         ("M/s Example Pvt. Ltd.,\nPlot No. 17", "Example Pvt. Ltd"),
+        # The line ends inside "H No.", as in the list of 2026.
+        ("M/s. Example Solar Solutions H\nNo. 2-7, Main Office,\nTown", "Example Solar Solutions"),
     ],
 )
 def test_supplier_name_is_separated_from_the_address(cell: str, name: str) -> None:
