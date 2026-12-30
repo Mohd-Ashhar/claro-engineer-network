@@ -12,7 +12,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.errors import AppError, not_found, require_no_contact_details
-from app.graph.contracts import CampaignDraft, Language, MessageDraft
+from app.graph.contracts import CampaignDraft, Language, MessageDraft, OfferType
 from app.models import (
     AcquisitionGoal,
     BudgetPool,
@@ -25,6 +25,7 @@ from app.models import (
 from app.schemas.campaigns import CampaignProblem, CampaignUpdate, OfferCheck, OfferCheckRequest, OfferInput
 from app.services.budget import Terms, check_offers, combined_reward, required_budget, rupees
 from app.services.campaign_rules import Problem, campaign_rules
+from app.services.offer_mix import check_mix
 from app.services.redaction import clean
 from app.services.retention import require_open
 from app.services.wording import (
@@ -35,6 +36,7 @@ from app.services.wording import (
     free_link,
     tidy,
     with_note,
+    with_opt_out,
 )
 
 EDITABLE = ("draft", "pending_approval", "needs_revision")
@@ -50,7 +52,6 @@ class Offer(Terms):
 
 @dataclass(frozen=True)
 class Message:
-    subject: str
     body: str
     follow_up: str
     invitation: str
@@ -71,17 +72,16 @@ class Content:
 
 
 def from_draft(draft: CampaignDraft) -> Content:
-    """The model's draft in the form in which it is stored: tidied, with the standard sentence added."""
+    """The model's draft in the form in which it is stored: tidied, with the standard sentences added."""
 
     def text(value: str) -> str:
         return free_link(tidy(clean(value)))
 
     def message(language: Language, written: MessageDraft) -> Message:
-        first, invitation = text(written.first_message), text(written.invitation)
+        first, invitation, follow_up = (text(t) for t in (written.first_message, written.invitation, written.follow_up))
         return Message(
-            subject=text(written.subject),
-            body=with_note(first, language) if first else "",
-            follow_up=text(written.follow_up),
+            body=with_opt_out(with_note(first, language), language) if first else "",
+            follow_up=with_opt_out(follow_up, language) if follow_up else "",
             invitation=with_note(invitation, language) if invitation else "",
         )
 
@@ -110,7 +110,7 @@ def from_draft(draft: CampaignDraft) -> Content:
 
 def all_texts(content: Content) -> list[str]:
     """Everything a person will read in it."""
-    messages = [t for m in content.messages.values() for t in (m.subject, m.body, m.follow_up, m.invitation)]
+    messages = [t for m in content.messages.values() for t in (m.body, m.follow_up, m.invitation)]
     own = [content.name, content.angle, content.value_proposition, content.target_audience, content.objective]
     return [*own, content.rationale, *(o.description for o in content.offers), *messages]
 
@@ -146,15 +146,12 @@ def check_texts(content: Content, languages: Collection[str]) -> list[Problem]:
             continue
         problems += check_message(
             language,
-            subject=message.subject,
             body=message.body,
             follow_up=message.follow_up,
             is_invitation=False,
             allowed=cash,
         )
-        problems += check_message(
-            language, subject=None, body=message.invitation, follow_up=None, is_invitation=True, allowed=cash
-        )
+        problems += check_message(language, body=message.invitation, follow_up=None, is_invitation=True, allowed=cash)
     return problems
 
 
@@ -196,7 +193,6 @@ async def load_content(session: AsyncSession, campaign: Campaign) -> Content:
         first, invitation = parts.get((language, "initial_outreach")), parts.get((language, "invitation"))
         if first or invitation:
             messages[language] = Message(
-                subject=(first and first.subject) or "",
                 body=first.message_body if first else "",
                 follow_up=(first and first.follow_up_body) or "",
                 invitation=invitation.message_body if invitation else "",
@@ -223,13 +219,22 @@ async def load_content(session: AsyncSession, campaign: Campaign) -> Content:
 
 
 async def create(
-    session: AsyncSession, run_id: UUID, segment_id: UUID, content: Content, available: Decimal
+    session: AsyncSession,
+    run_id: UUID,
+    segment_id: UUID,
+    content: Content,
+    available: Decimal,
+    planned: Sequence[OfferType],
 ) -> UUID | None:
-    """Save the model's campaign as a draft. Offers that break a rule are described, never saved.
+    """Save the model's campaign as a draft. Offers that break a rule or were not planned are described, never saved.
 
     Returns None if this group already has a campaign.
     """
-    rules, wrong_offers = campaign_rules(), check_offers(content.offers, available)
+    rules = campaign_rules()
+    wrong_offers = [
+        *check_offers(content.offers, available),
+        *check_mix([o.offer_type for o in content.offers], planned),
+    ]
     problems = []
     if wrong_offers and content.offers:
         proposed = "; ".join(
@@ -262,7 +267,6 @@ async def create(
                 campaign_id=campaign_id,
                 language=language,
                 message_type="initial_outreach",
-                subject=message.subject,
                 message_body=message.body,
                 follow_up_body=message.follow_up,
             )
@@ -340,7 +344,7 @@ async def update(session: AsyncSession, campaign_id: UUID, body: CampaignUpdate)
     messages, offers = body.messages or [], body.offers
     require_no_contact_details(
         *changes.values(),
-        *(text for m in messages for text in (m.subject, m.message_body, m.follow_up_body)),
+        *(text for m in messages for text in (m.message_body, m.follow_up_body)),
         *(text for o in offers or [] for text in (o.offer_description, *o.eligibility_conditions)),
     )
     available = await uncommitted_budget(session)
@@ -355,7 +359,6 @@ async def update(session: AsyncSession, campaign_id: UUID, body: CampaignUpdate)
         _add_offers(session, campaign_id, wanted)
     for m in messages:
         values = {
-            "subject": tidy(m.subject) if m.subject else None,
             "message_body": tidy(m.message_body),
             "follow_up_body": tidy(m.follow_up_body) if m.follow_up_body else None,
             "generated_by_ai": False,

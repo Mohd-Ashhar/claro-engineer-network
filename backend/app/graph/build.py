@@ -16,6 +16,7 @@ from app.graph.nodes.final_summary import final_summary
 from app.graph.nodes.goal_parser import goal_parser
 from app.graph.nodes.human_approval import human_approval
 from app.graph.nodes.learning_analysis import learning_analysis
+from app.graph.nodes.offer_planning import offer_planning
 from app.graph.nodes.offer_validator import offer_validator
 from app.graph.nodes.plan_confirmation import plan_confirmation
 from app.graph.nodes.registration_activation import registration_activation
@@ -40,6 +41,7 @@ _STEPS: dict[str, tuple[Agent, NodeFunction]] = {
     "evidence_verification": ("analyst", evidence_verification),
     "trust_scoring": ("analyst", trust_scoring),
     "business_segmentation": ("analyst", business_segmentation),
+    "offer_planning": ("campaign", offer_planning),
     "campaign_generation": ("campaign", campaign_generation),
     "offer_validator": ("campaign", offer_validator),
     "human_approval": ("system", human_approval),

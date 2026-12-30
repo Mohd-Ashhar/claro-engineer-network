@@ -5,6 +5,7 @@ score, so it rests on the same evidence. A business is left out if it is not at 
 if nothing proves that it works in the area.
 """
 
+from collections import Counter
 from collections.abc import Iterable, Mapping
 from typing import Any
 from uuid import UUID
@@ -72,3 +73,39 @@ async def build_segments(session: AsyncSession, run_id: UUID) -> dict[str, int]:
             )
         )
     return {key: len(groups[key]) for key in rules.segments if key in groups}
+
+
+async def groups_of(session: AsyncSession, run_id: UUID) -> list[BusinessSegment]:
+    """The groups of a run that have members."""
+    has_members = select(SegmentMember.id).where(SegmentMember.segment_id == BusinessSegment.id).exists()
+    found = await session.scalars(
+        select(BusinessSegment)
+        .where(BusinessSegment.research_run_id == run_id, has_members)
+        .order_by(BusinessSegment.segment_key)
+    )
+    return list(found)
+
+
+async def describe(session: AsyncSession, run_id: UUID, group: BusinessSegment) -> dict[str, Any]:
+    """Counts only. Names and page texts are not needed to address a group, so the model does not get them."""
+    found = await session.execute(
+        select(VerificationResult.fit_breakdown)
+        .join(SegmentMember, SegmentMember.business_id == VerificationResult.business_id)
+        .where(SegmentMember.segment_id == group.id, VerificationResult.research_run_id == run_id)
+    )
+    breakdowns = found.scalars().all()
+    bands = Counter((line["dimension"], line["band"]) for breakdown in breakdowns for line in breakdown)
+    return {
+        "name": group.segment_name,
+        "how_it_was_chosen": group.segment_description,
+        "businesses": len(breakdowns),
+        "where": {
+            "office_in_the_area": bands["coverage", "based_in"],
+            "serve_the_area_without_a_known_office": bands["coverage", "serves"],
+        },
+        # In the words of the score, which say what was found and what was not.
+        "work_stated_by_sources": Counter(
+            line["reason"] for breakdown in breakdowns for line in breakdown if line["dimension"] == "capability"
+        ),
+        "on_a_recent_tgredco_supplier_list": bands["readiness", "empanelled"],
+    }

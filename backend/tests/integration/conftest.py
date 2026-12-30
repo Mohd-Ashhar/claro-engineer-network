@@ -155,7 +155,9 @@ def make_ready(make_run: Callable[..., UUID], admin: psycopg.Connection[dict[str
                 )
                 session.add(segment)
                 await session.flush()
-                await campaigns.create(session, run_id, segment.id, campaigns.from_draft(draft), Decimal(50000))
+                planned = [o.offer_type for o in draft.offers]
+                content = campaigns.from_draft(draft)
+                await campaigns.create(session, run_id, segment.id, content, Decimal(50000), planned)
             await campaigns.finish_drafts(session, run_id)
         found = admin.execute(
             "select c.id from campaigns c join business_segments s on s.id = c.segment_id where c.research_run_id = %s"

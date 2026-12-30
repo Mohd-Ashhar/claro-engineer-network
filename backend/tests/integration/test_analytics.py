@@ -121,7 +121,7 @@ async def test_a_wrong_entry_can_be_removed(client: httpx.AsyncClient, auth: Any
 def learn(client: httpx.AsyncClient, auth: Any, make_worker: Any) -> Any:
     async def run(campaign: str, *drafts: Any) -> tuple[FakeLLM, dict[str, Any]]:
         waiting = list(drafts)
-        llm = FakeLLM(LearningDraft=lambda: waiting.pop(0) if len(waiting) > 1 else waiting[0])
+        llm = FakeLLM(LearningDraft=lambda _: waiting.pop(0) if len(waiting) > 1 else waiting[0])
         path, operator = f"/campaigns/{campaign}/recommendations", auth("operations_manager")
         asked = await client.post(f"/api/v1{path}", headers=operator)
         assert (asked.status_code, asked.json()["data"]["analysis"]) == (202, "running"), asked.text

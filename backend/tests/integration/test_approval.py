@@ -74,7 +74,7 @@ async def test_a_campaign_goes_back_and_comes_again(
     client: httpx.AsyncClient, auth: Any, make_ready: Any, admin: Any
 ) -> None:
     reviewer, operator, (campaign,) = auth("reviewer"), auth("operations_manager"), await make_ready()
-    returned = await decide(client, reviewer, campaign, "request-revision", comments="Make the subject shorter")
+    returned = await decide(client, reviewer, campaign, "request-revision", comments="Make the message shorter")
     assert returned.json()["data"]["status"] == "needs_revision"
     # Nothing was decided, so there is nothing for the workflow to do.
     events = admin.execute("select count(*) n from workflow_outbox where payload ->> 'campaign_id' = %s", (campaign,))
@@ -87,7 +87,7 @@ async def test_a_campaign_goes_back_and_comes_again(
     assert error(await decide(client, reviewer, campaign, version=1)) == (409, "stale_version")
     done = (await decide(client, reviewer, campaign, version=2)).json()["data"]
     assert [d["action"] for d in done["decisions"]] == ["approved", "requested_revision"]
-    assert done["decisions"][1]["comments"] == "Make the subject shorter"
+    assert done["decisions"][1]["comments"] == "Make the message shorter"
 
 
 async def test_who_may_decide_and_when(client: httpx.AsyncClient, auth: Any, make_ready: Any, admin: Any) -> None:

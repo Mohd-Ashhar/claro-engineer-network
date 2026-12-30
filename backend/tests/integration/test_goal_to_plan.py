@@ -48,7 +48,7 @@ async def test_goal_becomes_a_confirmed_plan(
     assert (run["status"], run["plan"]["edited"], run["metrics"]["queries"]) == ("paused", True, 7 + 3)
     assert llm.calls[:2] == ["ParsedGoal", "QueryDraft"]
     # Resuming repeated neither of the first two.
-    assert set(llm.calls[2:]) == {"PageReading", "EvidenceReading", "CampaignDraft"}
+    assert set(llm.calls[2:]) == {"PageReading", "EvidenceReading", "OfferPlan", "CampaignDraft"}
     saved = {
         r["query"] for r in admin.execute("select query from search_queries where research_run_id = %s", (run_id,))
     }
@@ -143,7 +143,7 @@ async def test_unusable_reply_gets_one_more_try_and_both_are_charged(
 ) -> None:
     bad = LLMError("cut_off", "Cut off.", retryable=True, model="claude-haiku-5-5", usage=Usage(1000, 200))
     replies = iter([bad, parsed_goal()])
-    worker, run_id = make_worker(FakeLLM(ParsedGoal=lambda: next(replies))), await start()
+    worker, run_id = make_worker(FakeLLM(ParsedGoal=lambda _: next(replies))), await start()
     await drain(worker)
     run = await read(client, auth("reviewer"), run_id)
     assert run["awaiting"] == "plan_confirmation"

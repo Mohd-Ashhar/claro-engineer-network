@@ -1,4 +1,4 @@
-"""Step 16: sum up the run from what is stored. No model is involved."""
+"""Step 17: sum up the run from what is stored. No model is involved."""
 
 from typing import Any
 

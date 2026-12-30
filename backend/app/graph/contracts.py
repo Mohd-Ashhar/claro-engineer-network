@@ -147,6 +147,19 @@ Condition = Literal["works_in_area", "solar_experience", "registration_confirmed
 SegmentKey = Literal["established_epc", "small_contractors", "independent_engineering"]
 
 
+class GroupOffers(BaseModel):
+    group: SegmentKey
+    main_offer: OfferType
+    second_offer: OfferType | None
+    reason: str
+
+
+class OfferPlan(BaseModel):
+    """Which offers each group gets. Code makes sure that no two groups get the same main offer."""
+
+    groups: list[GroupOffers]
+
+
 class ProposedOffer(BaseModel):
     offer_type: OfferType
     description: str
@@ -156,7 +169,6 @@ class ProposedOffer(BaseModel):
 
 
 class MessageDraft(BaseModel):
-    subject: str
     first_message: str
     follow_up: str
     invitation: str

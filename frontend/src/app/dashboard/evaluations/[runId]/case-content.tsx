@@ -1,5 +1,6 @@
 import { ExternalLink } from "lucide-react";
 import { AUTHENTICITY, FRESHNESS, GROUNDING } from "@/components/evidence-card";
+import { MessageText } from "@/components/message-text";
 import { Badge } from "@/components/ui/badge";
 import type { Schemas } from "@/lib/api/client";
 import { formatDate, formatRupees, humanize } from "@/lib/format";
@@ -94,13 +95,13 @@ export function CaseContent({ content }: { content: Content }) {
             <Section key={text.message_type} title={humanize(text.message_type)}>
               <div lang={content.language} className="space-y-3 whitespace-pre-line text-foreground">
                 {text.subject && <p className="font-medium">{text.subject}</p>}
-                <p>{text.message_body}</p>
+                <MessageText>{text.message_body}</MessageText>
                 {text.follow_up_body && (
                   <>
                     <p lang="en" className="text-xs text-muted-foreground">
                       Follow-up
                     </p>
-                    <p>{text.follow_up_body}</p>
+                    <MessageText>{text.follow_up_body}</MessageText>
                   </>
                 )}
               </div>

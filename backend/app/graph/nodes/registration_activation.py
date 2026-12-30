@@ -1,4 +1,4 @@
-"""Step 15: open the registration page of every approved campaign. Nothing is sent to anyone."""
+"""Step 16: open the registration page of every approved campaign. Nothing is sent to anyone."""
 
 from typing import Any
 

@@ -47,13 +47,12 @@ const campaign = {
     {
       language,
       message_type: "initial_outreach",
-      subject: language === "en" ? "Join us" : "చేరండి",
-      message_body: language === "en" ? "Register at {link}" : "నమోదు {link}",
+      message_body: language === "en" ? "Get a *joining kit*.\nRegister at {link}" : "*చేరండి*: {link}",
       follow_up_body: "Again {link}",
       generated_by_ai: true,
       updated_at: "2026-12-29T00:00:00Z",
     },
-    { language, message_type: "invitation", subject: null, message_body: "Welcome", generated_by_ai: true },
+    { language, message_type: "invitation", message_body: "Welcome", generated_by_ai: true },
   ]),
   offers: [kit],
   offer_options: [kit, training, offer("faster_payment", "Faster payment", "100", false)],
@@ -94,7 +93,8 @@ beforeEach(() => {
 it("shows both languages with the place of the link", () => {
   show();
   open("English message");
-  expect(screen.getByText("Join us")).toBeInTheDocument();
+  // Stars make words bold in WhatsApp.
+  expect(screen.getByText("joining kit").tagName).toBe("STRONG");
   expect(screen.getByText("registration link")).toBeInTheDocument();
   open("Telugu message");
   expect(screen.getByText("చేరండి").closest("[lang]")).toHaveAttribute("lang", "te");
@@ -105,7 +105,7 @@ it("sends only what a person changed, with the version they saw", async () => {
   press("Edit");
   expect(screen.getByRole("button", { name: "Save changes" })).toBeDisabled();
   open("English message");
-  fireEvent.change(screen.getByLabelText("Subject"), { target: { value: "Join the network" } });
+  fireEvent.change(screen.getByLabelText("WhatsApp message"), { target: { value: "Join us: {link}" } });
   // The form is kept while moving between tabs.
   open("Overview");
   fireEvent.change(screen.getByLabelText("Angle"), { target: { value: "Close to home" } });
@@ -120,8 +120,7 @@ it("sends only what a person changed, with the version they saw", async () => {
         {
           language: "en",
           message_type: "initial_outreach",
-          subject: "Join the network",
-          message_body: "Register at {link}",
+          message_body: "Join us: {link}",
           follow_up_body: "Again {link}",
         },
       ],

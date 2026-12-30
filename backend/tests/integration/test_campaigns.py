@@ -14,21 +14,24 @@ from app.llm.base import LLMError
 from app.services import segmentation
 from app.services.campaign_rules import Audience, campaign_rules
 from scripts.audit_run import audit
-from tests.fakes import PAGES, FakeLLM, FakeWeb, campaign_draft, proposed_offer
+from tests.fakes import PAGES, FakeLLM, FakeWeb, campaign_draft, campaign_for, offer_plan, proposed_offer
 from tests.integration.test_discovery import get
 from tests.integration.workflow import MORE, Search, confirm_plan, drain, read
 
-NOTE = campaign_rules().standard_note
+NOTE, OPT_OUT = campaign_rules().standard_note, campaign_rules().opt_out
 
 
 @pytest.fixture
 def campaigns_of(client: httpx.AsyncClient, auth: Any, check: Any, admin: Any) -> Callable[..., Any]:
-    """Run the research with these drafts and return its campaigns by group."""
+    """Run the research and return its campaigns by group. Each draft names what differs from a sound campaign."""
 
-    async def run(*drafts: Any, **changes: Any) -> dict[str, dict[str, Any]]:
-        waiting = list(drafts)
-        replies = {"CampaignDraft": lambda: waiting.pop(0) if len(waiting) > 1 else waiting[0]} if drafts else {}
-        run_id = await check(replies=replies, **changes)
+    async def run(*drafts: dict[str, Any], replies: dict[str, Any] | None = None, **changes: Any) -> dict[str, Any]:
+        waiting = [*drafts] or [{}]
+
+        def write(prompt: str) -> Any:
+            return campaign_for(prompt, **(waiting.pop(0) if len(waiting) > 1 else waiting[0]))
+
+        run_id = await check(replies={"CampaignDraft": write, **(replies or {})}, **changes)
         headers = auth("reviewer")
         listed = await get(client, headers, f"/campaigns?run_id={run_id}")
         return {c["segment_key"]: await get(client, headers, f"/campaigns/{c['id']}") for c in listed}
@@ -62,7 +65,7 @@ def offer(kind: str = "joining_kit", reward: int = 500, people: int = 20) -> dic
 
 
 def english(campaign: dict[str, Any], **changes: Any) -> dict[str, Any]:
-    kept = ("language", "message_type", "subject", "message_body", "follow_up_body")
+    kept = ("language", "message_type", "message_body", "follow_up_body")
     (first,) = [m for m in campaign["messages"] if (m["language"], m["message_type"]) == ("en", "initial_outreach")]
     return {**{k: first[k] for k in kept}, **changes}
 
@@ -92,8 +95,14 @@ async def test_two_groups_get_campaigns_in_both_languages(
             (language, kind) for language in ("en", "te") for kind in ("initial_outreach", "invitation")
         }
         assert all(NOTE[m["language"]] in m["message_body"] and m["generated_by_ai"] for m in campaign["messages"])
+        # Whatever is sent says how to stop it. The text on the registration page is not sent.
+        for m in campaign["messages"]:
+            sent = m["message_type"] == "initial_outreach"
+            assert (OPT_OUT[m["language"]] in m["message_body"]) is sent
+            assert not sent or OPT_OUT[m["language"]] in m["follow_up_body"]
+        planned = {"small_contractors": "referral_bonus", "independent_engineering": "joining_kit"}
         assert [(o["offer_type"], float(o["total_allocated_budget"])) for o in campaign["offers"]] == [
-            ("referral_bonus", 3000)
+            (planned[item["segment_key"]], 3000)
         ]
         assert (float(campaign["proposed_budget"]), float(campaign["budget"]["remaining_after"])) == (3000, 47000)
         assert float(campaign["budget"]["others_awaiting"]) >= 3000
@@ -128,31 +137,29 @@ async def test_the_model_sees_counts_but_no_business(
         assert sum(group["work_stated_by_sources"].values()) == group["businesses"] > 0
         assert all("Nothing was found" in k or "Sources state" in k for k in group["work_stated_by_sources"])
     # Not offered, because it is switched off.
-    assert not any("faster_payment" in p for p in asked)
+    (planning,) = [p for p in llm.prompts if p.startswith("Choose the offers")]
+    assert "joining_kit" in planning and not any(w in planning for w in ("faster_payment", "Zenith", "Orbit", "http"))
     assert '"budget_for_this_campaign": 25000' in asked[0] or len(asked) == 1
     assert '"English"' in asked[0] and '"Telugu"' not in asked[0]
 
 
 async def test_a_faulty_draft_is_sent_back_once(campaigns_of: Any) -> None:
-    faulty = campaign_draft(offers=[proposed_offer("joining_kit", 600), proposed_offer("referral_bonus", 600)])
-    good = campaign_draft(campaign_name="Corrected")
-    found = await campaigns_of(faulty, good)
+    found = await campaigns_of({"reward": 1200}, {"campaign_name": "Corrected"})
     assert {c["status"] for c in found.values()} == {"pending_approval"}
     assert "Corrected" in {c["campaign_name"] for c in found.values()}
 
 
 async def test_a_made_up_year_is_sent_back(campaigns_of: Any) -> None:
-    found = await campaigns_of(campaign_draft(campaign_name="Partner Network 2024"), campaign_draft())
+    found = await campaigns_of({"campaign_name": "Partner Network 2024"}, {})
     assert not any("2024" in c["campaign_name"] for c in found.values())
 
 
 async def test_offers_over_the_limit_are_never_saved(client: httpx.AsyncClient, campaigns_of: Any, send: Any) -> None:
-    faulty = campaign_draft(offers=[proposed_offer("joining_kit", 600), proposed_offer("referral_bonus", 600)])
-    campaign = (await campaigns_of(faulty))["small_contractors"]
+    campaign = (await campaigns_of({"reward": 1200}))["small_contractors"]
     assert (campaign["status"], campaign["offers"], float(campaign["proposed_budget"])) == ("draft", [], 0)
     # The message quotes ₹300, which no longer matches any offer.
     assert codes(campaign["problems"])[0] == "offers_refused"
-    assert "₹1,200 per engineer together" in campaign["problems"][0]["message"]
+    assert "Referral bonus costs ₹1,200 per engineer. The limit is ₹1,000." in campaign["problems"][0]["message"]
     assert (await send(campaign, {}, action="/submit"))[1]["code"] == "campaign_has_problems"
 
     status, changed = await send(campaign, {"offers": [offer("referral_bonus", 300, 10)]})
@@ -164,25 +171,25 @@ async def test_offers_over_the_limit_are_never_saved(client: httpx.AsyncClient, 
 
 async def test_a_campaign_over_its_share_of_the_budget_is_not_saved(campaigns_of: Any) -> None:
     # Two groups: ₹25,000 each. Each figure alone is below every limit.
-    found = await campaigns_of(campaign_draft(offers=[proposed_offer("joining_kit", 900, 50)]))
+    found = await campaigns_of({"reward": 900, "people": 50})
     assert {c["status"] for c in found.values()} == {"draft"}
     assert all("Only ₹25,000 is available" in c["problems"][0]["message"] for c in found.values())
 
 
 async def test_a_promise_in_telugu_keeps_the_campaign_a_draft(campaigns_of: Any) -> None:
-    draft = campaign_draft()
-    assert draft.telugu
-    draft.telugu.follow_up = "హామీ ఉన్న ఆదాయం పొందండి: {link}"
-    campaign = (await campaigns_of(draft))["small_contractors"]
+    telugu = campaign_draft().telugu
+    assert telugu
+    telugu.follow_up = "హామీ ఉన్న ఆదాయం పొందండి: {link}"
+    campaign = (await campaigns_of({"telugu": telugu}))["small_contractors"]
     assert (campaign["status"], codes(campaign["problems"])) == ("draft", ["promise"])
     assert campaign["problems"][0]["message"].startswith("The Telugu follow-up")
 
 
 async def test_invented_contact_details_are_removed_before_saving(campaigns_of: Any, admin: Any) -> None:
-    draft = campaign_draft()
-    assert draft.english
-    draft.english.first_message = "Claro Energy invites you. Call 9000000001 or register: {link}"
-    campaign = (await campaigns_of(draft))["small_contractors"]
+    text = campaign_draft().english
+    assert text
+    text.first_message = "Claro Energy invites you. Call 9000000001 or register: {link}"
+    campaign = (await campaigns_of({"english": text}))["small_contractors"]
     assert "[phone removed]" in english(campaign)["message_body"]
     assert (campaign["status"], codes(campaign["problems"])) == ("draft", ["placeholder"])
 
@@ -202,8 +209,9 @@ async def test_no_proven_business_means_no_campaign(
 async def test_only_the_missing_campaign_is_written_after_a_failure(
     client: httpx.AsyncClient, auth: Any, start: Any, make_worker: Any
 ) -> None:
-    replies = [campaign_draft(campaign_name="First"), LLMError("refused", "The model declined this request.")]
-    llm = FakeLLM(CampaignDraft=lambda: replies.pop(0) if replies else campaign_draft(campaign_name="Second"))
+    refusal = LLMError("refused", "The model declined this request.")
+    replies = [lambda prompt: campaign_for(prompt, campaign_name="First"), lambda _: refusal]
+    llm = FakeLLM(CampaignDraft=lambda p: replies.pop(0)(p) if replies else campaign_for(p, campaign_name="Second"))
     headers, run_id = auth("admin"), await start()
     worker = make_worker(llm, search=Search(MORE), web=FakeWeb({**PAGES, **MORE}))
     await confirm_plan(client, headers, worker, run_id)
@@ -218,7 +226,29 @@ async def test_only_the_missing_campaign_is_written_after_a_failure(
     assert (await read(client, headers, run_id))["status"] == "paused"
     names = [c["campaign_name"] for c in await get(client, headers, f"/campaigns?run_id={run_id}")]
     assert sorted(names) == ["First", "Second"]
-    assert llm.calls.count("CampaignDraft") == 3
+    # The offers were chosen once and stay as they are.
+    assert (llm.calls.count("CampaignDraft"), llm.calls.count("OfferPlan")) == (3, 1)
+
+
+async def test_no_two_groups_get_the_same_main_offer(campaigns_of: Any) -> None:
+    same_for_all = offer_plan(small_contractors="referral_bonus", independent_engineering="referral_bonus")
+    found = await campaigns_of(replies={"OfferPlan": same_for_all})
+    offers = {key: [o["offer_type"] for o in c["offers"]] for key, c in found.items()}
+    assert sorted(offers.values()) == [["joining_kit"], ["referral_bonus"]]
+    assert {c["status"] for c in found.values()} == {"pending_approval"}
+
+
+async def test_offers_are_chosen_without_the_model_if_it_fails(campaigns_of: Any) -> None:
+    found = await campaigns_of(replies={"OfferPlan": LLMError("refused", "The model declined this request.")})
+    offers = {key: [o["offer_type"] for o in c["offers"]] for key, c in found.items()}
+    assert offers == {"small_contractors": ["joining_kit"], "independent_engineering": ["onboarding_assistance"]}
+
+
+async def test_the_writer_cannot_change_the_offers(campaigns_of: Any) -> None:
+    campaign = (await campaigns_of({"offers": [proposed_offer("training_support")]}))["small_contractors"]
+    assert (campaign["status"], campaign["offers"]) == ("draft", [])
+    assert codes(campaign["problems"])[0] == "offers_refused"
+    assert "exactly these: Referral bonus" in campaign["problems"][0]["message"]
 
 
 # --- Changes by people --------------------------------------------------------
@@ -230,17 +260,25 @@ async def test_what_a_person_changes(campaigns_of: Any, send: Any) -> None:
         campaign,
         {
             "campaign_name": "  Rooftop   partners ",
-            "messages": [english(campaign, subject="Partners wanted")],
+            "messages": [english(campaign, follow_up_body=f"Still interested? {{link}}\n{OPT_OUT['en']}")],
             "offers": [offer("referral_bonus", 300, 20), offer("joining_kit", 700, 20)],
         },
     )
     assert (status, changed["version"], changed["status"]) == (200, 2, "pending_approval")
-    assert (changed["campaign_name"], english(changed)["subject"]) == ("Rooftop partners", "Partners wanted")
+    assert changed["campaign_name"] == "Rooftop partners"
+    assert english(changed)["follow_up_body"].startswith("Still interested?")
     by_person = {(m["language"], m["message_type"]) for m in changed["messages"] if not m["generated_by_ai"]}
     assert by_person == {("en", "initial_outreach")}
     budget = changed["budget"]
     assert (float(budget["required"]), float(budget["reward_per_engineer"])) == (20000, 1000)
     assert changed["problems"] == []
+
+
+async def test_a_message_without_a_way_to_stop_it_blocks_the_campaign(campaigns_of: Any, send: Any) -> None:
+    campaign = (await campaigns_of())["small_contractors"]
+    body = english(campaign)["message_body"].replace(OPT_OUT["en"], "")
+    _, changed = await send(campaign, {"messages": [english(campaign, message_body=body)]})
+    assert codes(changed["problems"]) == ["opt_out_missing"]
 
 
 async def test_a_change_that_breaks_the_wording_is_saved_but_blocks(campaigns_of: Any, send: Any) -> None:

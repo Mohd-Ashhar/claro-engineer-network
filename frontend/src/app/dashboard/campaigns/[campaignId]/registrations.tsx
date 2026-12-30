@@ -70,6 +70,9 @@ export function RegistrationLink({
           {link.registrations === 1 ? "person has" : "people have"} registered. Share the link only with the businesses of
           this campaign. The app does not send it.
         </p>
+        <p className="text-muted-foreground">
+          If somebody replies STOP, do not write to them again, and record the answer as “Ignored it” under Analytics.
+        </p>
       </div>
       <div className="flex flex-wrap items-center gap-2">
         <code className="min-w-0 rounded-md bg-muted px-2 py-1 text-xs break-all">{link.url}</code>

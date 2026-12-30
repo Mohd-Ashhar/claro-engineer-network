@@ -1,6 +1,7 @@
 """A stand-in for the model. Business names and places in tests are fictional or generic."""
 
 import asyncio
+import json
 from collections.abc import Callable, Generator, Sequence
 from datetime import date
 from typing import Any
@@ -13,7 +14,9 @@ from app.graph.contracts import (
     CampaignDraft,
     EvidenceReading,
     Finding,
+    GroupOffers,
     MessageDraft,
+    OfferPlan,
     PageReading,
     ParsedGoal,
     PlaceOnPage,
@@ -80,13 +83,11 @@ def campaign_draft(**changes: Any) -> CampaignDraft:
         "why_these_offers": "A referral bonus reaches their engineers.",
         "offers": [proposed_offer()],
         "english": MessageDraft(
-            subject="Join the Claro partner network",
             first_message="Claro Energy invites you to its network. Get ₹300 for each engineer. Register: {link}",
             follow_up="A short reminder about our invitation. Register here: {link}",
             invitation="Welcome. Please fill in the form to join the network.",
         ),
         "telugu": MessageDraft(
-            subject="Claro భాగస్వామ్య నెట్‌వర్క్‌లో చేరండి",
             first_message="Claro Energy మిమ్మల్ని ఆహ్వానిస్తోంది. ప్రతి ఇంజనీర్‌కు ₹300 పొందండి. నమోదు: {link}",
             follow_up="మా ఆహ్వానం గురించి ఒక చిన్న గుర్తు. ఇక్కడ నమోదు చేసుకోండి: {link}",
             invitation="స్వాగతం. నెట్‌వర్క్‌లో చేరడానికి ఈ ఫారం నింపండి.",
@@ -95,8 +96,35 @@ def campaign_draft(**changes: Any) -> CampaignDraft:
     return CampaignDraft(**{**values, **changes})
 
 
+def offer_plan(**changes: Any) -> OfferPlan:
+    """One offer for each group. Only the contractors get the cash that the test messages mention."""
+    main = {
+        "established_epc": "training_support",
+        "small_contractors": "referral_bonus",
+        "independent_engineering": "joining_kit",
+        **changes,
+    }
+    return OfferPlan(
+        groups=[GroupOffers(group=g, main_offer=o, second_offer=None, reason="It suits them.") for g, o in main.items()]  # type: ignore[arg-type]
+    )
+
+
+def campaign_for(prompt: str, *, reward: int = 300, people: int = 10, **changes: Any) -> CampaignDraft:
+    """A campaign with the offers that the prompt asks for."""
+    planned = [o["offer_type"] for o in json.loads(prompt.split("\n", 1)[1].split("\n\n")[0])["offers"]]
+    draft = campaign_draft(**{"offers": [proposed_offer(kind, reward, people) for kind in planned], **changes})
+    if "referral_bonus" not in planned:
+        for message, instead in ((draft.english, "a kit"), (draft.telugu, "కిట్")):
+            if message:
+                message.first_message = message.first_message.replace("₹300", instead)
+    return draft
+
+
 class FakeLLM:
-    """Replies by schema. A reply may be a value, an exception, or a function returning either."""
+    """Replies by schema. A reply may be a value, an exception, or a function returning either.
+
+    A function gets the documents of the question, or the prompt if there are none.
+    """
 
     def __init__(self, **replies: Any) -> None:
         self.replies: dict[str, Any] = {
@@ -104,7 +132,8 @@ class FakeLLM:
             "QueryDraft": query_draft(),
             "PageReading": read_page_text,
             "EvidenceReading": read_evidence,
-            "CampaignDraft": campaign_draft(),
+            "OfferPlan": offer_plan(),
+            "CampaignDraft": campaign_for,
             **replies,
         }
         self.calls: list[str] = []
@@ -121,7 +150,7 @@ class FakeLLM:
         await self._asked(name, prompt, documents)
         reply = self.replies[name]
         if isinstance(reply, Callable):  # type: ignore[arg-type]
-            reply = reply(documents) if documents else reply()
+            reply = reply(documents or prompt)
         if isinstance(reply, Exception):
             raise reply
         return LLMResult(data=reply, model="claude-haiku-5-5", usage=USAGE)

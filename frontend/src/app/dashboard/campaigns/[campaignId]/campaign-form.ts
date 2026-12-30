@@ -12,7 +12,7 @@ export const TEXTS = {
   target_audience: "Who is addressed",
 } as const;
 export type TextKey = keyof typeof TEXTS;
-export type MessageForm = { subject: string; body: string; followUp: string; invitation: string };
+export type MessageForm = { body: string; followUp: string; invitation: string };
 /** Figures stay text while somebody types. */
 export type OfferForm = {
   id: number;
@@ -33,7 +33,6 @@ export function toForm(campaign: Campaign): CampaignForm {
     const part = (type: string) => campaign.messages.find((m) => m.language === language && m.message_type === type);
     const first = part("initial_outreach");
     return {
-      subject: first?.subject ?? "",
       body: first?.message_body ?? "",
       followUp: first?.follow_up_body ?? "",
       invitation: part("invitation")?.message_body ?? "",
@@ -75,11 +74,10 @@ export function toUpdate(before: CampaignForm, now: CampaignForm, version: numbe
   const messages: Schemas["MessageInput"][] = [];
   for (const language of ["en", "te"] as const) {
     const [was, is] = [before.messages[language], now.messages[language]];
-    if (was.subject !== is.subject || was.body !== is.body || was.followUp !== is.followUp) {
+    if (was.body !== is.body || was.followUp !== is.followUp) {
       messages.push({
         language,
         message_type: "initial_outreach",
-        subject: is.subject,
         message_body: is.body,
         follow_up_body: is.followUp,
       });

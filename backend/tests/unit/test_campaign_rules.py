@@ -5,9 +5,10 @@ from typing import Any, get_args
 
 import pytest
 
-from app.graph.contracts import Condition, Language, OfferType, SegmentKey
+from app.graph.contracts import Condition, GroupOffers, Language, OfferPlan, OfferType, SegmentKey
 from app.services.budget import Terms, check_offers, rupees
 from app.services.campaign_rules import campaign_rules
+from app.services.offer_mix import check_mix, settle
 from app.services.scoring import rules
 from app.services.segmentation import reason_for, segment_of
 from app.services.wording import (
@@ -18,6 +19,7 @@ from app.services.wording import (
     free_link,
     tidy,
     with_note,
+    with_opt_out,
 )
 
 POOL = Decimal(50000)
@@ -36,7 +38,10 @@ def test_the_rules_file_covers_every_kind() -> None:
     assert set(file.offers) == set(get_args(OfferType))
     assert set(file.conditions) == set(get_args(Condition))
     assert set(file.segments) == set(get_args(SegmentKey))
-    assert set(file.standard_note) == set(get_args(Language))
+    assert set(file.standard_note) == set(file.opt_out) == set(get_args(Language))
+    # The offers that code falls back to are switched on and differ.
+    usual = [s.usual_offer for s in file.segments.values()]
+    assert len(set(usual)) == len(usual) and all(file.offers[o].enabled for o in usual)
     # Each kind of solar work that earns points leads to exactly one group.
     work = [s.solar_work for s in file.segments.values()]
     assert sorted(work) == sorted(band for band, points in rules().fit["solar_services"].items() if points)
@@ -173,6 +178,47 @@ def test_honest_statements_pass(text: str) -> None:
 
 
 @pytest.mark.parametrize(
+    "text",
+    [
+        "Hurry, join the network.",
+        "Only 5 places left in this round.",
+        "This is your last chance to join.",
+        "Limited time offer for installers",
+        "The registration closes on Friday.",
+        "Do not miss this opportunity.",
+        "Act now and get a kit.",
+        "Please register as soon as possible.",
+        "There are no fees, so hurry.",
+        "త్వరపడండి, నెట్‌వర్క్‌లో చేరండి.",
+        "వెంటనే నమోదు చేసుకోండి.",
+        "పరిమిత సీట్లు మాత్రమే ఉన్నాయి.",
+        "ఇది మీకు చివరి అవకాశం.",
+        "ఈ అవకాశాన్ని వదులుకోకండి.",
+    ],
+)
+def test_false_urgency_is_found(text: str) -> None:
+    assert codes(check_statements([text])) == ["pressure"]
+
+
+@pytest.mark.parametrize(
+    "text",
+    [
+        "There is no hurry and no deadline.",
+        "The registration takes a few minutes.",
+        "We confirm your registration as soon as possible.",
+        "Join now: the form is short.",
+        "Our last message explained the training.",
+        "తొందరపడాల్సిన అవసరం లేదు.",
+        "ఇది ప్రామిస్ కాదు.",
+        "మీకు వీలైనప్పుడు నమోదు చేసుకోండి.",
+        *campaign_rules().opt_out.values(),
+    ],
+)
+def test_calm_wording_passes(text: str) -> None:
+    assert check_statements([text]) == []
+
+
+@pytest.mark.parametrize(
     ("text", "wrong"),
     [
         ("Get ₹300 for each engineer", False),
@@ -200,16 +246,18 @@ def test_costs_of_other_offers_are_not_quoted() -> None:
 # --- Messages -----------------------------------------------------------------
 
 GOOD: dict[Language, dict[str, str]] = {
-    "en": {"subject": "Solar partners in Warangal", "body": "Join the network: {link}", "follow_up": "Join: {link}"},
-    "te": {"subject": "Claro Energy సోలార్ భాగస్వామ్యం", "body": "మా నెట్‌వర్క్‌లో చేరండి: {link}", "follow_up": "ఇక్కడ చేరండి: {link}"},
+    "en": {"body": "Join the network: {link}", "follow_up": "Join: {link}"},
+    "te": {"body": "మా నెట్‌వర్క్‌లో చేరండి: {link}", "follow_up": "ఇక్కడ చేరండి: {link}"},
 }
 
 
-def message(language: Language = "en", is_invitation: bool = False, note: bool = True, **changes: str) -> list[str]:
+def message(language: Language = "en", note: bool = True, opt_out: bool = True, **changes: str) -> list[str]:
     parts = {**GOOD[language], **changes}
     if note:
         parts["body"] = with_note(parts["body"], language)
-    return codes(check_message(language, **parts, is_invitation=is_invitation, allowed=[]))
+    if opt_out:
+        parts = {part: with_opt_out(text, language) if text.strip() else text for part, text in parts.items()}
+    return codes(check_message(language, **parts, is_invitation=False, allowed=[]))
 
 
 @pytest.mark.parametrize("language", ["en", "te"])
@@ -221,10 +269,10 @@ def test_a_complete_message_passes(language: Language) -> None:
     ("changes", "expected"),
     [
         ({"note": False}, "note_missing"),
+        ({"follow_up": "Join: {link}", "opt_out": False}, "opt_out_missing"),
         ({"body": "Join the network"}, "link_missing"),
         ({"follow_up": "Join the network"}, "link_missing"),
         ({"follow_up": " "}, "text_missing"),
-        ({"subject": "Join {link}"}, "link_not_needed"),
         ({"body": "Join at www.claro.example/{link}"}, "web_address"),
         ({"body": "Join at claroenergy.in or {link}"}, "web_address"),
         ({"body": "Dear [Name], join: {link}"}, "placeholder"),
@@ -233,12 +281,13 @@ def test_a_complete_message_passes(language: Language) -> None:
         ({"body": "చేరండి {link}"}, "wrong_language"),
         ({"language": "te", "body": "వారంగల్\u200cలో చేరండి: {link}"}, "misspelt_name"),
         ({"language": "te", "body": "Join the network: {link}"}, "wrong_language"),
-        ({"subject": "x" * 151}, "too_long"),
+        ({"body": "x" * 900 + " {link}"}, "too_long"),
+        ({"body": "Hurry and join: {link}"}, "pressure"),
         ({"body": "Guaranteed income: {link}"}, "promise"),
     ],
 )
 def test_a_message_with_a_fault_is_found(changes: dict[str, Any], expected: str) -> None:
-    assert message(**changes) == [expected]
+    assert set(message(**changes)) == {expected}
 
 
 def test_nothing_follows_the_link_directly() -> None:
@@ -248,9 +297,10 @@ def test_nothing_follows_the_link_directly() -> None:
 
 
 def test_an_invitation_has_no_link_because_it_is_on_the_page_itself() -> None:
-    parts: dict[str, Any] = {"subject": None, "follow_up": None, "is_invitation": True, "allowed": []}
+    parts: dict[str, Any] = {"follow_up": None, "is_invitation": True, "allowed": []}
     assert check_message("en", body=with_note("Welcome to the network.", "en"), **parts) == []
     assert codes(check_message("en", body=with_note("Join: {link}", "en"), **parts)) == ["link_not_needed"]
+    assert codes(check_message("en", body=with_note("A *kit* for you.", "en"), **parts)) == ["stars"]
 
 
 def test_the_note_is_added_once_and_recognised_in_any_layout() -> None:
@@ -274,3 +324,73 @@ def test_the_note_is_added_once_and_recognised_in_any_layout() -> None:
 def test_a_year_must_come_from_the_facts(text: str, years: list[str]) -> None:
     problems = check_years([text], '{"list": "TGREDCO 2026"}')
     assert [p.message.split()[4].rstrip(",") for p in problems] == years
+
+
+# --- Which offers each group gets ---------------------------------------------
+
+GROUPS: list[SegmentKey] = ["established_epc", "independent_engineering", "small_contractors"]
+
+
+def plan(**offers: tuple[Any, Any]) -> OfferPlan:
+    return OfferPlan(
+        groups=[
+            GroupOffers(group=group, main_offer=main, second_offer=second, reason=f"For {group}")  # type: ignore[arg-type]
+            for group, (main, second) in offers.items()
+        ]
+    )
+
+
+def test_a_plan_that_works_is_kept() -> None:
+    mixes = settle(
+        GROUPS,
+        plan(
+            established_epc=("referral_bonus", None),
+            independent_engineering=("onboarding_assistance", "training_support"),
+            small_contractors=("joining_kit", "training_support"),
+        ),
+    )
+    assert mixes["independent_engineering"].offers == ["onboarding_assistance", "training_support"]
+    assert [m.reason for m in mixes.values()] == [f"For {g}" for g in GROUPS]
+
+
+def test_a_plan_with_the_same_offers_for_all_is_changed() -> None:
+    mixes = settle(GROUPS, plan(**{g: ("joining_kit", "training_support") for g in GROUPS}))
+    assert len({m.offers[0] for m in mixes.values()}) == len({frozenset(m.offers) for m in mixes.values()}) == 3
+    # The first one keeps its offers and its reason. The reasons of the others no longer fit.
+    assert (mixes["established_epc"].offers, mixes["established_epc"].reason) == (
+        ["joining_kit", "training_support"],
+        "For established_epc",
+    )
+    assert mixes["independent_engineering"].reason is mixes["small_contractors"].reason is None
+
+
+def test_two_offers_in_the_other_order_count_as_the_same() -> None:
+    mixes = settle(
+        ["established_epc", "small_contractors"],
+        plan(
+            established_epc=("referral_bonus", "joining_kit"),
+            small_contractors=("joining_kit", "referral_bonus"),
+        ),
+    )
+    assert [m.offers for m in mixes.values()] == [["referral_bonus", "joining_kit"], ["joining_kit"]]
+
+
+def test_a_replacement_never_takes_the_offer_of_another_group() -> None:
+    # Faster payment is switched off, and the usual offer of EPC companies is the choice of another group.
+    mixes = settle(
+        ["established_epc", "small_contractors"],
+        plan(established_epc=("faster_payment", None), small_contractors=("referral_bonus", None)),
+    )
+    assert mixes["small_contractors"].offers == ["referral_bonus"]
+    assert mixes["established_epc"].offers[0] not in ("faster_payment", "referral_bonus")
+
+
+def test_without_a_plan_each_group_gets_its_usual_offer() -> None:
+    usual = {g: [campaign_rules().segments[g].usual_offer] for g in GROUPS}
+    assert {g: m.offers for g, m in settle(GROUPS, None).items()} == usual
+
+
+def test_the_campaign_has_exactly_the_planned_offers() -> None:
+    assert check_mix(["training_support", "joining_kit"], ["joining_kit", "training_support"]) == []
+    for offered in (["joining_kit"], ["joining_kit", "referral_bonus"], []):
+        assert codes(check_mix(offered, ["joining_kit", "training_support"])) == ["offers_not_planned"]

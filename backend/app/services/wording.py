@@ -1,7 +1,7 @@
 """Rules for what a campaign may say. Pure functions, no model.
 
-They catch promises nobody may make, amounts that match no offer, and unfinished text. They work
-on patterns, so an unusual wording can slip through. A person still reads every message.
+They catch promises nobody may make, false urgency, a missing way to opt out, amounts that match no offer, and
+unfinished text. They work on patterns, so an unusual wording can slip through. A person still reads every message.
 """
 
 import re
@@ -16,7 +16,8 @@ from app.services.redaction import redact_text
 
 LINK = "{link}"
 LANGUAGE_NAMES: dict[str, str] = {"en": "English", "te": "Telugu"}
-MAX_SUBJECT, MAX_BODY = 150, 1500
+# A WhatsApp template holds 1,024 characters. This leaves room for the address that replaces {link}.
+MAX_MESSAGE, MAX_INVITATION = 900, 1500
 
 _WORK = r"(?:projects?|works?|orders?|jobs?|leads?|contracts?)"
 _PAY = r"(?:incomes?|earnings?|wages?|pay|profits?|revenue)"
@@ -77,6 +78,23 @@ _PROMISES: list[tuple[str, re.Pattern[str]]] = [
         ),
     ),
 ]
+# Urgency that is not real. Telling people that there is no hurry is fine.
+_PRESSURE = re.compile(
+    r"\bhurry\b|\burgent(?:ly)?\b|\bdeadline\b"
+    r"|\b(?:join|register|apply|sign up|reply|respond|act)\b[^.!?\n]{0,30}"
+    r"\b(?:immediately|without delay|at once|right away|as soon as possible)\b"
+    r"|\b(?:last|final) (?:chance|call|reminder|days?|hours?|opportunity)\b"
+    r"|\blimited[- ](?:time|period|places|seats|spots|slots|offers?|availability)\b"
+    r"|\bact (?:now|fast|today|quickly)\b|\b(?:today|now) only\b|\bonly (?:for )?(?:today|now|this week)\b"
+    r"|\bbefore it(?:['’]s| is) too late\b|\b(?:don['’]t|do not|never) miss\b"
+    r"|\bonly (?:a )?(?:few|\d+) (?:\w+ )?(?:places|seats|spots|slots|days|hours)\b"
+    r"|\b(?:places|seats|spots|slots) (?:are |is )?(?:filling|running out|going fast|left|remaining)\b"
+    r"|\b(?:offers?|registrations?|invitations?) (?:ends?|closes?|expires?)\b|\bfirst come\b"
+    r"|త్వరపడ|తొందరపడ|త్వరగా\s*(?:చేర|నమోదు)|వెంటనే\s*(?:చేర|నమోదు|రిజిస్టర్)|ఆలస్యం\s*చేయ"
+    r"|పరిమిత\S*\s*(?:కాల|సమయ|సీట|స్థాన|అవకాశ|ఆఫర్)|చివరి\s*(?:అవకాశ|తేదీ|రోజు|గడువు)"
+    r"|అవకాశాన్ని\s*(?:వదులుకో|కోల్పో|చేజార్చుకో)|(?<![\u0c00-\u0c7f])మిస్\s*(?:అవ్వ|కా|చేసుకో)",
+    re.I,
+)
 _FASTER_PAYMENT = re.compile(
     r"\b(?:fast(?:er)?|quick(?:er)?|early|earlier|instant|same[- ]day|on[- ]time|timely|prompt|immediate)\s+payments?\b"
     r"|(?:వేగవంత|త్వరిత|తక్షణ|సకాలంలో|వేగంగా)\S*\s*(?:చెల్లింపు|పేమెంట్)",
@@ -112,21 +130,24 @@ def free_link(text: str) -> str:
 
 
 def with_note(body: str, language: Language) -> str:
-    note = campaign_rules().standard_note[language]
-    return body if _has_note(body, language) else f"{body}\n\n{note}"
+    return _ending_with(campaign_rules().standard_note[language], body)
+
+
+def with_opt_out(body: str, language: Language) -> str:
+    return _ending_with(campaign_rules().opt_out[language], body)
 
 
 def check_statements(texts: Iterable[str]) -> list[Problem]:
-    """Promises that no part of a campaign may make, in English or Telugu."""
+    """Promises and false urgency, which no part of a campaign may contain, in English or Telugu."""
     problems = []
     for text in texts:
         for sentence in _SENTENCE.split(_plain(text)):
-            for what, pattern in _patterns():
+            for code, what, pattern in _patterns():
                 for found in pattern.finditer(sentence):
                     if _is_denied(sentence, found):
                         continue
                     words = " ".join(sentence.split())
-                    problems.append(Problem("promise", f"This promises {what}: “{_short(words)}”"))
+                    problems.append(Problem(code, f"This {what}: “{_short(words)}”"))
                     break
     return list(dict.fromkeys(problems))
 
@@ -170,44 +191,46 @@ def check_years(texts: Iterable[str], given: str) -> list[Problem]:
 def check_message(
     language: Language,
     *,
-    subject: str | None,
     body: str,
     follow_up: str | None,
     is_invitation: bool,
     allowed: Collection[Decimal],
 ) -> list[Problem]:
-    """Everything that is wrong with one message, its follow-up and its subject."""
-    name = LANGUAGE_NAMES[language]
-    # What the part is called, its text, how many links it needs, whether it needs the note, and its limit.
-    parts = [
-        (f"The {name} {'invitation' if is_invitation else 'message'}", body, 0 if is_invitation else 1, True, MAX_BODY)
-    ]
-    if not is_invitation:
-        parts += [
-            (f"The {name} subject", subject or "", 0, False, MAX_SUBJECT),
-            (f"The {name} follow-up", follow_up or "", 1, False, MAX_BODY),
+    """Everything that is wrong with one message and its follow-up, or with the invitation."""
+    name, rules = LANGUAGE_NAMES[language], campaign_rules()
+    note, opt_out = ("note_missing", rules.standard_note), ("opt_out_missing", rules.opt_out)
+    # What the part is called, its text, how many links and which closing sentences it needs, and its limit.
+    parts: list[tuple[str, str, int, list[tuple[str, dict[Language, str]]], int]]
+    if is_invitation:
+        parts = [(f"The {name} invitation", body, 0, [note], MAX_INVITATION)]
+    else:
+        parts = [
+            (f"The {name} message", body, 1, [note, opt_out], MAX_MESSAGE),
+            (f"The {name} follow-up", follow_up or "", 1, [opt_out], MAX_MESSAGE),
         ]
     problems = []
-    for where, text, links, needs_note, limit in parts:
+    for where, text, links, closing, limit in parts:
         if not text.strip():
             problems.append(Problem("text_missing", f"{where} is empty."))
             continue
-        own = _without_note(text, language)
+        own = _own_words(text, language)
         found = [*check_statements([own]), *check_amounts(own, allowed), *_check_form(text)]
         if len(text) > limit:
             found.append(Problem("too_long", f"It is {len(text)} characters long. The limit is {limit}."))
         if not _in_language(own, language):
             found.append(Problem("wrong_language", f"It is not written in {name}."))
-        for wrong, right in campaign_rules().misspelt_names.items():
+        for wrong, right in rules.misspelt_names.items():
             if _plain(wrong) in _plain(text):
                 found.append(Problem("misspelt_name", f"It says “{wrong}”. The right spelling is “{right}”."))
         if links and text.count(LINK) != links:
             found.append(Problem("link_missing", f"It must contain {LINK} once, where the registration link goes."))
         if not links and LINK in text:
             found.append(Problem("link_not_needed", f"{LINK} belongs in the message and the follow-up only."))
-        if needs_note and not _has_note(text, language):
-            note = campaign_rules().standard_note[language]
-            found.append(Problem("note_missing", f"It must contain this sentence: “{note}”"))
+        if is_invitation and "*" in text:
+            found.append(Problem("stars", "It contains a star. Stars make words bold in WhatsApp, not on a web page."))
+        for code, sentence in closing:
+            if not _contains(text, sentence[language]):
+                found.append(Problem(code, f"It must contain this sentence: “{sentence[language]}”"))
         problems += [Problem(p.code, f"{where}: {p.message[0].lower() + p.message[1:]}") for p in found]
     return problems
 
@@ -223,10 +246,12 @@ def _check_form(text: str) -> list[Problem]:
     return problems
 
 
-def _patterns() -> list[tuple[str, re.Pattern[str]]]:
-    if campaign_rules().offers["faster_payment"].enabled:
-        return _PROMISES
-    return [*_PROMISES, ("faster payment, which Claro has not agreed to", _FASTER_PAYMENT)]
+def _patterns() -> list[tuple[str, str, re.Pattern[str]]]:
+    """Code of the problem, what the text does, and how to recognise it."""
+    found = [("promise", f"promises {what}", pattern) for what, pattern in _PROMISES]
+    if not campaign_rules().offers["faster_payment"].enabled:
+        found.append(("promise", "promises faster payment, which Claro has not agreed to", _FASTER_PAYMENT))
+    return [*found, ("pressure", "puts pressure on the reader", _PRESSURE)]
 
 
 def _plain(text: str) -> str:
@@ -234,14 +259,20 @@ def _plain(text: str) -> str:
     return re.sub("[\u200c\u200d]", "", unicodedata.normalize("NFC", text))
 
 
-def _has_note(text: str, language: Language) -> bool:
-    note = _plain(campaign_rules().standard_note[language])
-    return " ".join(note.split()) in " ".join(_plain(text).split())
+def _ending_with(sentence: str, body: str) -> str:
+    return body if _contains(body, sentence) else f"{body}\n\n{sentence}"
 
 
-def _without_note(text: str, language: Language) -> str:
-    note = _plain(campaign_rules().standard_note[language])
-    return re.sub(r"\s+".join(re.escape(w) for w in note.split()), " ", _plain(text))
+def _contains(text: str, sentence: str) -> bool:
+    return " ".join(_plain(sentence).split()) in " ".join(_plain(text).split())
+
+
+def _own_words(text: str, language: Language) -> str:
+    """The text without the sentences that code adds."""
+    text = _plain(text)
+    for sentences in (campaign_rules().standard_note, campaign_rules().opt_out):
+        text = re.sub(r"\s+".join(re.escape(w) for w in _plain(sentences[language]).split()), " ", text)
+    return text
 
 
 def _in_language(text: str, language: Language) -> bool:

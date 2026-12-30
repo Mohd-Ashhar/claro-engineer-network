@@ -1307,8 +1307,6 @@ export interface components {
              * @enum {string}
              */
             message_type: "initial_outreach" | "invitation";
-            /** Subject */
-            subject: string | null;
             /**
              * Updated At
              * Format: date-time
@@ -1376,7 +1374,7 @@ export interface components {
             /** Message Type */
             message_type: string;
             /** Subject */
-            subject: string | null;
+            subject?: string | null;
         };
         /**
          * CampaignUpdate
@@ -1991,6 +1989,10 @@ export interface components {
             ai_cost_per_checked_business: string | null;
             /** Businesses Checked */
             businesses_checked: number;
+            /** Businesses Usable */
+            businesses_usable: number;
+            /** Businesses Verified */
+            businesses_verified: number;
             /** Cases */
             cases: number;
             /** Categories */
@@ -1999,6 +2001,10 @@ export interface components {
             correct: number;
             /** Corrective Action */
             corrective_action: string;
+            /** Cost Per Usable Lead */
+            cost_per_usable_lead: string | null;
+            /** Cost Per Verified Lead */
+            cost_per_verified_lead: string | null;
             /**
              * Drawn At
              * Format: date-time
@@ -2419,8 +2425,6 @@ export interface components {
              * @enum {string}
              */
             message_type: "initial_outreach" | "invitation";
-            /** Subject */
-            subject?: string | null;
         };
         /** Mismatch */
         Mismatch: {

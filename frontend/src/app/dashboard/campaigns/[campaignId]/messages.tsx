@@ -1,8 +1,7 @@
-import { Fragment } from "react";
 import { CopyButton } from "@/components/copy-button";
 import { FormField } from "@/components/form-field";
+import { MessageText } from "@/components/message-text";
 import { EmptyState } from "@/components/query-state";
-import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import type { Schemas } from "@/lib/api/client";
 import { formatDateTime } from "@/lib/format";
@@ -12,7 +11,7 @@ import type { Language, MessageForm } from "./campaign-form";
 type Message = Schemas["CampaignMessage"];
 type Edit = (change: Partial<MessageForm>) => void;
 
-const LINK_HINT = "{link} marks the place of the registration link. Use it once.";
+const LINK_HINT = "{link} marks the place of the registration link. Use it once. *Stars* make words bold. At most 900 characters.";
 
 /** Once the registration page is open, the texts carry its real address and can be copied. */
 export function MessageView({ messages, language, link }: { messages: Message[]; language: Language; link?: string }) {
@@ -23,14 +22,13 @@ export function MessageView({ messages, language, link }: { messages: Message[];
   return (
     <div className="space-y-4">
       {first && (
-        <Letter title="First message" message={first} text={`${first.subject}\n\n${first.message_body}`} link={link}>
-          <p className="font-medium">{first.subject}</p>
-          <Text link={link}>{first.message_body}</Text>
+        <Letter title="WhatsApp message" message={first} text={first.message_body} link={link}>
+          <MessageText link={link}>{first.message_body}</MessageText>
         </Letter>
       )}
       {invitation && (
         <Letter title="Text on the registration page" message={invitation}>
-          <Text>{invitation.message_body}</Text>
+          <MessageText>{invitation.message_body}</MessageText>
         </Letter>
       )}
     </div>
@@ -42,10 +40,12 @@ export function FollowUpView({ messages, link }: { messages: Message[]; link?: s
   if (!written.length) return <EmptyState title="No follow-up is written" />;
   return (
     <div className="space-y-4">
-      <p className="text-muted-foreground">For businesses that have not answered the first message.</p>
+      <p className="max-w-prose text-muted-foreground">
+        A second WhatsApp message for businesses that have not answered. Do not send it to anyone who replied STOP.
+      </p>
       {written.map((m) => (
         <Letter key={m.language} title={label(m.language)} message={m} text={m.follow_up_body!} link={link}>
-          <Text link={link}>{m.follow_up_body!}</Text>
+          <MessageText link={link}>{m.follow_up_body!}</MessageText>
         </Letter>
       ))}
     </div>
@@ -88,36 +88,10 @@ function Letter({
   );
 }
 
-function Text({ children, link }: { children: string; link?: string }) {
-  return (
-    <p className="break-words whitespace-pre-line">
-      {children.split("{link}").map((part, index) => (
-        <Fragment key={index}>
-          {index > 0 && (
-            <span lang="en" className="rounded-md bg-accent px-1.5 py-0.5 text-xs font-medium break-all text-accent-foreground">
-              {link ?? "registration link"}
-            </span>
-          )}
-          {part}
-        </Fragment>
-      ))}
-    </p>
-  );
-}
-
 export function MessageEditor({ language, value, onChange }: { language: Language; value: MessageForm; onChange: Edit }) {
   return (
     <div className="space-y-5 rounded-lg border bg-card p-4">
-      <FormField id={`${language}-subject`} label="Subject">
-        <Input
-          id={`${language}-subject`}
-          lang={language}
-          maxLength={300}
-          value={value.subject}
-          onChange={(e) => onChange({ subject: e.target.value })}
-        />
-      </FormField>
-      <FormField id={`${language}-body`} label="First message" hint={LINK_HINT}>
+      <FormField id={`${language}-body`} label="WhatsApp message" hint={LINK_HINT}>
         <Textarea
           id={`${language}-body`}
           lang={language}

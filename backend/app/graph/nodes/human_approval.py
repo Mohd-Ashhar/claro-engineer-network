@@ -1,4 +1,4 @@
-"""Step 14: wait until a reviewer has decided on the campaigns. The workflow cannot decide for them."""
+"""Step 15: wait until a reviewer has decided on the campaigns. The workflow cannot decide for them."""
 
 from typing import Any
 

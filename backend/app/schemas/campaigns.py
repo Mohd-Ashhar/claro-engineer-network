@@ -58,7 +58,6 @@ class AudienceMember(ApiModel):
 class CampaignMessage(ApiModel):
     language: Language
     message_type: MessageType
-    subject: str | None
     message_body: str
     follow_up_body: str | None
     generated_by_ai: bool
@@ -144,7 +143,6 @@ class CampaignDetail(CampaignListItem):
 class MessageInput(RequestModel):
     language: Language
     message_type: MessageType
-    subject: Annotated[str, StringConstraints(max_length=300)] | None = None
     message_body: Annotated[str, StringConstraints(max_length=3000)]
     follow_up_body: Annotated[str, StringConstraints(max_length=3000)] | None = None
 

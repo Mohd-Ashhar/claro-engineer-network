@@ -17,6 +17,7 @@ STAGES: dict[str, str] = {
     "evidence_verification": "Look for proof",
     "trust_scoring": "Score the evidence",
     "business_segmentation": "Group the businesses",
+    "offer_planning": "Choose the offers",
     "campaign_generation": "Write the campaigns",
     "offer_validator": "Check offers and wording",
     "human_approval": "Approve the campaigns",
@@ -31,6 +32,8 @@ class AcquisitionState(TypedDict, total=False):
     original_goal: str
     parsed_goal: dict[str, Any]
     search_queries: list[str]
+    # The offers of each group and the reason for them, by the key of the group.
+    offer_plan: dict[str, dict[str, Any]]
     # Approved, but without a registration page. Decides which step comes after the approval.
     campaigns_to_open: list[str]
     execution_errors: Annotated[list[dict[str, str]], operator.add]

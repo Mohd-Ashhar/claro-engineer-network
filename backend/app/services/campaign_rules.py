@@ -7,7 +7,7 @@ import yaml
 from pydantic import BaseModel
 
 from app.config import CONFIG_DIR
-from app.graph.contracts import Condition, Language, SegmentKey
+from app.graph.contracts import Condition, Language, OfferType, SegmentKey
 
 
 @dataclass(frozen=True)
@@ -24,6 +24,8 @@ class OfferRule(BaseModel):
     # Only cash is a fixed amount for the partner. Other costs are internal estimates.
     cash: bool
     what: str
+    # Whom it is likely to move. An assumption, for the model's choice.
+    suits: str
     # Lowest and highest usual cost for one engineer, in rupees.
     usual_cost: tuple[int, int]
 
@@ -32,6 +34,7 @@ class SegmentRule(BaseModel):
     name: str
     # The band of the "solar_services" line of the fit score.
     solar_work: str
+    usual_offer: OfferType
     description: str
 
 
@@ -51,6 +54,7 @@ class CampaignRules(BaseModel):
     segments: dict[SegmentKey, SegmentRule]
     misspelt_names: dict[str, str]
     standard_note: dict[Language, str]
+    opt_out: dict[Language, str]
 
     def offer_name(self, offer_type: str) -> str:
         return self.offers[offer_type].name if offer_type in self.offers else offer_type

@@ -1185,17 +1185,6 @@
             "title": "Message Type",
             "type": "string"
           },
-          "subject": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subject"
-          },
           "updated_at": {
             "format": "date-time",
             "title": "Updated At",
@@ -1205,7 +1194,6 @@
         "required": [
           "language",
           "message_type",
-          "subject",
           "message_body",
           "follow_up_body",
           "generated_by_ai",
@@ -1377,7 +1365,6 @@
         },
         "required": [
           "message_type",
-          "subject",
           "message_body",
           "follow_up_body"
         ],
@@ -3141,6 +3128,14 @@
             "title": "Businesses Checked",
             "type": "integer"
           },
+          "businesses_usable": {
+            "title": "Businesses Usable",
+            "type": "integer"
+          },
+          "businesses_verified": {
+            "title": "Businesses Verified",
+            "type": "integer"
+          },
           "cases": {
             "title": "Cases",
             "type": "integer"
@@ -3159,6 +3154,28 @@
           "corrective_action": {
             "title": "Corrective Action",
             "type": "string"
+          },
+          "cost_per_usable_lead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Usable Lead"
+          },
+          "cost_per_verified_lead": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Per Verified Lead"
           },
           "drawn_at": {
             "format": "date-time",
@@ -3241,6 +3258,10 @@
           "search_cost",
           "ai_cost_per_checked_business",
           "search_cost_per_checked_business",
+          "businesses_verified",
+          "cost_per_verified_lead",
+          "businesses_usable",
+          "cost_per_usable_lead",
           "total_ai_cost",
           "limitations"
         ],
@@ -4288,18 +4309,6 @@
             ],
             "title": "Message Type",
             "type": "string"
-          },
-          "subject": {
-            "anyOf": [
-              {
-                "maxLength": 300,
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Subject"
           }
         },
         "required": [

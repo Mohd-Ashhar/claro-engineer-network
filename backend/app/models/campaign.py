@@ -56,7 +56,6 @@ class CampaignMessage(Base):
     campaign_id: Mapped[UUID] = fk("campaigns.id")
     language: Mapped[str]
     message_type: Mapped[str]
-    subject: Mapped[str | None]
     message_body: Mapped[str]
     follow_up_body: Mapped[str | None]
     generated_by_ai: Mapped[bool] = mapped_column(server_default="true")
