@@ -1,6 +1,6 @@
 # Claro Engineer Network
 
-An internal tool that helps Claro Energy find, check and recruit solar installation partners in Warangal and Hanamkonda. An operations manager types a goal such as "Find 20 reliable solar installers near Warangal and get them to join us". The system researches public sources, scores each business from traceable evidence and drafts recruitment campaigns. Nothing is activated until a person approves it, and no messages are ever sent.
+An internal tool that helps Claro Energy find, check and recruit solar installation partners in Warangal and Hanamkonda. An operations manager types a goal such as "Find 20 reliable solar installers near Warangal and get them to join us". The system researches public sources, scores each business from traceable evidence and drafts a WhatsApp campaign for each group of businesses. Nothing is activated until a person approves it, and no messages are ever sent.
 
 ## Status
 

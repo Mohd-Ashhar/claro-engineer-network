@@ -63,7 +63,7 @@ The limits are enforced inside PostgreSQL, so no route, script or model output c
 
 | Source | How it is used |
 |---|---|
-| TGREDCO supplier lists (2023, 2024, 2025) | Official register. The PDFs are parsed without a model. Only rows in the two districts are kept |
+| TGREDCO supplier lists (2023 to 2026) | Official register. The PDFs are parsed without a model. Only rows in the two districts are kept |
 | Pages found through Tavily search | Read directly, up to 3 pages for each site, then given to the model |
 | Sites that refuse automated reading, such as Justdial | Never contacted. Only the search engine's summary is kept, and it can prove nothing on its own |
 
@@ -93,7 +93,7 @@ Patterns cannot catch every personal name in free text. No table that holds extr
 ```
 goal_parser → research_planner → ⏸ plan confirmation → web_search → source_extractor
 → structured_extraction → entity_resolution → verification_planner → evidence_verification
-→ trust_scoring → business_segmentation → campaign_generation → offer_validator
+→ trust_scoring → business_segmentation → offer_planning → campaign_generation → offer_validator
 → ⏸ human approval ⇄ registration_activation → final_summary
 
 learning_analysis: a workflow of its own, started from the analytics screen
@@ -167,7 +167,7 @@ A name made only of common words, such as "Solar Energy Solutions", is not enoug
 | Independent sources | 15 | Match with the goal | 10 |
 | Signs of activity | 10 | | |
 
-Independent sources are counted by publisher, not by page. The three TGREDCO lists are one publisher, and so is any site that repeats them. What a firm does is read from the quoted words without the firm's name: "Sunrise EPC Services" is a name, not a statement. Each line stores its reason, the evidence behind it, and whether a low value means "unknown" or "evidence against".
+Independent sources are counted by publisher, not by page. The four TGREDCO lists are one publisher, and so is any site that repeats them. What a firm does is read from the quoted words without the firm's name: "Sunrise EPC Services" is a name, not a statement. Each line stores its reason, the evidence behind it, and whether a low value means "unknown" or "evidence against".
 
 **Status,** first match wins:
 
@@ -200,7 +200,9 @@ When a person joins two records or keeps them apart, the affected businesses are
 
 No group is called "small" or "established", because no source proves how large a firm is. A group without businesses gets no campaign.
 
-**What the model writes.** One call for each group produces the angle, one or two offers and the messages in each language the goal asks for. The model gets the goal, the offers it may choose from and figures about the group. It never sees a business name or text from a web page, so nothing on a page can influence a message. If its draft breaks a rule, it gets one more try with the list of faults, and the better draft is kept.
+**Which offers a group gets.** One model call looks at all groups together and proposes a main offer and perhaps a second one for each, with a reason. Code then makes sure that no two groups get the same main offer or the same pair, and that every offer is switched on. A proposal that cannot be used is replaced by the usual offer of that group. The plan is stored with the run, so continuing after a failure does not change it. A draft with other offers than planned is not accepted. People may still change the offers by hand.
+
+**What the model writes.** One call for each group produces the angle, the terms of the planned offers, a WhatsApp message and a follow-up in each language the goal asks for, and a text for the registration page. The model gets the goal, the offers with the reason for them, and figures about the group. It never sees a business name or text from a web page, so nothing on a page can influence a message. If its draft breaks a rule, it gets one more try with the list of faults, and the better draft is kept.
 
 **What code checks**, in this order:
 
@@ -210,18 +212,22 @@ No group is called "small" or "established", because no source proves how large 
 | Promises of income, projects, employment, contractual benefits or official backing, in English and Telugu | The campaign is stored with the problem and cannot be approved |
 | Amounts in a message: only the exact amount of an offer that is paid in cash | Same |
 | Form: one place for the registration link, no other address or contact detail, nothing left to fill in, right language, right length | Same |
+| False urgency, such as "last chance", limited places or a deadline, in English and Telugu | Same |
 | The standard sentence that joining guarantees no projects, income or employment. Code adds it | Same |
+| How to stop the messages, in every message and follow-up. Code adds it | Same |
 
 A campaign without problems then waits for approval. The model cannot approve one, and the database refuses to approve a campaign with open problems.
 
 **Changes by people.** An operations manager can edit a campaign until it is decided. The same checks run on every save. Limits on money are never bent; a problem with the wording is saved and shown. If somebody else changed the campaign in the meantime, the second save is refused instead of overwriting the first. After approval, a trigger locks the texts and the offers.
 
-`config/campaigns.yaml` holds the offers, their usual costs, the conditions, the groups and the standard sentence. "Faster payment" is switched off until Claro agrees to it as a real benefit.
+`config/campaigns.yaml` holds the offers, their usual costs, whom each offer suits, the conditions, the groups and the standard sentences. "Faster payment" is switched off until Claro agrees to it as a real benefit.
 
 **Limits of the campaigns**
 
 - The offers and their usual costs are assumptions. Claro has to confirm them before the first approval.
-- The checks for promises look for known phrases. An unusual wording can pass, so a person still has to read every message.
+- Whom an offer suits is an assumption until testers have answered. The reasons shown to the reviewer say so.
+- The app sends nothing, so it cannot read a STOP either. The person who shared the message has to stop writing and record it as ignored.
+- The checks for promises and urgency look for known phrases. An unusual wording can pass, so a person still has to read every message.
 - The Telugu text has to be read by somebody who speaks Telugu. Code can check its script and known phrases, not its style.
 
 ## Approval

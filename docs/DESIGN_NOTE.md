@@ -40,19 +40,27 @@ It is one application with a separate worker, on one ARM64 server (AWS EC2, Dock
 
 ## AI design
 
-Three agents run inside one controlled workflow: a scout that finds businesses, an analyst that checks them and a campaign writer.
+Three agents run inside one controlled workflow, because each job needs other tools and other limits:
+
+| Agent | May use | Must not |
+|---|---|---|
+| Scout: finds businesses | Search and page reading | Judge a business |
+| Analyst: checks each one | Read-only search tools, four calls for each business | Set a score or a status |
+| Campaign writer | No tools. It sees counts about a group, never a name or a page | Approve, send or choose an amount above the limit |
+
+With one agent for everything, text on a web page could reach the messages, and one long conversation would be harder to test, repeat and pay for. The agents share no conversation. They pass on checked records in the database, so each can be changed and tested alone.
 
 | The model does | Code or the database does |
 |---|---|
 | Reads the goal, suggests search queries | Restricts the area, removes repeated queries |
 | Points at passages on a page | Checks that each passage is on the page word for word, and what it proves |
 | Looks for more evidence, within four tool calls for each business | Calculates scores, status and duplicates |
-| Writes the campaign text | Checks offers, amounts, forbidden promises and language |
+| Proposes the offers for each group and writes WhatsApp messages | Gives no two groups the same main offer. Checks amounts, promises, false urgency, the opt-out and the language |
 | Suggests what to try next | Copies all figures from the database |
 
 - **Web pages are untrusted.** Contact details are removed before anything is stored or sent to the model. The model cannot open an address of its own, and text on a page cannot add a business that the page does not name.
 - **Money rules are in the database.** ₹1,000 for each engineer and ₹50,000 in total hold even for direct SQL and for two approvals at the same moment.
-- **Everything is recorded.** Each model call is stored with its tokens and cost. A full run costs $0.12 to $0.16 for the model and 65 to 75 search credits, and takes about five minutes. A run stops at $1.00.
+- **Everything is recorded.** Each model call is stored with its tokens and cost. A full run costs $0.12 to $0.16 for the model and 65 to 75 search credits, and takes about five minutes. A run stops at $1.00. In the first live run, a verified lead cost $0.14 with searches at list price, of which $0.02 was for the model. Counting partially verified firms too, it was $0.03.
 - **The final decision stays with a person.** The AI can recommend a campaign. It has no way to approve one.
 
 ## Prioritisation decisions

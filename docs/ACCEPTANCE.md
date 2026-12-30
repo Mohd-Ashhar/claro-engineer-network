@@ -5,10 +5,12 @@
 Checked on 30 December 2026 against three things:
 
 - **Live run:** the run of 29 December 2026 on https://claro.invokary.com, read from the production database. All 15 checks of `scripts.audit_run` passed on it.
-- **Tests:** 475 unit tests, 194 integration tests and 80 tests of the web app passed. Everything outside the app is made up in them.
+- **Tests:** 507 unit tests, 198 integration tests and 80 tests of the web app passed. Everything outside the app is made up in them.
 - **Server:** its settings, alarms and 3,090 log entries on AWS, and requests to the public address without a sign-in.
 
 "Tests only" means that the function is built and tested but has not been used with real data yet.
+
+The live run is older than six changes made on 30 December: the opt-out, the official list of 2026, WhatsApp messages, another main offer for each group, the check for false urgency and the cost of a verified lead. These are tested and were tried with the real model, but the server does not run them yet. A new live run will replace the campaigns described below.
 
 ## Open
 
@@ -69,3 +71,18 @@ Checked on 30 December 2026 against three things:
 | N7 | Every piece of evidence shows authenticity, grounding and freshness separately | Met | Live run: all three are set on all 327 |
 | N8 | Runs on ARM64 EC2 with SSM secrets, CloudWatch logs and alarms | Met | One `t4g.small`, 4 encrypted settings, logs kept for 30 days, 3 alarms, all in the state OK |
 | N9 | No existing project, stack or instance was changed | Met | All work happened in the `claro` stack, a separate Supabase project and one new DNS record |
+
+## Points of the assignment that the lists above do not name
+
+| Requirement | State | Evidence |
+|---|---|---|
+| Messages for WhatsApp, with a follow-up | Built, not live yet | Short messages without a subject, at most 900 characters. `campaign_writer.md`, `check_message` |
+| No false claims, fake urgency or promised income | Built, urgency not live yet | `test_promises_are_found`, `test_false_urgency_is_found`, in English and Telugu |
+| A way to opt out | Built, not live yet | Code adds it to every message and follow-up, and a campaign without it cannot be submitted. `test_a_complete_message_passes` |
+| Each segment has its own angle and offer, with a reason why it suits them | Built, not live yet | `test_no_two_groups_get_the_same_main_offer`. The reason is under **AI rationale** |
+| Real, current data | Built, not live yet | The official list of 2026 names 50 firms in the two districts, the list of 2025 names 23 |
+| Cost for each verified lead | Met | $0.14 in the live run: $0.12 for the model and $0.60 for searches at list price, for 5 verified firms. Shown in the evaluation report |
+| One agent or several, and why | Met | [Design note](DESIGN_NOTE.md#ai-design) |
+| Campaigns go only to yourself and 2 to 4 people who agree | Open | No tester has taken part yet |
+| Never call a firm a fraud | Met | The app has four states: verified, partially verified, needs review and insufficient evidence |
+| Delete the data 30 days after the review | Met | Tests only, `test_retention.py`. Somebody has to press **Mark as reviewed** |
