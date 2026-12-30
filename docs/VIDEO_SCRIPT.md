@@ -10,7 +10,7 @@ Planned length: 6 minutes 30 seconds. The limit is 7 minutes.
 - [ ] Real outcomes from testers who agreed to take part are recorded for a campaign that was approved earlier, and its analysis has been run. Without them, show the empty page and say that testers have not answered yet.
 - [ ] A second browser window at phone width for the registration page.
 - [ ] A person who agreed to be the test engineer. Use a chosen name such as "Test engineer 1", never someone else's data.
-- [ ] Search credits for one more run. Starting research in the video costs up to $0.70 by the app's own count, of which about $0.16 is paid to the model provider.
+- [ ] Search credits for one more run. Starting research in the video costs about $0.70 by the app's own count, of which $0.12 to $0.16 is paid to the model provider.
 
 Research takes about five minutes, so the video starts a run, shows its first steps and then changes to a run that finished earlier. Say this openly, as written below.
 

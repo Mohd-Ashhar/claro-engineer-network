@@ -7,7 +7,7 @@ This is a plan. None of it is built yet. The current version runs one worker on 
 | Part | Today, measured on real runs | At 100,000 profiles |
 |---|---|---|
 | Research | About 5 minutes for 65 businesses and 40 checks, one run at a time | About 9 days without pause for one worker, if every profile is checked once |
-| Cost | About $0.16 for the model and up to 65 search credits for 40 checked firms | About $400 for the model for one full pass, plus about 160,000 searches for about $1,300 |
+| Cost | $0.12 to $0.16 for the model and 65 to 75 search credits for 40 checked firms | $300 to $400 for the model for one full pass, plus 160,000 to 190,000 searches for $1,300 to $1,500 |
 | Comparing records | Each new record with every known one | About 5 billion pairs, which is too many |
 | Stored pages | 13 MB for six runs | About 6 GB for each full pass |
 

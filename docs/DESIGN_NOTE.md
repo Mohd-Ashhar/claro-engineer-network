@@ -20,7 +20,7 @@ The product turns one sentence, "Find 20 reliable solar installers near Warangal
 ## Product approach
 
 1. **Proof before names.** Every business keeps its sources. Each line of a score names the quoted passages behind it and the page they came from.
-2. **"We do not know" is a result.** In the last full run 65 records were found, which are at least 53 different businesses. 40 were checked: 5 verified, 12 partially verified, 1 for review and 22 with insufficient evidence. The app reports these numbers as they are.
+2. **"We do not know" is a result.** The first run on the live site found 54 records, which are at least 45 different businesses. The target was 50. 40 were checked: 5 verified, 16 partially verified, 1 for review and 18 with insufficient evidence. The app reports these numbers as they are.
 3. **Two scores that are never combined.** Evidence trust says how well a business is proven. Partnership fit says whether it suits the goal.
 4. **A person decides twice.** An operator confirms the search plan, and a reviewer approves every campaign. The app sends nothing. People share the approved text and link themselves.
 
@@ -52,7 +52,7 @@ Three agents run inside one controlled workflow: a scout that finds businesses, 
 
 - **Web pages are untrusted.** Contact details are removed before anything is stored or sent to the model. The model cannot open an address of its own, and text on a page cannot add a business that the page does not name.
 - **Money rules are in the database.** ₹1,000 for each engineer and ₹50,000 in total hold even for direct SQL and for two approvals at the same moment.
-- **Everything is recorded.** Each model call is stored with its tokens and cost. A full run costs about $0.16 for the model and up to 65 search credits, and takes about five minutes. A run stops at $1.00.
+- **Everything is recorded.** Each model call is stored with its tokens and cost. A full run costs $0.12 to $0.16 for the model and 65 to 75 search credits, and takes about five minutes. A run stops at $1.00.
 - **The final decision stays with a person.** The AI can recommend a campaign. It has no way to approve one.
 
 ## Prioritisation decisions
