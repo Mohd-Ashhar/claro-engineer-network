@@ -100,6 +100,10 @@ def markdown(r: EvaluationReport) -> str:
             "",
             "## Cost",
             "",
+            f"- **For each verified lead:** {dollars(r.cost_per_verified_lead)} for AI and web search together"
+            f" ({r.businesses_verified} businesses)",
+            f"- **For each verified or partially verified lead:** {dollars(r.cost_per_usable_lead)}"
+            f" ({r.businesses_usable} businesses)",
             f"- **For each business checked in depth:** {dollars(r.ai_cost_per_checked_business)} for the AI and"
             f" {dollars(r.search_cost_per_checked_business)} for web search ({r.businesses_checked} businesses)",
             f"- **This research run:** {dollars(r.ai_cost)} for the AI and {dollars(r.search_cost)} for web search",

@@ -137,6 +137,12 @@ async def test_the_report_waits_for_every_answer(
     assert any("At least 25 are needed" in text for text in report["limitations"])
     run = await read(client, reviewer, run_id)
     assert float(report["ai_cost"]) == float(run["metrics"]["ai_cost"]) > 0
+    # What a verified lead has cost: the model and the web search together.
+    statuses = run["metrics"]["verification_statuses"]
+    assert (report["businesses_verified"], report["businesses_usable"]) == (statuses["verified"], 2)
+    spent = float(report["ai_cost"]) + float(report["search_cost"])
+    assert float(report["cost_per_verified_lead"]) == pytest.approx(spent / statuses["verified"], abs=1e-4)
+    assert float(report["cost_per_usable_lead"]) == pytest.approx(spent / 2, abs=1e-4)
     assert float(report["ai_cost_per_checked_business"]) == pytest.approx(float(report["ai_cost"]) / 3, abs=1e-4)
     async with transaction() as session:
         page = markdown(await evaluation.report(session, run_id))  # type: ignore[arg-type]

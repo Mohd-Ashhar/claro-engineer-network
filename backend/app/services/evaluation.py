@@ -503,9 +503,13 @@ async def report(session: AsyncSession, run_id: UUID) -> schemas.EvaluationRepor
     correct, incorrect = (sum(c.passed is wanted for c in assessed) for wanted in (True, False))
     checked = run.total_businesses_verified
     total_ai_cost = await session.scalar(select(func.sum(ResearchRun.estimated_ai_cost)))
+    # Kept with the run, so these figures outlive the deletion of its data.
+    statuses = (run.final_summary or {}).get("verification", {})
+    verified = statuses.get("verified", 0)
+    usable = verified + statuses.get("partially_verified", 0)
 
-    def each(cost: Decimal) -> Decimal | None:
-        return (cost / checked).quantize(Decimal("0.0001")) if checked else None
+    def each(cost: Decimal, count: int) -> Decimal | None:
+        return (cost / count).quantize(Decimal("0.0001")) if count else None
 
     return schemas.EvaluationReport(
         run_id=run_id,
@@ -524,8 +528,12 @@ async def report(session: AsyncSession, run_id: UUID) -> schemas.EvaluationRepor
         businesses_checked=checked,
         ai_cost=run.estimated_ai_cost,
         search_cost=run.estimated_search_cost,
-        ai_cost_per_checked_business=each(run.estimated_ai_cost),
-        search_cost_per_checked_business=each(run.estimated_search_cost),
+        ai_cost_per_checked_business=each(run.estimated_ai_cost, checked),
+        search_cost_per_checked_business=each(run.estimated_search_cost, checked),
+        businesses_verified=verified,
+        cost_per_verified_lead=each(run.estimated_ai_cost + run.estimated_search_cost, verified),
+        businesses_usable=usable,
+        cost_per_usable_lead=each(run.estimated_ai_cost + run.estimated_search_cost, usable),
         total_ai_cost=total_ai_cost or Decimal(0),
         limitations=_limitations(correct + incorrect, len(cases) - correct - incorrect),
     )

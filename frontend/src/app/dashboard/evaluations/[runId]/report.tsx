@@ -67,6 +67,14 @@ export function Report({ evaluation }: { evaluation: Schemas["EvaluationDetail"]
             </TableBody>
           </Table>
           <dl className="grid gap-3 text-sm sm:grid-cols-3">
+            <Cost
+              name={`AI and search cost for each verified lead (${report.businesses_verified})`}
+              value={report.cost_per_verified_lead}
+            />
+            <Cost
+              name={`The same with partially verified leads (${report.businesses_usable})`}
+              value={report.cost_per_usable_lead}
+            />
             <Cost name="AI cost for each business checked" value={report.ai_cost_per_checked_business} />
             <Cost name="Search cost for each business checked" value={report.search_cost_per_checked_business} />
             <Cost name="AI cost of all research so far" value={report.total_ai_cost} />

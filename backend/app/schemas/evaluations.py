@@ -95,7 +95,8 @@ class TrustAnswer(ApiModel):
 
 class CampaignText(ApiModel):
     message_type: str
-    subject: str | None
+    # Only in cases drawn before messages took the form of WhatsApp messages.
+    subject: str | None = None
     message_body: str
     follow_up_body: str | None
 
@@ -301,6 +302,12 @@ class EvaluationReport(ApiModel):
     search_cost: Decimal
     ai_cost_per_checked_business: Decimal | None
     search_cost_per_checked_business: Decimal | None
+    # AI and search together. A lead is a business that ended as verified.
+    businesses_verified: int
+    cost_per_verified_lead: Decimal | None
+    # The same with the partially verified ones, which campaigns may address too.
+    businesses_usable: int
+    cost_per_usable_lead: Decimal | None
     # Every run together, since this app was started.
     total_ai_cost: Decimal
     limitations: list[str]
