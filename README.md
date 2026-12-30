@@ -24,6 +24,8 @@ An internal tool that helps Claro Energy find, check and recruit solar installat
 | [docs/VIDEO_SCRIPT.md](docs/VIDEO_SCRIPT.md) | Script of the walkthrough |
 | [deploy/README.md](deploy/README.md) | Deployment on AWS, step by step |
 
+The PDFs of the submission are in [submission/](submission/): the product and design note, and the AI report. `python3 submission/source/build.py` builds them again.
+
 `docs/EVAL_REPORT.md` will follow when people have assessed all 30 cases.
 
 ## Run it locally

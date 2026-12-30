@@ -1,6 +1,6 @@
 # Acceptance check
 
-37 of the 41 criteria are met, 2 are partly met and 2 are not met. The open four need people: an evaluation, real testers, a video and a decision about who may see the repository.
+38 of the 41 criteria are met, 2 are partly met and 1 is not met. The open three need people: the hand check, the figure from it in the AI report, and outcomes from testers.
 
 Checked on 30 December 2026 against three things:
 
@@ -17,9 +17,8 @@ Checked on 30 December 2026 against three things:
 | Criterion | State | What is missing |
 |---|---|---|
 | At least 25 AI outputs are manually evaluated | **Not met** | 30 cases are drawn from the second live run. Nobody has answered one yet, so there is no accuracy figure |
-| Private repository is complete | **Not met** | The code is complete, but GitHub shows the repository to everyone. No password or key is in its files or its history |
 | Learning recommendations use actual outcomes | **Partly met** | It works in tests, and code refuses a recommendation without recorded outcomes. Two test sign-ups exist, but no other outcome is recorded and no recommendation was made |
-| Documentation and walkthrough are ready | **Partly met** | The video is recorded and the design note is ready. The AI report waits for the hand check |
+| Documentation and walkthrough are ready | **Partly met** | The video, the design note and the AI report are ready. The AI report still needs the accuracy from the hand check |
 
 ## Original criteria
 
@@ -55,7 +54,7 @@ Checked on 30 December 2026 against three things:
 | 28 | At least 25 AI outputs are manually evaluated | **Not met** | See above |
 | 29 | Data retention is implemented | Met | Tests only, because no run is due yet. `test_retention.py` |
 | 30 | Application is deployed | Met | https://claro.invokary.com, with a valid certificate |
-| 31 | Private repository is complete | **Not met** | See above |
+| 31 | Private repository is complete | Met | Private since 30 December 2026. Without a sign-in, GitHub answers 404. No password or key is in its files or its history |
 | 32 | Documentation and walkthrough are ready | **Partly met** | See above |
 
 ## Criteria added in the plan
