@@ -108,6 +108,13 @@ def from_draft(draft: CampaignDraft) -> Content:
     )
 
 
+def all_texts(content: Content) -> list[str]:
+    """Everything a person will read in it."""
+    messages = [t for m in content.messages.values() for t in (m.subject, m.body, m.follow_up, m.invitation)]
+    own = [content.name, content.angle, content.value_proposition, content.target_audience, content.objective]
+    return [*own, content.rationale, *(o.description for o in content.offers), *messages]
+
+
 # --- Checks -------------------------------------------------------------------
 
 

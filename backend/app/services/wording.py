@@ -94,6 +94,7 @@ _AMOUNT = re.compile(
     r"(?:₹|\brs\b\.?|\binr\b|రూ\.?)\s*(\d[\d,]*(?:\.\d+)?)|(\d[\d,]*(?:\.\d+)?)\s*(?:/-|rupees?\b|రూపాయ|రూ(?![\u0c00-\u0c7f]))",
     re.I,
 )
+_YEAR = re.compile(r"(?<![\d,.])(?:19|20)\d{2}(?![\d,]|\.\d)")
 _WEB_ADDRESS = re.compile(r"https?://\S+|\bwww\.\S+|\b[a-z0-9-]+\.(?:com|in|org|net|co|io|link|ly)\b(?:/\S*)?", re.I)
 _PLACEHOLDER = re.compile(r"\{(?!link\})[^{}\n]*\}|\[[^\[\]\n]{1,60}\]|<[^<>\n]{1,60}>|\bX{3,}\b")
 _TELUGU = re.compile(r"[\u0c00-\u0c7f]")
@@ -155,6 +156,15 @@ def check_amounts(text: str, allowed: Collection[Decimal]) -> list[Problem]:
                 text_ = f"“{shown}” is stated, but the campaign has no cash offer. Other costs are internal."
             problems.append(Problem("amount_not_offered", text_))
     return list(dict.fromkeys(problems))
+
+
+def check_years(texts: Iterable[str], given: str) -> list[Problem]:
+    """Years in a model's draft that were not in its facts. It does not know today's date, so it made them up."""
+    stated = {year for text in texts for year in _YEAR.findall(_AMOUNT.sub(" ", _plain(text)))}
+    return [
+        Problem("year_made_up", f"It names the year {year}, which is not in the facts. Name no year.")
+        for year in sorted(stated - set(_YEAR.findall(given)))
+    ]
 
 
 def check_message(

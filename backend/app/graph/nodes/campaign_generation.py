@@ -18,7 +18,7 @@ from app.models import BusinessSegment, Campaign, SegmentMember, VerificationRes
 from app.services import campaigns
 from app.services.budget import MAX_REWARD_PER_ENGINEER
 from app.services.campaign_rules import Problem, campaign_rules
-from app.services.wording import LANGUAGE_NAMES
+from app.services.wording import LANGUAGE_NAMES, check_years
 
 
 async def campaign_generation(state: AcquisitionState, step: Step) -> dict[str, Any]:
@@ -120,6 +120,7 @@ async def _best_draft(
     outcomes: Counter[str],
 ) -> tuple[campaigns.Content, list[Problem]]:
     """The first draft, or a corrected one if code found fault with it and the correction is better."""
+    facts = json.dumps(request, ensure_ascii=False, indent=1)
 
     async def ask(prompt: str, attempt: str) -> tuple[CampaignDraft, campaigns.Content, list[Problem]]:
         draft = await step.ask_model(
@@ -131,9 +132,10 @@ async def _best_draft(
             about={"group": group.segment_key, "draft": attempt},
         )
         content = campaigns.from_draft(draft)
-        return draft, content, campaigns.check(content, goal.languages, share)
+        years = check_years(campaigns.all_texts(content), facts)
+        return draft, content, [*campaigns.check(content, goal.languages, share), *years]
 
-    prompt = f"Write the campaign for:\n{json.dumps(request, ensure_ascii=False, indent=1)}"
+    prompt = f"Write the campaign for:\n{facts}"
     draft, content, problems = await ask(prompt, "first")
     if not problems:
         return content, problems

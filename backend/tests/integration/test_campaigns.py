@@ -141,6 +141,11 @@ async def test_a_faulty_draft_is_sent_back_once(campaigns_of: Any) -> None:
     assert "Corrected" in {c["campaign_name"] for c in found.values()}
 
 
+async def test_a_made_up_year_is_sent_back(campaigns_of: Any) -> None:
+    found = await campaigns_of(campaign_draft(campaign_name="Partner Network 2024"), campaign_draft())
+    assert not any("2024" in c["campaign_name"] for c in found.values())
+
+
 async def test_offers_over_the_limit_are_never_saved(client: httpx.AsyncClient, campaigns_of: Any, send: Any) -> None:
     faulty = campaign_draft(offers=[proposed_offer("joining_kit", 600), proposed_offer("referral_bonus", 600)])
     campaign = (await campaigns_of(faulty))["small_contractors"]

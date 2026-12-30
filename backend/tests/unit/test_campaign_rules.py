@@ -10,7 +10,15 @@ from app.services.budget import Terms, check_offers, rupees
 from app.services.campaign_rules import campaign_rules
 from app.services.scoring import rules
 from app.services.segmentation import reason_for, segment_of
-from app.services.wording import check_amounts, check_message, check_statements, free_link, tidy, with_note
+from app.services.wording import (
+    check_amounts,
+    check_message,
+    check_statements,
+    check_years,
+    free_link,
+    tidy,
+    with_note,
+)
 
 POOL = Decimal(50000)
 
@@ -250,3 +258,19 @@ def test_the_note_is_added_once_and_recognised_in_any_layout() -> None:
     assert with_note(once, "te") == once
     assert with_note(once.replace(" ", "\n", 3), "te").count("హామీ") == 1
     assert tidy("  a   b \n\n\n\n c ") == "a b\n\nc"
+
+
+@pytest.mark.parametrize(
+    ("text", "years"),
+    [
+        ("Solar Partner Network 2024", ["2024"]),
+        ("Join in 2023-24 or by March 2025.", ["2023", "2025"]),
+        ("వరంగల్ సోలార్ నెట్‌వర్క్ 2024", ["2024"]),
+        ("On the TGREDCO list of 2026", []),  # The facts name this year.
+        ("₹2000 for each engineer, 2,000 rupees in all", []),
+        ("PIN 506002, up to 20 engineers", []),
+    ],
+)
+def test_a_year_must_come_from_the_facts(text: str, years: list[str]) -> None:
+    problems = check_years([text], '{"list": "TGREDCO 2026"}')
+    assert [p.message.split()[4].rstrip(",") for p in problems] == years
