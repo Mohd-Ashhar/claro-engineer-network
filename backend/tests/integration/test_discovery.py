@@ -202,10 +202,10 @@ async def test_no_contact_details_are_stored_anywhere(admin: Any, discover: Any)
         )
     ]
     assert {"public.source_documents", "public.agent_execution_logs", "langgraph.checkpoint_blobs"} <= set(tables)
+    # Random identifiers are left out: now and then their digits look like a phone number.
+    row = "regexp_replace(to_jsonb(t)::text, '[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}', '', 'g')"
     for table in tables:
-        found = admin.execute(
-            f"select count(*) n from {table} t where contains_contact_info(to_jsonb(t)::text)"
-        ).fetchone()
+        found = admin.execute(f"select count(*) n from {table} t where contains_contact_info({row})").fetchone()
         assert found["n"] == 0, table
     # Checkpoints are stored as bytes, which the search above cannot read.
     saved = [
