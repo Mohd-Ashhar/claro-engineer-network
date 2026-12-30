@@ -66,6 +66,8 @@ def database() -> Iterator[None]:
             conn.execute(f'alter database "{building}" rename to "{template}"')
         conn.execute(f'drop database if exists "{TEST_DATABASE}" with (force)')
         conn.execute(f'create database "{TEST_DATABASE}" template "{template}"')
+        # These databases are thrown away, so nothing has to wait for the disk.
+        conn.execute(f'alter database "{TEST_DATABASE}" set synchronous_commit = off')
         conn.execute("select pg_advisory_unlock(7272741)")
     yield
     with psycopg.connect(f"{ADMIN}/postgres", autocommit=True) as conn:
